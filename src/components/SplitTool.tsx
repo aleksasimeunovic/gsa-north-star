@@ -291,7 +291,7 @@ export function partLabels(d: SplitDraft, step: 'line' | 'crops' | 'effects'): [
   const label = (i: 0 | 1) => {
     const ha = formatHa(r.areasHa[i])
     const crop = d.draft.crops[i]
-    return step === 'line' || !crop ? copy.partArea(partLabel(d, i), ha) : copy.areaCrop(ha, en.crops[crop])
+    return step === 'line' || !crop ? copy.partArea(partLabel(d, i), ha) : copy.areaCrop(copy.partArea(partLabel(d, i), ha), en.crops[crop])
   }
   return [label(0), label(1)]
 }
