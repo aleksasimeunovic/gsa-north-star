@@ -234,7 +234,7 @@ button.drawer-row:hover { background: var(--hover); }
 /* On a phone the name keeps the row: where it stands drops under it */
 @media (max-width: 480px) { .measure-head { flex-wrap: wrap; } .measure-check { flex-basis: calc(100% - 112px); } .measure-state { order: 3; padding: 0 0 var(--space-2) calc(20px + var(--gap-list)); } }
 .measure-basis { font-size: 0.875rem; font-weight: 500; }
-@media (max-width: 480px) { .measure-group-trigger { padding-inline: var(--space-3); } .measure-group-body { padding: 0 var(--space-3) var(--space-3); } }
+@media (max-width: 480px) { .measure-group-trigger { padding: var(--space-3); } .measure-group-body { padding: 0 var(--space-2) var(--space-2); } .measure-head { padding-left: var(--space-3); } }
 .measure-part { display: flex; flex-direction: column; gap: var(--gap-heading); }
 .measure-about { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: var(--row-radius); background: none; color: var(--muted-foreground); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
 .measure-about:hover { border-color: var(--hover-border); color: var(--foreground); }
@@ -278,17 +278,13 @@ button.drawer-row:hover { background: var(--hover); }
 .map-handle::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; box-shadow: 0 0 0 2px rgb(255 255 255 / 0); transition: box-shadow 0.1s; pointer-events: none; }
 .map-handle:hover::after { box-shadow: 0 0 0 2px var(--map-halo), 0 0 0 4px rgb(0 0 0 / 0.25); }
 .map-handle:active { cursor: grabbing; }
-.map-handle[data-end]::before { border-radius: 3px; }
 /* The field's corners are quiet dots until he reaches for one, so the line he came to move stands out; the area that answers a press stays full size */
-.map-handle[data-corner]::before { inset: 18.5px; box-shadow: 0 0 0 1.5px var(--foreground), 0 1px 3px rgb(0 0 0 / 0.35); }
-.map-handle[data-corner]:hover::before, .map-handle[data-corner]:focus-visible::before, .map-handle[data-corner][data-selected]::before, .map-handle[data-corner][data-dragging]::before { inset: 16px; box-shadow: 0 0 0 2px var(--foreground), 0 1px 4px rgb(0 0 0 / 0.4); }
-.ol-viewport:not([data-edge]) .map-handle[data-corner]:not(:hover):not(:focus-visible)::before { opacity: 0; }
 .map-handle::before { transition: inset 0.12s, transform 0.1s, box-shadow 0.1s, opacity 0.15s; }
 .map-handle[data-selected]::before, .map-handle[data-dragging]::before { transform: scale(1.15); }
 .map-handle[data-selected]::after, .map-handle[data-dragging]::after { box-shadow: 0 0 0 2.5px var(--foreground), 0 0 0 5px var(--map-halo); }
 .map-handle:focus { outline: none; }
 /* A finger needs more room than a mouse: the mark stays small, the area it answers to grows */
-@media (pointer: coarse) { .map-handle { width: 56px; height: 56px; } .map-handle::before { inset: 21px; } .map-handle[data-corner]::before { inset: 24.5px; } .map-handle[data-corner][data-selected]::before, .map-handle[data-corner][data-dragging]::before { inset: 22px; } .map-handle::after { inset: 15px; } }
+@media (pointer: coarse) { .map-handle { width: 56px; height: 56px; } .map-handle::before { inset: 21px; } .map-handle::after { inset: 15px; } }
 .map-handle:focus-visible::after { box-shadow: 0 0 0 2.5px var(--ring), 0 0 0 5px var(--on-inverse); }
 .map-ghost { width: 10px; height: 10px; border-radius: 50%; background: var(--on-inverse); box-shadow: 0 0 0 2px var(--foreground); opacity: 0.85; pointer-events: none; }
 /* Notes on the photo: readable on any field, and they never catch a press */
@@ -335,8 +331,6 @@ button.drawer-row:hover { background: var(--hover); }
 .map-status-action:focus-visible { outline: 2px solid var(--on-inverse); outline-offset: 2px; border-radius: 4px; }
 .effects-group { display: flex; flex-direction: column; gap: var(--gap-inline); }
 .effects-group h3 { margin: 0; font-size: 0.9375rem; }
-.tool-slider { display: flex; align-items: center; gap: var(--gap-list); width: min(420px, 100%); padding: var(--space-2) var(--space-3); border-radius: 12px; background: var(--card); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow-float); }
-.tool-slider input { flex: 1; min-width: 0; accent-color: var(--foreground); }
 /* A phone has no room for six captions: undo, redo and reset are known by their icons */
 @media (max-width: 639px) {
   .tool-island { padding: var(--space-1); gap: 0; }
@@ -381,6 +375,10 @@ button.drawer-row:hover { background: var(--hover); }
   .map-stage-panel .stage-action { position: static; padding-bottom: var(--space-5); }
   .map-stage-panel:not(:has(.stage-action)) { padding-bottom: var(--space-5); }
 }
+@media (max-width: 639px) {
+  .map-stage-panel { padding: var(--stage-pad) var(--stage-pad) 0; }
+  .map-stage-panel .stage-action, .map-stage-panel:not(:has(.stage-action)) { padding-bottom: var(--stage-pad); }
+}
 .map-frame[data-fill] { height: 100%; position: relative; }
 .map-frame[data-fill] .farm-map, .map-frame[data-fill] .farm-map[data-mode='draw'] { height: 100%; border-radius: 0; }
 /* The answer stays in view: pinned to the bottom of the panel (or of the task card, above the action bar) */
@@ -390,10 +388,10 @@ button.drawer-row:hover { background: var(--hover); }
 /* The answer is pinned to the bottom, so the gap above it is room, not a section's distance. */
 .map-stage-panel > .stage-action { margin-top: auto; }
 .next .stage-action { bottom: var(--bar-h); margin: 0 calc(-1 * var(--stage-pad)); padding: var(--space-4) var(--stage-pad); }
-@media (max-width: 639px) { .next .stage-action { margin: 0 calc(-1 * var(--space-5)); padding: var(--space-4) var(--space-5); } }
+@media (max-width: 639px) { .next .stage-action { padding-block: var(--space-3); } }
 /* An action that ends the card ends it: the card's own padding doesn't add to the action's. */
 .next:has(.stage-action:last-child) { padding-bottom: 0; }
-.next .stage-action:last-child { padding-bottom: var(--space-5); border-radius: 0 0 var(--stage-radius) var(--stage-radius); }
+.next .stage-action:last-child { padding-bottom: var(--stage-pad); border-radius: 0 0 var(--stage-radius) var(--stage-radius); }
 
 /* His farm and the estimate, on the last part */
 .farm { margin: 0; display: flex; flex-direction: column; gap: var(--gap-list); }
@@ -543,7 +541,7 @@ button.drawer-row:hover { background: var(--hover); }
  */
 @media (prefers-reduced-motion: no-preference) {
   .next { animation: rise-in 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-  .tool-island, .tool-slider { animation: lift-in 0.24s cubic-bezier(0.2, 0.8, 0.3, 1.1) both; }
+  .tool-island { animation: lift-in 0.24s cubic-bezier(0.2, 0.8, 0.3, 1.1) both; }
   .map-status { animation: lift-in 0.2s ease-out both; }
   .map-handle[data-snapped]::after { animation: snap-pulse 0.45s ease-out; }
   @keyframes snap-pulse { 0% { box-shadow: 0 0 0 2.5px var(--foreground), 0 0 0 5px var(--map-halo); } 40% { box-shadow: 0 0 0 2.5px var(--foreground), 0 0 0 12px rgb(255 255 255 / 0.5); } 100% { box-shadow: 0 0 0 2.5px var(--foreground), 0 0 0 5px var(--map-halo); } }
@@ -566,6 +564,8 @@ button.drawer-row:hover { background: var(--hover); }
 }
 
 @media (max-width: 639px) { .back-more { display: none; } }
+/* On a phone the way forward gets the row: Back keeps its arrow, and its name for a screen reader */
+@media (max-width: 639px) { .bar-back { width: 48px; padding-inline: 0; } .bar-back .bar-back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 /* On a still preview the field's name sits at the top, so the photo's date takes the free corner at the bottom */
 /* Keyboard focus and in-page jumps stop clear of the sticky header and stepper and the fixed action bar */
 html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padding-bottom: calc(var(--bar-h) + var(--space-4)); }
@@ -582,14 +582,6 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .map-cross[data-state='closes'] { color: var(--success); filter: drop-shadow(0 0 1.5px var(--on-inverse)); }
 .map-cross[data-state='closes'] { background: radial-gradient(circle, transparent 11px, currentColor 11.5px, currentColor 13px, transparent 13.5px); border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { .map-cross { transition: scale 0.12s, color 0.12s; } }
-/* A corner of a field he draws: a white dot on a dark ring, larger than a split's bend so it reads as a corner */
-.map-handle[data-vertex]::before { inset: 14px; }
-.map-handle[data-vertex]:hover::before, .map-handle[data-vertex][data-selected]::before, .map-handle[data-vertex][data-dragging]::before { inset: 12px; }
-@media (pointer: coarse) { .map-handle[data-vertex]::before { inset: 20px; } }
-/* The middle of an edge: smaller and hollow, so it reads as "pull here to bend", not as a corner */
-.map-handle[data-mid]::before { inset: 17px; background: rgb(255 255 255 / 0.55); box-shadow: 0 0 0 1.5px var(--foreground); }
-.map-handle[data-mid]:hover::before, .map-handle[data-mid][data-dragging]::before { background: var(--on-inverse); }
-@media (pointer: coarse) { .map-handle[data-mid]::before { inset: 23px; } }
 /* While he pulls one point, the other middles step aside until he lets go */
 .ol-viewport[data-pulling] .map-handle[data-mid]:not([data-dragging]) { visibility: hidden; }
 /* Chips while he draws: an edge's length quietly, the area strong and in the shape's colour */

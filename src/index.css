@@ -150,7 +150,8 @@
 }
 [data-density='compact'] { --control-h: 34px; }
 @media (max-width: 1023px) { :root { --stepper-h: 52px; } }
-@media (max-width: 639px) { :root { --gap-object: var(--space-3); --bar-h: 118px; --stage-pad: var(--space-5); --stage-radius: 20px; --panel-pad: var(--space-4); } }
+/* A phone: tighter relations, so a question and its answers read as one screen rather than scattered blocks */
+@media (max-width: 639px) { :root { --gap-list: var(--space-2); --gap-group: var(--space-3); --gap-object: var(--space-3); --gap-buttons: var(--space-3); --gap-section: var(--space-6); --bar-h: 118px; --stage-pad: var(--space-4); --stage-radius: 20px; --panel-pad: var(--space-4); --row-pad-x: var(--space-3); } }
 
 @theme inline {
   --font-sans: var(--font-body);

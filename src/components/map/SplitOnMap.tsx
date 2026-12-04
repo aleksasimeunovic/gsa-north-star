@@ -167,19 +167,15 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     const { d: cur } = latest.current
     const make = (sel: NonNullable<Selected>): Overlay => {
       const el = document.createElement('button')
-      const count = cur.draft.line.length
-      const end = sel.on === 'line' && (sel.i === 0 || sel.i === count - 1)
       el.type = 'button'
       el.className = 'map-handle'
-      if (end) el.dataset.end = ''
-      if (sel.on === 'field') el.dataset.corner = ''
-      const name = sel.on === 'field' ? copy.cornerLabel(sel.i + 1) : sel.i === 0 ? copy.endStart : sel.i === count - 1 ? copy.endEnd : copy.bendLabel(sel.i)
+      const name = sel.on === 'field' ? copy.cornerLabel(sel.i + 1) : copy.bendLabel(sel.i + 1)
       el.setAttribute('aria-label', `${name}. ${copy.keys}`)
       // What this handle does, said beside it when a mouse rests on it, until he has dragged one.
       const tip = document.createElement('span')
       tip.className = 'map-tip'
       tip.setAttribute('aria-hidden', 'true')
-      tip.textContent = sel.on === 'field' ? copy.tips.corner : end ? copy.tips.end : copy.tips.bend
+      tip.textContent = sel.on === 'field' ? copy.tips.corner : copy.tips.bend
       el.appendChild(tip)
       let dragging = false
       let moved = false
@@ -251,8 +247,6 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
       // The point he moves pulses once when it joins an edge.
       el?.toggleAttribute('data-snapped', sel && d.snapped && d.snap)
     })
-    // The field's own corners stay out of sight until he reaches for its edge: he came to move the line.
-    if (interactive) fm.map.getViewport().toggleAttribute('data-edge', !!d.draft.boundary || d.selected?.on === 'field')
   }, [fm, interactive, d.selected, d.snapped, d.snap, d.draft.boundary, shape])
 
   // Pulling the line or the field's edge: pressing anywhere on it makes a point there, or takes the one he pressed near.

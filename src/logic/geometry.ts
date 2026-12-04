@@ -214,17 +214,6 @@ export function tidyLine(line: SplitLine): SplitLine {
 /** The line from end to end with no bends. */
 export const straightLine = (line: SplitLine): SplitLine => [line[0], line[line.length - 1]]
 
-/** The whole line moved up or down; its ends stay on the field's edge. */
-export const shiftLine = (poly: Polygon, line: SplitLine, dy: number): SplitLine =>
-  line.map((p, i) => (i === 0 || i === line.length - 1 ? toFieldEdge(poly, { x: p.x, y: p.y + dy }) : keepInside(poly, { x: p.x, y: p.y + dy }).point))
-
-/** How far down the field the line sits (0 top, 1 bottom), for the slider. */
-export function lineHeight(poly: Polygon, line: SplitLine): number {
-  const b = bounds(poly)
-  const y = line.reduce((sum, p) => sum + p.y, 0) / line.length
-  return Math.min(1, Math.max(0, (y - b.minY) / (b.maxY - b.minY)))
-}
-
 export const sameLine = (a: SplitLine, b: SplitLine) => a.length === b.length && a.every((p, i) => Math.hypot(p.x - b[i].x, p.y - b[i].y) < 0.05)
 
 /** Whether every bend of the line sits on the edge the photo shows. */

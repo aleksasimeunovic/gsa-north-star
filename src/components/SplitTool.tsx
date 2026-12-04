@@ -7,7 +7,6 @@ import {
   followsEdge,
   inArea,
   keepInside,
-  lineHeight,
   outlinePath,
   partNames,
   pullLine,
@@ -18,7 +17,6 @@ import {
   sameLine,
   pastLand,
   shapeProblem,
-  shiftLine,
   SNAP_M,
   snapToAny,
   splitField,
@@ -89,8 +87,6 @@ export function useSplitDraft(record: Field, stored: Split | null) {
   // Snap works on its own; the map says when it joined an edge, with a way to turn it off.
   const [snap, setSnap] = useState(true)
   const [snapped, setSnapped] = useState(false)
-  // A slider, for whoever finds dragging hard, offered in the panel rather than on the map.
-  const [slider, setSlider] = useState(false)
   // The part the panel is talking about right now, lit on the map too.
   const [lit, setLit] = useState<0 | 1 | null>(null)
   // Parts the panel says something is wrong with (no crop yet), red on the map too.
@@ -125,7 +121,7 @@ export function useSplitDraft(record: Field, stored: Split | null) {
   }
   const undo = () => travel(past, future, setPast, setFuture)
   const redo = () => travel(future, past, setFuture, setPast)
-  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, editing, setEditing, snap, setSnap, snapped, setSnapped, slider, setSlider, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
+  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, editing, setEditing, snap, setSnap, snapped, setSnapped, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
 }
 
 export type SplitDraft = ReturnType<typeof useSplitDraft>
@@ -258,19 +254,13 @@ export function splitMoves(d: SplitDraft) {
     movePoint(sel, { x: from.x + a.x * step, y: from.y + a.y * step }, true)
     return true
   }
-  const moveWhole = (to: number) => {
-    const b = poly.map((p) => p.y)
-    const dy = (to - lineHeight(poly, draft.line)) * (Math.max(...b) - Math.min(...b))
-    const from = draft.line
-    commit((t) => ({ boundary: poly, line: shiftLine(poly, from, dy * t) }), false)
-  }
   const reset = () => {
     d.update({ ...draft, boundary: undefined, line: edge })
     d.setSelected(null)
     d.setSnapped(false)
   }
   const isReset = sameLine(draft.line, edge) && !draft.boundary
-  return { movePoint, pull, pullEdge, letGo, drop, nudge, moveWhole, reset, isReset, isEnd }
+  return { movePoint, pull, pullEdge, letGo, drop, nudge, reset, isReset, isEnd }
 }
 
 const namesOf = (d: SplitDraft) => (d.result ? partNames(d.result.parts) : null)
@@ -303,7 +293,6 @@ export function partLabels(d: SplitDraft, step: 'line' | 'crops' | 'effects'): [
  * registered farmland, which is flagged for a check rather than stopped.
  */
 export function LineTools({ d }: { d: SplitDraft }) {
-  const { draft } = d
   const moves = splitMoves(d)
   const t = copy.tools
   const order = orderOf(d)
@@ -342,22 +331,6 @@ export function LineTools({ d }: { d: SplitDraft }) {
         {status}
         <VisuallyHidden>{areas}</VisuallyHidden>
       </div>
-      {d.slider && (
-        <label className="tool-slider">
-          <span>{t.sliderLabel}</span>
-          <input
-            type="range"
-            min={5}
-            max={95}
-            step={1}
-            value={Math.round(lineHeight(d.field.polygon, draft.line) * 100)}
-            aria-valuetext={areas}
-            onPointerDown={d.remember}
-            onKeyDown={(e) => e.key.startsWith('Arrow') && d.remember()}
-            onChange={(e) => moves.moveWhole(Number(e.target.value) / 100)}
-          />
-        </label>
-      )}
       <EditTools label={t.label} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={{ hint: t.resetHint, idle: t.resetIdle, disabled: moves.isReset, onClick: moves.reset }} />
     </>
   )
@@ -439,9 +412,6 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
           {d.pastLand && <Text variant="secondary">{copy.pastLandCounts(formatHa(d.field.areaHa))}</Text>}
         </Stack>
       )}
-      <div>
-        <Button onClick={() => d.setSlider(!d.slider)}>{d.slider ? copy.sliderOff : copy.sliderOn}</Button>
-      </div>
       <StageAction>
         <Inline>
           <Button variant="primary" disabled={!d.result} onClick={onNext}>{copy.next}</Button>

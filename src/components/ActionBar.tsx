@@ -24,7 +24,7 @@ export function ActionBar({ back, forward, forwardIsPrimary, onPick, next }: { b
     <>
       <StickyBar
         label={bar.label}
-        start={back && <Button onClick={back.onClick}><Icon name="back" size="sm" />{back.label}</Button>}
+        start={back && <Button onClick={back.onClick} className={forward ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
         middle={<ReadinessBar ref={opener} expanded={open} onOpen={() => setOpen(true)} next={next} />}
         end={forward && <Button variant={forwardIsPrimary ? 'primary' : 'secondary'} onClick={forward.onClick} disabled={forward.disabled}>{forward.label}<Icon name="forward" size="sm" /></Button>}
       />

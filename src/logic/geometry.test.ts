@@ -6,7 +6,6 @@ import {
   followsEdge,
   inArea,
   keepInside,
-  lineHeight,
   lineProblem,
   partNames,
   pointInPolygon,
@@ -21,7 +20,6 @@ import {
   snapToAny,
   removeBend,
   sameLine,
-  shiftLine,
   snapToEdge,
   splitField,
   straightLine,
@@ -226,13 +224,6 @@ describe('moving the line', () => {
 
   it('a straight line runs from end to end', () => {
     expect(straightLine(edge)).toEqual([edge[0], edge[edge.length - 1]])
-  })
-
-  it('the slider moves the whole line, with its ends on the edge', () => {
-    const down = shiftLine(river, edge, 20)
-    expect(down[0]).toEqual({ x: 0, y: 74 })
-    expect(down[2]).toEqual({ x: 104, y: 78 })
-    expect(lineHeight(river, down)).toBeGreaterThan(lineHeight(river, edge))
   })
 
   it("tells whether the line still follows the photo's edge", () => {
