@@ -90,7 +90,7 @@ export function Application({ target, review, field }: { target: string | null; 
       </section>
 
       {!onMap && step.id !== 'submit' && (
-        <ActionBar
+        <ActionBar summary={flow.toSummary}
           back={flow.back && { label: bar.back, onClick: flow.back }}
           forward={
             forward

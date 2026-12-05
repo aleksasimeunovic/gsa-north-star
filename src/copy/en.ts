@@ -380,7 +380,7 @@ export const tasks = {
       has: (n: number) => `Already on record (${n})`,
       add: 'Needed from you',
       progress: (done: number, n: number) => `${done} of ${n} added`,
-      left: (n: number) => `${n} to add`,
+      left: (n: number) => (n === 1 ? '1 thing to add' : `${n} things to add`),
       checks: 'The state still checks',
     },
     chosen: (n: number, fit: number) => `${n} of ${fit} chosen`,
@@ -877,6 +877,7 @@ export const steps = {
 export const bar = {
   label: 'Application',
   back: 'Back',
+  toSummary: 'Back to summary',
   next: (task: string) => `Next: ${task}`,
 }
 

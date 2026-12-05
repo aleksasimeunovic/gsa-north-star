@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon'
 import { StickyBar } from '../ui/StickyBar'
 import { ReadinessBar } from './ReadinessBar'
 import { ReadinessDrawer } from './ReadinessDrawer'
+import { useFromSummary } from './fromSummary'
 
 interface Step {
   label: ReactNode
@@ -17,8 +18,11 @@ interface Step {
  * Always at the bottom: Back, where he stands (opens everything that's left), and the way forward.
  * Forward is the primary action only when nothing in the open task is waiting for his answer.
  */
-export function ActionBar({ back, forward, forwardIsPrimary, onPick, next }: { back?: Step; forward?: Step; forwardIsPrimary: boolean; onPick: (id: TaskId) => void; next?: TaskId | null }) {
+export function ActionBar({ back: backStep, forward, forwardIsPrimary, onPick, next, summary }: { back?: Step; forward?: Step; forwardIsPrimary: boolean; onPick: (id: TaskId) => void; next?: TaskId | null; summary?: () => void }) {
   const [open, setOpen] = useState(false)
+  // Sent here from the Summary: the way back is straight to it, in Back's place.
+  const fromSummary = useFromSummary()
+  const back = fromSummary && summary ? { label: bar.toSummary, onClick: summary } : backStep
   const opener = useRef<HTMLButtonElement>(null)
   return (
     <>

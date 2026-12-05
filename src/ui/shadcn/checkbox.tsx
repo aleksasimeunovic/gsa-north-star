@@ -1,10 +1,11 @@
 import * as React from 'react'
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
-import { Check } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 // shadcn/ui Checkbox (MIT), a little larger for comfortable density.
-export function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+// mark 'x': ticked, but something is wrong with it, so the box says so too.
+export function Checkbox({ className, mark = 'check', ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root> & { mark?: 'check' | 'x' }) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -15,7 +16,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof Ch
       {...props}
     >
       <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
-        <Check className="size-3.5" strokeWidth={3} />
+        {mark === 'x' ? <X className="size-3.5" strokeWidth={3} /> : <Check className="size-3.5" strokeWidth={3} />}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

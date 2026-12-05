@@ -215,7 +215,7 @@ button.drawer-row:hover { background: var(--hover); }
 .measure-fields { display: flex; flex-direction: column; gap: var(--gap-group); margin: 0 var(--space-4) var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .measure-fields .auto-line { padding: 0; background: none; }
 .auto-mark { display: inline-flex; color: var(--muted-foreground); }
-.measure-state { flex: none; display: inline-flex; align-items: center; gap: var(--gap-inline); font-size: 0.875rem; font-weight: 500; }
+.measure-state { flex: none; display: inline-flex; justify-self: start; width: fit-content; align-items: center; gap: var(--gap-inline); font-size: 0.875rem; font-weight: 500; }
 .measure-state[data-ready] { color: var(--success); }
 .measure-state[data-fix] { color: var(--error); }
 .measure-state[data-open] { color: var(--warning-text); }
@@ -231,8 +231,7 @@ button.drawer-row:hover { background: var(--hover); }
 /* A measure he can't apply for: an X, its name, and what his records are short of. Nothing to open, so not a button */
 .measure-not { display: flex; align-items: flex-start; gap: var(--gap-list); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--row-radius); background: var(--card); }
 .measure-not > svg { flex: none; margin-top: 2px; color: var(--muted-foreground); }
-/* On a phone the name keeps the row: where it stands drops under it */
-@media (max-width: 480px) { .measure-head { flex-wrap: wrap; } .measure-check { flex-basis: calc(100% - 112px); } .measure-state { order: 3; padding: 0 0 var(--space-2) calc(20px + var(--gap-list)); } }
+@media (max-width: 480px) { .measure-head { flex-wrap: wrap; } .measure-check { flex-basis: calc(100% - 112px); } }
 .measure-basis { font-size: 0.875rem; font-weight: 500; }
 @media (max-width: 480px) { .measure-group-trigger { padding: var(--space-3); } .measure-group-body { padding: 0 var(--space-2) var(--space-2); } .measure-head { padding-left: var(--space-3); } }
 .measure-part { display: flex; flex-direction: column; gap: var(--gap-heading); }
@@ -701,6 +700,10 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .need-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-group); }
 .need { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--gap-list); align-items: start; }
 .need-mark { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 1000px; border: 1.5px solid var(--control-border); font-size: 0.8125rem; font-weight: 600; }
+/* One line joins the steps, 1 to 2 to 3, from under each number to the next; green once the step is done. */
+.need { position: relative; }
+.need:not(:last-child)::before { content: ''; position: absolute; left: 11.25px; top: 28px; bottom: calc(4px - var(--gap-group)); width: 1.5px; border-radius: 1px; background: var(--control-border); }
+.need[data-done]:not(:last-child)::before { background: var(--success); }
 .need[data-done] .need-mark { border-color: var(--success); background: var(--success); color: var(--on-inverse); }
 /* What GSA already has: a name with its value under it, like a line of his record, the map on the right */
 .have-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

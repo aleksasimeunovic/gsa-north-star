@@ -418,7 +418,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
           </StageAction>
         </MapStage>
       )}
-      <ActionBar back={{ label: <span>{map.back}<span className="back-more">{map.backMore}</span></span>, onClick: back }} forwardIsPrimary={false} next={null} onPick={(task) => flow.show(task)} />
+      <ActionBar summary={flow.toSummary} back={{ label: <span>{map.back}<span className="back-more">{map.backMore}</span></span>, onClick: back }} forwardIsPrimary={false} next={null} onPick={(task) => flow.show(task)} />
     </>
   )
 }

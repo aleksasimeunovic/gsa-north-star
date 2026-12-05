@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { after as afterCopy, home, steps, tasks } from '../copy/en'
 import { allTasks, newlyNeeded, newlyRemoved, stepOf, type ApplicationList, type StepId, type TaskId, type Work } from '../logic/application'
 import { useApp } from './AppContext'
+import { setFromSummary } from './fromSummary'
 
 /** What is in the top slot: a task in this part, "check and submit", or nothing (this part is done, or submitted). */
 export type Focus = TaskId | 'submit' | null
@@ -35,7 +36,7 @@ export function taskTitle(id: TaskId | 'submit', receiptsMissing = false, names:
  * part is done, he continues to the next. A task that turned into "waiting for a check" stays until he carries on.
  */
 export function useApplicationFlow(target: string | null) {
-  const { derived, state } = useApp()
+  const { derived, state, go } = useApp()
   const { list } = derived
   const submitted = !!state.answers.submittedAt
   const receiptsMissing = derived.items.some((i) => i.detail === 'receipts_missing')
@@ -89,6 +90,15 @@ export function useApplicationFlow(target: string | null) {
     setBring((n) => n + 1)
   }
   const back = prevStep ? () => goStep(prevStep.id) : undefined
+  /** Straight back to the Summary, from a part or from the map. */
+  const toSummary = () => {
+    go('welcome')
+    goStep('submit')
+  }
+  // Back at the Summary, the trip from it is over.
+  useEffect(() => {
+    if (current.id === 'submit') setFromSummary(false)
+  }, [current.id])
 
   const nextInStep = todoAfter(focus)
   const forward: Forward = current.id === 'submit' ? null : nextInStep ? { task: nextInStep.id } : nextStep ? { step: nextStep.id } : null
@@ -172,7 +182,7 @@ export function useApplicationFlow(target: string | null) {
     })
   }, [bring])
 
-  return { step: current, index, nextStep, focus, focusTask, held, after, spend: () => setAfter(null), announce, show, goStep, back, forward, forwardIsPrimary, title }
+  return { step: current, index, nextStep, focus, focusTask, held, after, spend: () => setAfter(null), announce, show, goStep, back, toSummary, forward, forwardIsPrimary, title }
 }
 
 export type Flow = ReturnType<typeof useApplicationFlow>

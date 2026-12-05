@@ -56,7 +56,7 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
   return (
     <>
       <Body onAnswer={onAnswer} head={head} />
-      <ActionBar
+      <ActionBar summary={flow.toSummary}
         back={{ label: <span>{map.back}<span className="back-more">{map.backMore}</span></span>, onClick: back }}
         forwardIsPrimary={false}
         next={item.status === 'action_required' ? id : null}

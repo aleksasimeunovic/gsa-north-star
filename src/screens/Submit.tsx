@@ -6,6 +6,7 @@ import { EstimateBlock } from '../components/EstimateBlock'
 import { PartSummary } from '../components/PartSummary'
 import { readinessCount } from '../components/ReadinessBar'
 import { UnchangedReview } from '../components/UnchangedReview'
+import { setFromSummary } from '../components/fromSummary'
 import type { Flow } from '../components/useApplicationFlow'
 import { STATE_CHECKS, submitCheck } from '../logic/submit'
 import { Icon } from '../ui/Icon'
@@ -24,7 +25,11 @@ export function SubmitStep({ flow }: { flow: Flow }) {
   const check = submitCheck(readiness, signed)
   const left = derived.list.todo.map((t) => t.id)
   const [unsigned, setUnsigned] = useState(false)
-  const goTo = (id: (typeof left)[number]) => (id === 'renewal' ? go('renewal') : flow.show(id))
+  const goTo = (id: (typeof left)[number]) => {
+    setFromSummary(true)
+    if (id === 'renewal') go('renewal')
+    else flow.show(id)
+  }
 
   return (
     <Stack gap="lg">
@@ -96,7 +101,7 @@ export function SubmitStep({ flow }: { flow: Flow }) {
               }
         }
         forwardIsPrimary
-        onPick={(id) => flow.show(id)}
+        onPick={goTo}
       />
     </Stack>
   )

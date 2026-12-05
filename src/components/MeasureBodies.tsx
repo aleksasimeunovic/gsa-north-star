@@ -44,10 +44,9 @@ function amountLine(m: Measure, d: Derived): string {
   return t.pays[m.id] ?? ''
 }
 
-/** One short line under a measure's name: why it fits, or what it pays him. The rest is in its side panel. */
-function shortLine(m: Measure, d: Derived, g: Suggestion | undefined, fresh: ReturnType<typeof newCrops>[number] | undefined): string {
+/** One short line under a measure's name: why it fits, never a sum. The rest is in its side panel. */
+function shortLine(m: Measure, g: Suggestion | undefined, fresh: ReturnType<typeof newCrops>[number] | undefined): string {
   if (g) return g.evidence === 'green_all_winter' ? tasks.suggest.green_cover : tasks.suggest.insemination(g.count ?? 0)
-  if (m.lastYear) return amountLine(m, d)
   if (m.id === 'certified_seed' && fresh) return t.newCrop(en.crops[fresh.crop].toLowerCase())
   return t.why[m.id] ?? ''
 }
@@ -138,28 +137,29 @@ export function MeasuresBody() {
       >
         <div className="measure-head">
           <label htmlFor={box} className="measure-check">
-            <CheckboxBase id={box} checked={on} aria-invalid={invalid || undefined} onCheckedChange={(v) => toggle(m, v === true)} />
+            <CheckboxBase id={box} checked={on} mark={toFix || invalid ? 'x' : 'check'} aria-invalid={invalid || undefined} onCheckedChange={(v) => toggle(m, v === true)} />
             <span className="measure-text">
               <span className="measure-name">{en.measures[m.id]}</span>
-              <span className="measure-line">{shortLine(m, derived, g, fresh)}</span>
+              {/* Ticked, the line under the name is where it stands; unticked, why it fits. */}
+              {!on && <span className="measure-line">{shortLine(m, g, fresh)}</span>}
+              {on && ready && !toFix && (
+                <span className="measure-state" data-ready>
+                  <Icon name="complete" size="sm" /> {t.applied}
+                </span>
+              )}
+              {on && !ready && (
+                <span className="measure-state" data-open>
+                  <Icon name="warning" size="sm" /> {t.body.left(measureGaps(m, inputs).missing.length)}
+                </span>
+              )}
+              {toFix && (
+                <span className="measure-state" data-fix>
+                  <Icon name="error" size="sm" /> {t.toFix}
+                </span>
+              )}
               {!on && <span className="measure-basis">{basisLine(m, derived)}</span>}
             </span>
           </label>
-          {on && ready && !toFix && (
-            <span className="measure-state" data-ready>
-              <Icon name="complete" size="sm" /> {t.applied}
-            </span>
-          )}
-          {on && !ready && (
-            <span className="measure-state" data-open>
-              <Icon name="warning" size="sm" /> {t.body.left(measureGaps(m, inputs).missing.length)}
-            </span>
-          )}
-          {toFix && (
-            <span className="measure-state" data-fix>
-              <Icon name="error" size="sm" /> {t.toFix}
-            </span>
-          )}
           {g?.fields && <ShowOnMap ids={carriedFields(g.fields, s, state.answers)} title={en.measures[m.id]} />}
           <button
             type="button"
@@ -269,7 +269,7 @@ function MeasurePanel({ m, g, recommended }: { m: Measure; g?: Suggestion; recom
   return (
     <div className="panel-sections">
       <PanelSection title={recommended ? t.body.why : p.why}>
-        <Text>{g?.evidence === 'green_all_winter' ? tasks.suggest.long : shortLine({ ...m, lastYear: false }, derived, g, fresh)}</Text>
+        <Text>{g?.evidence === 'green_all_winter' ? tasks.suggest.long : shortLine(m, g, fresh)}</Text>
       </PanelSection>
       <PanelSection title={p.pays}>
         <Text>{m.rateDinars ? amountLine(m, derived) : t.pays[m.id]}</Text>

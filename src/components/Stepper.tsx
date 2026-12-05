@@ -1,3 +1,4 @@
+import { setFromSummary } from './fromSummary'
 import { en, steps as copy } from '../copy/en'
 import { Icon } from '../ui/Icon'
 import { Progress } from '../ui/Progress'
@@ -36,7 +37,10 @@ export function Stepper({ flow, onStep = flow.goStep }: { flow: Flow; onStep?: (
           const status = current ? '' : mark === 'error' ? en.mark.error : mark === 'look' ? en.mark.waiting : ''
           return (
             <li key={s.id} data-state={current ? 'current' : 'todo'} data-mark={mark}>
-              <button type="button" aria-current={current ? 'step' : undefined} onClick={() => onStep(s.id)}>
+              <button type="button" aria-current={current ? 'step' : undefined} onClick={() => {
+                setFromSummary(false)
+                onStep(s.id)
+              }}>
                 <span className="step-mark" aria-hidden="true">
                   <Icon name={mark === 'part' ? stepIcon(s.id) : ICON[mark]} />
                   <span className="sr-only">{i + 1}</span>
