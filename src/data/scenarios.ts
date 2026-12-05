@@ -14,6 +14,9 @@ export const PART_CROPS: PartCrop[] = [...CROPS, 'unsown']
 
 export type FieldId = 'river' | 'road' | 'upper' | 'meadow' | 'house'
 
+/** What Milan calls each field: its own name, never a guess about what lies next to it. */
+export const FIELD_NAMES: Record<FieldId, string> = { river: 'Velika njiva', road: 'Duga njiva', upper: 'Dedovina', meadow: 'Livada', house: 'Mala njiva' }
+
 /** Each signal is a fact with its source's date (prototype placeholders): GSA says what it saw and when. */
 export type FieldSignal =
   /** `edge`: where the photo changes, from one side of the field to the other. GSA's line starts here.*/
@@ -179,7 +182,7 @@ const RIVER_BOTTOM = shape([287, 60], [290, 100], [290, 116], [172, 116], [166, 
 const FIELDS: Field[] = [
   {
     id: 'river',
-    name: 'Tree line field',
+    name: FIELD_NAMES.river,
     areaHa: 2.4,
     cropLastYear: 'wheat',
     arable: true,
@@ -191,7 +194,7 @@ const FIELDS: Field[] = [
   },
   {
     id: 'road',
-    name: 'Road field',
+    name: FIELD_NAMES.road,
     areaHa: 1.8,
     cropLastYear: 'maize',
     arable: true,
@@ -199,9 +202,9 @@ const FIELDS: Field[] = [
     // Last year the field ran to the old road. The road was widened onto its south edge, and the land map now marks that strip as road.
     signal: { kind: 'road_strip', stripPolygon: shape([332, 113], [406, 113], [405, 131], [334, 131]), stripHa: 0.12, seen: '2026-03-16' },
   },
-  { id: 'upper', name: 'Upper field', areaHa: 2.0, cropLastYear: 'wheat', arable: true, polygon: shape([190, 190], [235, 197], [277, 212], [270, 247], [262, 282], [279, 292], [208, 295], [146, 282], [115, 273], [111, 259], [119, 233], [133, 218], [151, 202]) },
-  { id: 'meadow', name: 'Meadow', areaHa: 1.5, cropLastYear: 'grassland', arable: false, polygon: shape([305, 140], [360, 139], [408, 138], [405, 175], [400, 205], [398, 236], [372, 236], [352, 227], [310, 216], [303, 207]) },
-  { id: 'house', name: 'House field', areaHa: 1.3, cropLastYear: 'maize', arable: true, polygon: shape([388, -139], [436, -140], [478, -140], [480, -105], [476, -62], [478, -22], [430, -26], [381, -31]) },
+  { id: 'upper', name: FIELD_NAMES.upper, areaHa: 2.0, cropLastYear: 'wheat', arable: true, polygon: shape([190, 190], [235, 197], [277, 212], [270, 247], [262, 282], [279, 292], [208, 295], [146, 282], [115, 273], [111, 259], [119, 233], [133, 218], [151, 202]) },
+  { id: 'meadow', name: FIELD_NAMES.meadow, areaHa: 1.5, cropLastYear: 'grassland', arable: false, polygon: shape([305, 140], [360, 139], [408, 138], [405, 175], [400, 205], [398, 236], [372, 236], [352, 227], [310, 216], [303, 207]) },
+  { id: 'house', name: FIELD_NAMES.house, areaHa: 1.3, cropLastYear: 'maize', arable: true, polygon: shape([388, -139], [436, -140], [478, -140], [480, -105], [476, -62], [478, -22], [430, -26], [381, -31]) },
 ]
 
 // Farmland south of the meadow, not in his application: where a field he rents could go.

@@ -92,8 +92,9 @@ export function AddedBody({ id }: { id: string }) {
   const field = state.answers.newFields.find((f) => `added_${f.id}` === id)
   if (!field) return null
   return (
-    <Stack gap="section">
-      <Text>{fieldLine(field)}</Text>
+    <div className="added-body flex flex-col">
+      {/* Its name is the heading, so the line under it is only its size and crop. */}
+      <Text>{copy.sizeCrop(formatHa(field.areaHa), en.crops[field.crop])}</Text>
       <figure className="map-figure">
         <Suspense fallback={<MapFallback mode="preview" />}>
           <FarmMap scenario={derived.scenario} mode="preview" skip={field.id} spot={{ polygon: field.polygon, label: field.name }} label={`${map.title}: ${field.name}`} />
@@ -105,7 +106,7 @@ export function AddedBody({ id }: { id: string }) {
           <DeleteField name={field.name} onDelete={() => dispatch({ type: 'remove_field', id: field.id })} />
         </Inline>
       </StageAction>
-    </Stack>
+    </div>
   )
 }
 

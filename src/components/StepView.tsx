@@ -43,10 +43,7 @@ function NextAction({ flow }: { flow: Flow }) {
       <div className="next-top">
         <div className="next-titles">
           {task.kind === 'change' && <Note kind="ai" />}
-          <div className="next-head">
-            <h3 id="next-title" tabIndex={-1}>{heading}</h3>
-            {!needsHim && <StatusBadge mark={task.mark} />}
-          </div>
+          <h3 id="next-title" tabIndex={-1}>{heading}</h3>
           {/* A road he gave up has its outcome as facts under the map, so the line isn't said twice. */}
           {isMapTask(task.id) && !(task.id === 'field_road' && task.status === 'complete') && <p className="next-lead">{taskSummary(task.id, derived, state)}</p>}
         </div>

@@ -1,4 +1,5 @@
 // All UI text. British spelling, plain language, short sentences, no em dashes.
+import { FIELD_NAMES } from '../data/scenarios'
 import type { FieldId, PartCrop, MeasureId, Office, ScenarioId } from '../data/scenarios'
 import type { StepId, WorkId } from '../logic/application'
 import type { CaseState } from '../logic/advisor'
@@ -63,7 +64,7 @@ export const en = {
     } satisfies Record<Severity, string>,
   },
 
-  fields: { river: 'Tree line field', road: 'Road field', upper: 'Upper field', meadow: 'Meadow', house: 'House field' } satisfies Record<FieldId, string>,
+  fields: FIELD_NAMES satisfies Record<FieldId, string>,
   crops: {
     wheat: 'Wheat',
     maize: 'Maize',
@@ -91,7 +92,7 @@ export const en = {
   offices: { animal_registry: 'the animal registry', land_registry: 'the land registry' } satisfies Record<Office, string>,
 
   impact: {
-    river_unsown: (ha: string, about: string) => `Nothing is sown on ${ha} of the tree line field, about ${about} less`,
+    river_unsown: (ha: string, about: string) => `Nothing is sown on ${ha} of ${FIELD_NAMES.river}, about ${about} less`,
     road_took_area: (ha: string, about: string) => `The road took ${ha}, about ${about} less`,
     road_pending_correction: (ha: string, about: string) => `${ha} doesn't count until checked, about ${about} less`,
   } satisfies Record<ImpactReason, (ha: string, about: string) => string>,
@@ -101,7 +102,7 @@ export const en = {
     none: 'Your estimate appears once you choose your measures',
     afterChecks: 'Your measures are worked out after checks',
     provisional: (what: string) => `Provisional until you've checked ${what}`,
-    pending: { field_river: 'the tree line field', field_road: 'the road field', field_bought: 'the parcel you bought', measures: 'your measures', receipts: 'your input receipts' } as Record<string, string>,
+    pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the parcel you bought', measures: 'your measures', receipts: 'your input receipts' } as Record<string, string>,
     about: (d: string) => `About ${d}`,
     unpriced: (n: number) => (n === 1 ? 'Plus 1 more measure, worked out after checks' : `Plus ${n} more measures, worked out after checks`),
     caveat: 'The payment still depends on inspection and final eligibility.',
@@ -159,8 +160,8 @@ export const tasks = {
     calvings: 'Cows that calved',
     herd: 'Your herd',
     pigs: 'Your pigs',
-    field_river: 'Tree line field',
-    field_road: 'Road field',
+    field_river: FIELD_NAMES.river,
+    field_road: FIELD_NAMES.road,
     field_bought: 'The parcel you bought',
     details: 'Your details',
     measures: 'Choose your measures',
@@ -175,8 +176,8 @@ export const tasks = {
     calvings: 'Confirm your cows that calved',
     herd: 'Check your herd',
     pigs: 'Tell us about your pigs',
-    field_river: 'Check the tree line field',
-    field_road: 'Check the road field',
+    field_river: `Check ${FIELD_NAMES.river}`,
+    field_road: `Check ${FIELD_NAMES.road}`,
     field_bought: 'Check the parcel you bought',
     measures: 'Choose your measures',
     receipts: 'Confirm your input receipts',
@@ -223,9 +224,9 @@ export const tasks = {
   },
 
   suggest: {
-    green_cover: 'Your tree line and upper fields stayed green all winter',
+    green_cover: `${FIELD_NAMES.river} and ${FIELD_NAMES.upper} stayed green all winter`,
     insemination: (n: number) => `${n} inseminations by your vet since last April`,
-    long: 'Satellite photos show your tree line and upper fields green from November to March, which may be the cover this measure pays for.',
+    long: `Satellite photos show ${FIELD_NAMES.river} and ${FIELD_NAMES.upper} green from November to March, which may be the cover this measure pays for.`,
     has: { green_all_winter: 'Winter satellite photos of your fields', inseminations: (n: number) => `${n} inseminations in the animal registry` },
     checks: {
       plant_production: 'Your receipts, and the area you farm',
@@ -234,7 +235,7 @@ export const tasks = {
       insemination: "Your vet's certificate",
     } as Partial<Record<MeasureId, string>>,
     useFields: 'Use these fields',
-    riverPart: (part: string) => `Tree line field (${part.toLowerCase()})`,
+    riverPart: (part: string) => `${FIELD_NAMES.river} (${part.toLowerCase()})`,
   },
 
   unreadable: {
@@ -417,7 +418,7 @@ export const tasks = {
       green_cover: 'You have arable fields',
       irrigation: 'You grow field crops',
     } as Partial<Record<MeasureId, string>>,
-    newCrop: (crop: string) => `You sow ${crop} on the tree line field this year`,
+    newCrop: (crop: string) => `You sow ${crop} on ${FIELD_NAMES.river} this year`,
     stillToFill: (list: string) => `Still to fill in: ${list}`,
     applied: 'Applied',
     toFix: 'Needs fixing',
@@ -537,7 +538,7 @@ export const split = {
   yourLine: "Pull the line, or your field's edge, into place.",
   twoFingers: 'Move the map with two fingers',
   fieldNow: (ha: string, by: string, more: boolean) => `You say your field is ${ha}, ${by} ${more ? 'more' : 'less'}.`,
-  pastLand: 'Past the registered farmland: the land registry checks it',
+  pastLand: 'Past the parcel from cadastre: the land registry checks it',
   pastLandCounts: (ha: string) => `Until then ${ha} counts.`,
   bendLabel: (n: number) => `Bend ${n} in the line`,
   cornerLabel: (n: number) => `Corner ${n} of your field`,
@@ -570,7 +571,7 @@ export const split = {
     stays: 'What stays the same',
     decide: 'What needs your decision',
     nothingToDecide: 'Nothing else needs your decision.',
-    field: 'Tree line field',
+    field: FIELD_NAMES.river,
     fieldValue: (parts: string) => `Two parts, ${parts}`,
     total: 'Its size',
     totalMoved: (ha: string, by: string, more: boolean) => `${ha}, ${by} ${more ? 'more' : 'less'}`,
@@ -669,12 +670,12 @@ export const fieldEdit = {
   step: (n: number, of: number) => `Step ${n} of ${of}`,
   place: 'Where is the field?',
   placeHint: 'Tap the land on the map, or choose it here',
-  landLabel: 'Registered farmland',
-  landNames: { block_5: 'Farmland south of the meadow' } as Record<string, string>,
+  landLabel: 'Parcel from cadastre',
+  landNames: { block_5: 'Parcel from cadastre' } as Record<string, string>,
   landChoice: (name: string, ha: string) => `${name}, ${ha}`,
   details: 'About the field',
   name: 'Name',
-  nameExample: 'Lower field',
+  nameExample: 'Ledina',
   nameError: 'Give the field a name',
   cropError: 'Choose what you grow there',
   crop: 'What are you growing there this year?',
@@ -688,6 +689,7 @@ export const fieldEdit = {
   draw: 'Draw new parcel on the map',
   edges: 'Change its edges',
   line: (name: string, ha: string, crop: string) => `${name}, ${ha} · ${crop}`,
+  sizeCrop: (ha: string, crop: string) => `${ha} · ${crop}`,
   yard: {
     seen: 'The photo shows a house on it',
     house: 'House',
@@ -737,11 +739,11 @@ export const drawField = {
   onFirst: 'On your first corner',
   create: (ha: string) => `Create the field, ${ha}`,
   problem: {
-    outside_farmland: "Only registered farmland gets support. Move the cross onto it",
+    outside_farmland: "Only a parcel from cadastre gets support. Move the cross onto it",
     crosses_itself: "The edges can't cross each other. Move the cross",
   } satisfies Record<DrawProblem, string>,
   stopped: {
-    outside_farmland: 'Your field stays on registered farmland',
+    outside_farmland: 'Your field stays on the parcel from cadastre',
     crosses_itself: "The edges can't cross each other, so it stopped here",
   } satisfies Record<DrawProblem, string>,
   overlaps: (field: string) => `This takes land you already declare (${field})`,
@@ -828,9 +830,9 @@ export const advisor = {
     set_herd_count: 'Gave his cattle count',
     send_to_jelena: 'Sent the problem to Jelena',
     ask_record_check: 'Asked for a correction',
-    answer_river: 'Answered: tree line field',
-    set_split: 'Split the tree line field',
-    answer_road: 'Answered: road field',
+    answer_river: `Answered: ${FIELD_NAMES.river}`,
+    set_split: `Split ${FIELD_NAMES.river}`,
+    answer_road: `Answered: ${FIELD_NAMES.road}`,
     answer_pigs: 'Answered: pigs',
     choose_measures: 'Chose measures',
     save_measure: 'Added what a measure needs',
