@@ -144,6 +144,18 @@ export interface GeneralData {
   phone: string
 }
 
+/**
+ * A field the land registry still lists in someone else's name: his late father's. Only the land registry can
+ * change the owner, so it is a problem he can send on, not one he can answer. Its area keeps counting while it
+ * waits (assumption to confirm with the ministry).
+ */
+export interface InheritedParcel {
+  fieldId: FieldId
+  owner: string
+  /** When the land registry last changed this record (prototype placeholder). */
+  recordDate: string
+}
+
 export type ScenarioId = 'second_year'
 
 export interface Scenario {
@@ -161,6 +173,7 @@ export interface Scenario {
   pigs: Pigs | null
   fields: Field[]
   bought: BoughtParcel | null
+  inherited: InheritedParcel | null
   /** Registered farmland near his fields that isn't in his application: where a field he adds can go. */
   otherLand: LandShape[]
   measures: Measure[]
@@ -320,6 +333,8 @@ const BASE: Scenario = {
     on: '2026-02-12',
     yard: shape([467, 20], [490, 22], [491, 40], [466, 38]),
   },
+  // Dedovina, still in his late father's name on the land registry (round 29; placeholder name and date).
+  inherited: { fieldId: 'upper', owner: 'Radomir Dragović', recordDate: '1994-09-15' },
   otherLand: OTHER_LAND,
   measures: MEASURES,
   suggestions: [
@@ -335,7 +350,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
 
 
 // Advisor mode: only escalated problems reach Jelena.
-export type CaseKind = 'herd_discrepancy' | 'inherited_parcel'
+export type CaseKind = 'inherited_parcel'
 
 export type Office = 'animal_registry' | 'land_registry'
 
@@ -348,12 +363,10 @@ export interface AdvisorCaseSeed {
   /** The farmer can't submit until this is sorted. */
   blocksSubmission: boolean
   deadline: string
-  /** Record vs farmer's value, when there are two numbers. */
-  values?: { record: number; his: number }
   owner: Office
   /** The prototype clock (assumption), so follow-up dates mean something. */
   today: string
-  /** The neighbour's parcel, for a small map preview (placeholder outline). */
+  /** The parcel, for a small map preview. */
   parcel?: Polygon
   /** Earlier history on the application before it reached Jelena. */
   history: { at: string; actor: string; action: string }[]
@@ -364,34 +377,20 @@ export const ADVISOR = {
   office: 'PSSS Čačak',
 }
 
-/** Milan's case, filled in from his own request once he sends it. */
+/**
+ * Milan's Dedovina, still in his late father's name: filled in from his own request once he sends it.
+ * It doesn't block his application; only the owner on the record waits for the land registry.
+ */
 export const MILAN_CASE: AdvisorCaseSeed = {
-  id: 'milan_herd',
+  id: 'milan_dedovina',
   farmer: 'Milan Dragović',
-  kind: 'herd_discrepancy',
+  kind: 'inherited_parcel',
   sentAt: '2026-04-28T09:12:00Z',
   note: '',
   blocksSubmission: false,
   deadline: '2026-05-26',
-  values: { record: 38, his: 41 },
-  owner: 'animal_registry',
-  today: '2026-04-28',
-  history: [],
-}
-
-export const NEIGHBOUR_CASE: AdvisorCaseSeed = {
-  id: 'neighbour_parcel',
-  farmer: "Milan's neighbour, Bečanj",
-  kind: 'inherited_parcel',
-  sentAt: '2026-04-27T15:40:00Z',
-  note: "The parcel is still in my late father's name.",
-  blocksSubmission: true,
-  deadline: '2026-05-26',
   owner: 'land_registry',
   today: '2026-04-28',
-  parcel: shape([52, 26], [77, 22], [90, 60], [105, 112], [100, 118], [72, 118], [63, 75]),
-  history: [
-    { at: '2026-04-27T15:20:00Z', actor: 'Neighbour', action: 'confirm' },
-    { at: '2026-04-27T15:40:00Z', actor: 'Neighbour', action: 'send_to_jelena' },
-  ],
+  parcel: FIELDS.find((f) => f.id === 'upper')!.polygon,
+  history: [],
 }

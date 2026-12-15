@@ -7,18 +7,18 @@ describe('application state', () => {
   it('action required until every task is done', () => {
     const r = run('second_year').readiness
     expect(r.state).toBe('action_required')
-    expect(r.counts.action_required).toBe(8)
+    expect(r.counts.action_required).toBe(9)
     expect(r.canSubmit).toBe(false)
   })
 
   it('counts every thing left, across the parts', () => {
     // Cows that calved are the registry's record: reused, not asked (round 10, Aleksa).
-    expect(run('second_year').list.todo).toHaveLength(8)
+    expect(run('second_year').list.todo).toHaveLength(9)
   })
 
   it('one thing to fix never reads as the only thing left', () => {
     // The blurry receipt is the one error; everything he hasn't answered still counts.
-    expect(outstanding(run('second_year').report)).toEqual({ left: 8, fix: 1 })
+    expect(outstanding(run('second_year').report)).toEqual({ left: 9, fix: 1 })
     expect(outstanding(run('second_year', ...ready).report)).toEqual({ left: 0, fix: 0 })
   })
 
@@ -60,7 +60,7 @@ describe('readiness verdict', () => {
   it("work not done yet is to do, not an error, and still stops him submitting; only the blurry receipt is an error", () => {
     const r = run('second_year').report
     expect(r.verdict).toBe('blocked')
-    expect(r.todo).toHaveLength(7)
+    expect(r.todo).toHaveLength(8)
     expect(r.errors).toEqual(['receipts'])
   })
 

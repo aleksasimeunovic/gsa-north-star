@@ -166,7 +166,7 @@ Use exactly these facts. Don't invent research findings or extra numbers.
 - **Round 13:** a part of the river field can be left unsown: it stops counting for plant production (assumption), with the reason. A part must be at least 0.10 ha (placeholder, assumption).
 - **Estimate:** 9.00 × 18,000 + 14 × 20,000 = 442,000. After the road: 8.88 × 18,000 + 280,000 = 439,840, shown as "about 440,000", with "The road took 0.12 ha. About 2,200 dinars less." Splitting the river field doesn't change the estimate (same rate per hectare), unless a part is left unsown. Label: "Estimated subsidy based on current information", covers only this application, assumptions visible on request (rates, eligible area, cows that calved), "The payment still depends on inspection and final eligibility."
 - **Jelena:** PSSS advisor in Čačak, about 20 applications a day, studied agronomy.
-- **Neighbour (advisor mode only):** has a parcel still in his late father's name; he sent just that problem to Jelena. Referring it to the land registry means waiting for that office, not handled.
+- **Dedovina (round 29, replaces the neighbour):** the land registry still lists Dedovina (2.00 ha) in Milan's late father's name. He asks Jelena for help (or takes it to the registry himself); she can ask for his inheritance decision, refer it, and record the registry's decision. Its area keeps counting while it waits (assumption), so the estimate stays about 440,000. Referring means waiting for that office, not handled.
 - **Added in round 5 at Aleksa's request (more problems per part):**
   - Your details: the bank closed the farm account ending 0417 on 3 March 2026 and reported a new one in his name ending 2291 (Yes: paid there; No: he types the 18-digit account). Round 10 cut the household question (grandson Luka): it changes nothing in this application.
   - Animals: the 14 cows that calved come from the animal registry; he confirms them, seeing they pay about 280,000 dinars, or asks the registry to check.
@@ -224,7 +224,7 @@ Paths:
 - Renewal gate (scenario): first screen says renewal is needed, links to it (mock), lets him prepare but not submit; after renewal: "You're an active farmer. Next: your application."
 
 ### Jelena (advisor mode): small, don't let it grow
-- Sign in as Jelena via prototype controls. A queue of only escalated problems (the neighbour's inherited parcel; since round 11 Milan's herd disagreement stays with the animal registry and doesn't reach her), each with full context.
+- Sign in as Jelena via prototype controls. A queue of only escalated problems (since round 29 Milan's own Dedovina, still in his late father's name; his herd disagreement stays with the animal registry and doesn't reach her), each with full context.
 - Case states name who acts next: **needs Jelena**, **referred to <office>** (awaiting its response), **needs farmer action**, **resolved**. A referral moves responsibility; resolved needs the record owner's decision recorded as the outcome, never right after a referral. Show when she should follow up, worked out from the application deadline. Each case carries enough to decide without opening the application (parcel dispute: map preview, registry record, farmer's explanation, deadline).
 - A farmer switcher in her header (round 28): her problems and every farmer she works with, each with what he sent her, who acts next and where his application stands. Milan's application opens exactly as he sees it, with what he sent her beside the switcher.
 - Desktop first (checked at 1280 px). Grouped by state; within hers: blocks submission, then close to the deadline. The national deadline shows only within 7 days.
@@ -292,6 +292,8 @@ Rounds 1 to 9 are done (see `docs/decisions.md`): one list that shrinks, evidenc
 **Round 26 (Aleksa, 13 Nov):** details across Land and Measures: label and value closer, status beside the task's name, deleting a field in red with a confirmation, examples inside the fields, an applied measure in green, "Recommended for your farm" with the reason on each card, and why a measure can't be applied for (see `docs/decisions.md` 432 to 441).
 
 **Round 27 (Aleksa, 14 Nov):** a ticked measure leads with what he still adds, numbered and counted, with what GSA has folded away; one "Show on map" everywhere; receipts as readable file rows; equal hover padding; every title serif and never grey, which reverses round 25's sans group labels (see `docs/decisions.md` 442 to 448).
+
+**Round 29 (Earl, 15 Dec):** sharpen what exists so it records well, then stop: recording mode in the Prototype drawer (jump to each clip, show taps, clean frame); Dedovina as the one end-to-end handoff from Milan's phone to Jelena's desk; map labels that name their source; "Something built" on the parcel he bought; the four answers past the registered parcel; before and after in What this changes; the bar's count in place (see `docs/decisions.md` 480 to 498).
 
 **Round 19 (Aleksa, 4 Nov):** alternatives for the key decision points across the whole application, in the Figma file North Star only (frames 5 to 12), never in the code; every state of the journey audited for clipping and keyboard focus at 360, 768, 1024 and 1280 px.
 

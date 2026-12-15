@@ -10,11 +10,11 @@ const work = (r: R, id: WorkId) => allTasks(r.list).flatMap((t) => t.work).find(
 const ids = (tasks: { id: string }[]) => tasks.map((t) => t.id)
 
 describe('application list', () => {
-  it('opens only on what needs his input this year, by part; changes first in each (14 before round 10, 9 since round 14)', () => {
+  it('opens only on what needs his input this year, by part; changes first in each (14 before round 10, 9 since round 29)', () => {
     expect(ids(run('second_year').list.todo)).toEqual([
       'bank',
       'herd', 'pigs',
-      'field_river', 'field_road', 'field_bought',
+      'field_river', 'field_road', 'field_bought', 'field_upper',
       'measures',
       'receipts',
     ])
@@ -132,7 +132,7 @@ describe('parts and kinds of work', () => {
     expect(steps.map((st) => [st.id, st.left])).toEqual([
       ['details', 1],
       ['animals', 2],
-      ['land', 3],
+      ['land', 4],
       ['measures', 1],
       ['documents', 1],
       ['submit', 0],
@@ -152,7 +152,7 @@ describe('parts and kinds of work', () => {
     expect(kinds).toEqual({
       bank: 'change',
       herd: 'change', pigs: 'change',
-      field_river: 'change', field_road: 'change', field_bought: 'change',
+      field_river: 'change', field_road: 'change', field_upper: 'change', field_bought: 'change',
       measures: 'choice',
       receipts: 'confirm',
     })

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { en, formatDinars, formatHa, split as copy } from '../copy/en'
+import { en, formatDinars, formatHa, split as copy, steps, tasks } from '../copy/en'
 import { PART_CROPS, type Field, type PartCrop, type Point, type Polygon } from '../data/scenarios'
-import { fieldWith, splitEffects } from '../logic/farm'
+import { fieldWith, gsaSplit, splitEffects } from '../logic/farm'
 import {
   fitLine,
   followsEdge,
-  inArea,
   keepInside,
   outlinePath,
   partNames,
@@ -28,9 +27,10 @@ import {
 } from '../logic/geometry'
 import type { Split } from '../state/actions'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { Answers } from '../ui/Fact'
-import { Inline, Stack, Text, VisuallyHidden } from '../ui/Layout'
+import { Compare, Inline, Stack, Text, VisuallyHidden } from '../ui/Layout'
 import { PanelHead, StageAction } from '../ui/MapStage'
 import { EditTools, MapStatus, RemoveHint, SnapStatus } from '../ui/MapTools'
 import { Note } from '../ui/Note'
@@ -40,20 +40,13 @@ import { useApp } from './AppContext'
 const STEP_M = 5
 const ARROWS: Record<string, Point> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } }
 export const edgeOf = (field: Field) => (field.signal?.kind === 'satellite_difference' ? field.signal.edge : field.polygon)
-const flagOf = (field: Field) => (field.signal?.kind === 'satellite_difference' ? field.signal.flagPolygon : field.polygon)
 
 /** Why a move stopped where it did, said at that moment. */
 type Stopped = 'edge' | ShapeProblem | null
 /** The point he is working on: a bend in the line, or a corner of his field. */
 export type Selected = { on: 'line' | 'field'; i: number } | null
 
-/** GSA's proposal: his field as registered, the line along the edge the photo shows; the part away from what it flagged keeps last year's crop. */
-function proposal(field: Field): Split {
-  const line = edgeOf(field)
-  const r = splitField(field.polygon, line, field.areaHa)
-  const crops = (r ? r.parts.map((p) => (inArea(p, flagOf(field)) ? null : field.cropLastYear)) : [null, null]) as Split['crops']
-  return { line, crops }
-}
+const proposal = (field: Field): Split => gsaSplit(field)
 
 const samePoly = (a: Polygon, b: Polygon) => sameLine(a, b)
 
@@ -70,6 +63,10 @@ let kept: { key: string; draft: Split } | null = null
 const keptKey = (record: Field, stored: Split | null) => `${record.id}:${JSON.stringify(stored)}`
 export const forgetSplitDraft = () => {
   kept = null
+}
+/** Prototype recording: start the river field from a prepared draft, as if he had left it there. */
+export const seedSplitDraft = (record: Field, stored: Split | null, draft: Split) => {
+  kept = { key: keptKey(record, stored), draft }
 }
 
 export function useSplitDraft(record: Field, stored: Split | null) {
@@ -381,7 +378,8 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
           <Text variant="secondary">
             {onEdge ? copy.check.suggested : copy.check.yours} <Note kind="ai" />
           </Text>
-          {r && <VisuallyHidden>{areas}</VisuallyHidden>}
+          {/* The two parts in words too, so the sizes read without finding them on the map. */}
+          {r && <Text variant="secondary">{areas}</Text>}
         </PanelHead>
         <StageAction>
           <ChoiceButtons
@@ -406,12 +404,9 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
         {/* Only on a touch screen, where one finger now moves the line and never the map. */}
         <p className="touch-hint hint">{copy.twoFingers}</p>
       </PanelHead>
-      {(moved !== 0 || d.pastLand) && (
-        <Stack gap="heading">
-          {moved !== 0 && <Text variant="secondary">{copy.fieldNow(formatHa(claimed ?? d.field.areaHa), formatHa(Math.abs(moved)), moved > 0)}</Text>}
-          {d.pastLand && <Text variant="secondary">{copy.pastLandCounts(formatHa(d.field.areaHa))}</Text>}
-        </Stack>
-      )}
+      {moved !== 0 && !d.pastLand && <Text variant="secondary">{copy.fieldNow(formatHa(claimed ?? d.field.areaHa), formatHa(Math.abs(moved)), moved > 0)}</Text>}
+      {/* Past the registered farmland is a disagreement with a record, not a drawing mistake: it gets an owner and a check, straight away. */}
+      {d.pastLand && claimed !== undefined && <PastLandDispute counted={d.field.areaHa} claimed={claimed} />}
       <StageAction>
         <Inline>
           <Button variant="primary" disabled={!d.result} onClick={onNext}>{copy.next}</Button>
@@ -490,23 +485,44 @@ export function EffectsStep({ d, title, onConfirm }: { d: SplitDraft; title: str
   const about = (n: number) => formatDinars(Math.round(Math.abs(n) / 100) * 100)
   const parts = e.parts.map((p) => copy.areaCrop(formatHa(p.ha), en.crops[p.crop])).join(' and ')
   const money = e.movedDinars - e.lostDinars
-  const changes: [string, string][] = [[c.field, c.fieldValue(parts)]]
-  const same: [string, string][] = []
-  const decide: [string, string][] = []
-  if (e.pastLand) changes.push([c.edge, c.pastLand(formatHa(e.pastLand.claimedHa), formatHa(e.pastLand.countedHa))])
-  else if (e.movedHa) changes.push([c.total, c.totalMoved(formatHa(e.totalHa), formatHa(Math.abs(e.movedHa)), e.movedHa > 0)])
-  else same.push([c.total, formatHa(e.totalHa)])
-  if (money) changes.push([c.estimate, money > 0 ? c.more(about(money)) : e.lostHa ? c.less(about(money)) : c.smaller(about(money))])
-  else same.push([c.estimate, c.sameMoney])
-  if (e.lostHa) changes.push([c.plant, c.oneCounts(formatHa(roundHa(e.totalHa - e.lostHa)))])
-  else same.push([c.plant, c.bothCount])
-  if (e.newCrop) decide.push([en.measures.certified_seed, c.newCrop(en.crops[e.newCrop.crop].toLowerCase())])
-  if (e.coverChosen) decide.push([en.measures.green_cover, c.cover])
-  const group = (title: string, items: [string, string][]) =>
-    items.length > 0 && (
+  // Each line says what it was and what it becomes, so cause and effect read in one glance.
+  type Row = { label: string; before?: string; after: string }
+  const changes: Row[] = [{ label: c.field, before: copy.areaCrop(formatHa(d.record.areaHa), en.crops[d.record.cropLastYear]), after: parts }]
+  const same: Row[] = []
+  const decide: Row[] = []
+  if (e.pastLand) changes.push({ label: c.edge, after: c.pastLand(formatHa(e.pastLand.claimedHa), formatHa(e.pastLand.countedHa)) })
+  else if (e.movedHa) changes.push({ label: c.total, before: formatHa(d.record.areaHa), after: c.totalMoved(formatHa(e.totalHa), formatHa(Math.abs(e.movedHa)), e.movedHa > 0) })
+  else same.push({ label: c.total, after: formatHa(e.totalHa) })
+  if (money) changes.push({ label: c.estimate, after: money > 0 ? c.more(about(money)) : e.lostHa ? c.less(about(money)) : c.smaller(about(money)) })
+  else same.push({ label: c.estimate, after: c.sameMoney })
+  if (e.lostHa) changes.push({ label: c.plant, after: c.oneCounts(formatHa(roundHa(e.totalHa - e.lostHa))) })
+  else same.push({ label: c.plant, after: c.bothCount })
+  // What is left in Land: this task closes once he confirms.
+  const left = derived.list.steps.find((st) => st.id === 'land')?.left ?? 0
+  if (left > 0) changes.push({ label: c.left, before: steps.left('land', left), after: steps.left('land', left - 1) })
+  if (e.newCrop) decide.push({ label: en.measures.certified_seed, before: c.notRecommended, after: c.newCrop(en.crops[e.newCrop.crop].toLowerCase()) })
+  if (e.coverChosen) decide.push({ label: en.measures.green_cover, after: c.cover })
+  const group = (title: string, rows: Row[]) =>
+    rows.length > 0 && (
       <section className="effects-group">
         <h3>{title}</h3>
-        <Answers items={items} />
+        <dl className="effects-rows">
+          {rows.map((r) => (
+            <div key={r.label}>
+              <dt>{r.label}</dt>
+              <dd>
+                {r.before && (
+                  <>
+                    <span className="effects-before">{r.before}</span>
+                    <Icon name="forward" size="sm" />
+                    <VisuallyHidden>{c.becomes}</VisuallyHidden>
+                  </>
+                )}
+                <span>{r.after}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </section>
     )
   // Each group stands a section apart: what changes, what stays the same, what needs his decision.
@@ -523,5 +539,24 @@ export function EffectsStep({ d, title, onConfirm }: { d: SplitDraft; title: str
         </Inline>
       </StageAction>
     </>
+  )
+}
+
+/** His edge goes past the registered farmland: both areas kept, who settles it and what happens next. */
+export function PastLandDispute({ counted, claimed }: { counted: number; claimed: number }) {
+  const t = tasks.river
+  return (
+    <div aria-live="polite">
+      <Stack gap="group">
+        <Compare
+          items={[
+            { label: tasks.road.landMap, value: formatHa(counted) },
+            { label: tasks.road.yours, value: formatHa(claimed) },
+          ]}
+        />
+        <Answers items={tasks.settled(tasks.landWho, tasks.landChecks(t.edge, formatHa(counted)), t.counts(formatHa(claimed)))} />
+        <Note kind="assumption" />
+      </Stack>
+    </div>
   )
 }

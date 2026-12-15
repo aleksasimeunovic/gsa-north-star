@@ -11,7 +11,7 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 5. **Measures:** "You applied for these last year", then "May also fit your farm" (never worded as eligibility), each saying "GSA has what it needs" or "You add: ...". Tick green cover over winter: why GSA suggests it with the fields on the map, what GSA already has, what is still needed from you ("Use these fields"), what the state still checks, and its line in the estimate beside the list. The three that don't fit are listed last with the reason, and nothing about how to qualify.
 6. **Documents:** "Send a clearer diesel receipt": the blurry file is red in the list (an error); then confirm the receipts.
 7. **Check and submit:** "Not ready to submit yet" with only what to fix and look at; what's left is the primary action. Then the state's checks, the declaration and Submit. "Unchanged since last year" sits beside the estimate, each line with a pen. Receipt.
-8. **Jelena (Prototype → Jelena):** refer the neighbour's parcel; it moves to "Referred, awaiting a response" with a follow-up date; only "Record the decision of the land registry" resolves it. The case shows the parcel on the photo, the registry record, the explanation and the deadline.
+8. **Dedovina, then Jelena (Prototype → Jelena):** Milan sends Dedovina from Land; as Jelena, ask for his papers, then (as Milan) add the photo, then refer it; it moves to "Referred, awaiting a response" with a follow-up date; only "Record the decision of the land registry" resolves it. The case shows the parcel on the photo, the registry record, the explanation and the deadline.
 
 ## Problems P1 to P12
 
@@ -24,7 +24,7 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 | P5 | "Do you have 38 cattle now?" |
 | P6 | River field: GSA's line from the photo, nudged by large handles or the slider; no other edge moves anywhere. |
 | P7 | Facts before questions, with source and date; meanings left to Milan. |
-| P8 | The neighbour sent Jelena one specific problem from GSA; her case shows who acts next. Milan's herd disagreement stays with the animal registry (decision 185). |
+| P8 | Milan sends Jelena one specific problem from GSA (Dedovina, still in his late father's name); both see who acts next. His herd disagreement stays with the animal registry (decision 185). |
 | P9 | Stepper with parts, one next action, readiness verdict first; autosave with "Saved". |
 | P10 | One status signal everywhere: to do (neutral), look at this (orange), error (red); payment impact apart; "Ready to submit"; what the state still checks. |
 | P11 | The whole flow can be finished alone. |
@@ -58,11 +58,13 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 - [x] `src/copy/en.ts`: 4,242 words at the start of round 10, 4,208 at the end.
 - [x] Round 16: GSA's line is confirmed without touching the map; the editor opens only on "No"; GSA's line can be rejected for a straight one; past the registered farmland is flagged for the land registry, both areas kept; the island is Undo, Redo, Reset; snapping automatic with a way off; slider in the panel; three groups before Confirm; no measure applied on his behalf. Checked at 360 px and 1280 px.
 - [x] `src/copy/en.ts`: 4,845 words at the start of round 16, 4,828 at the end.
+- [x] Round 29 (Earl, 15 Dec): recording mode in the Prototype drawer (jump to each clip, show taps, clean frame); Dedovina sent from Milan's phone to Jelena's desk and settled by the land registry, both sides reading one state, referred never resolved, the rest still submittable; map labels name their source and date; the built area is "Something built"; past the registered parcel shows the four answers straight away; snap ring on every handle; What this changes as before and after; the bar's count changes in place. Clips walked at 375 px (Milan) and 1280 px (Jelena).
+- [x] `src/copy/en.ts`: 5,144 words at the start of round 29, 5,575 at the end (decision 498).
 
 ## Assumptions and placeholders
 
 - Prototype clock: today is 28 April 2026 (29 days left).
-- Placeholders: receipt file names and dates, reference numbers, plot outlines, the neighbour's parcel outline, the evidence dates (satellite photo 21 April 2026, land map 16 March 2026, neighbour's declaration 15 April 2026).
-- Assumptions to confirm with the ministry: awaiting verification doesn't block submission; amending until the national deadline; after "the same as the rest of the field" the state may still check it; the meadow must be mowed or grazed at least once this year, checked by satellite (no date invented); household pigs need no declaration.
+- Placeholders: receipt file names and dates, reference numbers, plot outlines, Dedovina's owner on the land registry (Radomir Dragović) and its record date (15 September 1994), the evidence dates (satellite photo 21 April 2026, land map 16 March 2026).
+- Assumptions to confirm with the ministry: awaiting verification doesn't block submission; amending until the national deadline; after "the same as the rest of the field" the state may still check it; the meadow must be mowed or grazed at least once this year, checked by satellite (no date invented); household pigs need no declaration; a field waiting for the land registry to change its owner keeps counting.
 - Design assumptions until validated (round 16): snapping within 6 m; the 0.10 ha minimum part; touch distances (a press 24 px from the line takes it, handles answer in 56 px); the registered area counts while the land registry checks an edge past the farmland. Whether Milan can drag the line on his own phone without panning the map needs testing with farmers.
 - Follow-up date for a referral: halfway to the application deadline (a design choice, not a policy).

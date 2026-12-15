@@ -13,6 +13,7 @@ export const emptyAnswers = (): Answers => ({
   pigs: { answer: null },
   bank: { answer: null, account: null },
   bought: { answer: null },
+  inherited: { answer: null },
   newFields: [],
   measures: { chosen: [], confirmed: false, inputs: {} },
   confirmed: [],
@@ -24,7 +25,7 @@ export const emptyAnswers = (): Answers => ({
 })
 
 export const initialState = (): AppState => ({
-  version: 14,
+  version: 15,
   scenarioId: 'second_year',
   role: 'farmer',
   advisor: { log: [] },
@@ -37,10 +38,10 @@ export const initialState = (): AppState => ({
 export const fresh = (scenarioId: ScenarioId): AppState => ({ ...initialState(), scenarioId, answers: emptyAnswers() })
 
 /** Answers that can be taken back with Undo. Prototype, advisor and submit actions can't. */
-const UNDOABLE = new Set<Action['type']>([
+export const UNDOABLE = new Set<Action['type']>([
   'answer_herd', 'set_herd_count', 'answer_river', 'set_split', 'answer_road',
   'answer_pigs', 'confirm', 'attach_document', 'ask_record_check', 'choose_measures', 'save_measure',
-  'answer_bank', 'set_bank_account', 'answer_bought', 'save_field', 'remove_field',
+  'answer_bank', 'set_bank_account', 'answer_bought', 'answer_inherited', 'save_field', 'remove_field',
 ])
 const PAST_LIMIT = 20
 
@@ -79,6 +80,8 @@ function reduceAnswers(a: Answers, action: Action, at: string): Answers {
     case 'answer_bought':
       // No takes the parcel out again, with anything he drew on it.
       return { ...a, bought: { answer: action.answer }, newFields: action.answer === 'no' ? a.newFields.filter((f) => f.landId !== 'bought') : a.newFields }
+    case 'answer_inherited':
+      return { ...a, inherited: { answer: action.answer } }
     case 'save_field':
       return { ...a, newFields: [...a.newFields.filter((f) => f.id !== action.field.id), action.field] }
     case 'remove_field':
@@ -120,6 +123,7 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
   if (action.type === 'reset') return { ...fresh(state.scenarioId), ...keep }
   if (action.type === 'set_scenario') return { ...fresh(action.scenarioId), ...keep }
   if (action.type === 'set_role') return { ...state, role: action.role }
+  if (action.type === 'jump') return action.state
   if (action.type === 'advisor_act') {
     // Resolved needs the record owner's decision, and only after the case was referred to that owner.
     if (action.act === 'owner_decided' && (!action.outcome || caseState(state.advisor.log, action.caseId) !== 'waiting_office')) return state

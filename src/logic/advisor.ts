@@ -1,4 +1,4 @@
-import { MILAN_CASE, NEIGHBOUR_CASE, type AdvisorCaseSeed } from '../data/scenarios'
+import { MILAN_CASE, type AdvisorCaseSeed } from '../data/scenarios'
 import type { AdvisorAct, AdvisorLogEntry, AppState, Outcome } from '../state/actions'
 
 export interface HistoryLine {
@@ -48,14 +48,17 @@ export function caseState(log: AdvisorLogEntry[], caseId: string): CaseState {
   return acts.length ? STATE_OF[acts[acts.length - 1].act]! : 'assigned'
 }
 
-/** The record owner's decision on Milan's herd, once Jelena has recorded it. */
+/** The item Milan sends Jelena: Dedovina, still in his late father's name. */
+export const SENT_ITEM = 'field_upper'
+
+/** The record owner's decision on Milan's Dedovina, once Jelena has recorded it. */
 export function milanOutcome(state: AppState): Outcome | null {
   return [...state.advisor.log].reverse().find((l) => l.caseId === MILAN_CASE.id && l.act === 'owner_decided')?.outcome ?? null
 }
 
 /** What Milan sees on his item: the same state as Jelena's queue, or null if he hasn't sent it. */
 export function milanCaseState(state: AppState): CaseState | null {
-  const sent = state.answers.requests.some((r) => r.kind === 'jelena' && r.itemId === 'herd')
+  const sent = state.answers.requests.some((r) => r.kind === 'jelena' && r.itemId === SENT_ITEM)
   return sent ? caseState(state.advisor.log, MILAN_CASE.id) : null
 }
 
@@ -76,15 +79,13 @@ export function byPriority(x: AdvisorCase, y: AdvisorCase): number {
  * Milan's case appears once he has sent it, with his own values, note and history.
  */
 export function advisorQueue(state: AppState): AdvisorCase[] {
-  const sent = [...state.answers.requests].reverse().find((r) => r.kind === 'jelena' && r.itemId === 'herd')
-  const herd = state.answers.herd
-  const seeds: AdvisorCaseSeed[] = [NEIGHBOUR_CASE]
+  const sent = [...state.answers.requests].reverse().find((r) => r.kind === 'jelena' && r.itemId === SENT_ITEM)
+  const seeds: AdvisorCaseSeed[] = []
   if (sent) {
     seeds.push({
       ...MILAN_CASE,
       sentAt: sent.at,
       note: sent.note,
-      values: herd.ownCount !== null ? { record: MILAN_CASE.values!.record, his: herd.ownCount } : MILAN_CASE.values,
       history: state.history.map((h) => ({ at: h.at, actor: h.actor, action: h.action })),
     })
   }
@@ -116,7 +117,7 @@ export interface AdvisorFarmer {
   /** Cases where someone else acts next (the farmer or an office). */
   waiting: number
   resolved: number
-  /** Only Milan's application is in this scenario; another farmer opens on his problem. */
+  /** Only Milan's application is in this scenario. */
   hasApplication: boolean
 }
 

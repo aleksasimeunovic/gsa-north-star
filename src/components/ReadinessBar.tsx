@@ -26,7 +26,8 @@ export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; 
         <button ref={ref} type="button" className="readiness-link" aria-haspopup="dialog" aria-expanded={expanded} onClick={onOpen}>
           <span className="readiness-icon"><Icon name={tone} /></span>
           <span className="readiness-lines">
-            <span className="readiness-text">{text}</span>
+            {/* Keyed by its words, so a new count arrives in place with a short transition (none under reduced motion). */}
+            <span className="readiness-text" key={text}>{text}</span>
           </span>
           <span className="readiness-chevron"><Icon name="disclose" size="sm" /></span>
         </button>

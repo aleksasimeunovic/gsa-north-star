@@ -292,7 +292,7 @@ button.drawer-row:hover { background: var(--hover); }
 /* Notes on the photo: readable on any field, and they never catch a press */
 /* GSA's suggestion is named on the line itself, lighter than what is his */
 .map-chip[data-proposed] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow-float); }
-.map-chip { padding: 3px var(--space-2); border-radius: 8px; background: var(--foreground); color: var(--on-inverse); font-size: 0.8125rem; font-weight: 500; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+.map-chip { padding: 3px var(--space-2); border-radius: 8px; background: var(--foreground); color: var(--on-inverse); font-size: 0.8125rem; font-weight: 500; line-height: 1.4; white-space: pre; text-align: center; pointer-events: none; }
 .map-chip[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .map-chip { animation: chip-in 0.3s ease-out both; }
@@ -722,3 +722,26 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .file-row .have-text { flex: 1; }
 .file-row[data-error] .file-icon { color: var(--error); }
 .file-ok { flex: none; display: inline-flex; align-items: center; gap: var(--gap-snug); font-size: 0.875rem; color: var(--muted-foreground); }
+
+/* Recording mode (prototype controls only): taps drawn for screen recordings. Shown under reduced motion
+   too, since they are the recording's only sign of a finger; only the fade is motion. */
+.tap-layer { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+.tap-dot { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / 0.35); box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35), inset 0 0 0 2px rgb(255 255 255 / 0.8); will-change: transform; }
+.tap-dot[data-up] { opacity: 0; scale: 0.6; transition: opacity 0.4s ease-out, scale 0.4s ease-out; }
+[data-clean] .prototype-launcher { display: none; }
+.proto-moments { display: grid; gap: var(--gap-list); }
+.proto-moments button { justify-content: flex-start; text-align: left; height: auto; min-height: 44px; white-space: normal; }
+
+/* Numbers that change while he works keep their width, so areas and counts don't jitter (round 29). */
+.map-chip, .map-status, .facts, .readiness-text, .compare dd, .map-stage-panel { font-variant-numeric: tabular-nums; }
+/* What this changes: each line as before, arrow, after (round 29). */
+.effects-rows { margin: 0; display: flex; flex-direction: column; gap: var(--gap-list); }
+.effects-rows > div { display: flex; flex-direction: column; gap: var(--gap-row); }
+.effects-rows dt { color: var(--muted-foreground); font-size: 0.875rem; }
+.effects-rows dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--gap-inline); font-weight: 500; }
+.effects-before { color: var(--muted-foreground); font-weight: 400; }
+.effects-rows dd svg { color: var(--muted-foreground); flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .readiness-text { display: inline-block; animation: count-in 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  @keyframes count-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0; } }
+}

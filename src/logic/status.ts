@@ -36,8 +36,6 @@ export type ItemDetail =
   | 'herd_needs_count'
   | 'herd_confirmed'
   | 'herd_differs' // his value and the registry's are both kept
-  | 'herd_jelena_asks' // Jelena sent the problem back to him with a question
-  | 'herd_settled' // the animal registry decided, and Jelena recorded its decision
   | 'river_unanswered'
   | 'river_needs_split'
   | 'river_split_done'
@@ -50,6 +48,12 @@ export type ItemDetail =
   | 'pigs_unanswered'
   | 'pigs_household'
   | 'pigs_declared'
+  | 'inherit_unanswered' // the land registry lists the field in his late father's name: send it on, or sort it himself
+  | 'inherit_self' // he takes his papers to the land registry himself
+  | 'inherit_with_jelena' // Jelena has it
+  | 'inherit_jelena_asks' // Jelena needs his inheritance decision
+  | 'inherit_referred' // Jelena referred it to the land registry
+  | 'inherit_settled' // the land registry decided, and Jelena recorded its decision
   | 'bought_unanswered'
   | 'bought_needs_field' // he farms it: name it and give its crop
   | 'bought_added'
@@ -90,7 +94,7 @@ export const impactOf = (s: Scenario, areaHa: number, reason: ImpactReason): Pay
   reason,
 })
 
-function herdItem(s: Scenario, a: Answers, jelena: CaseState | null): Item | null {
+function herdItem(s: Scenario, a: Answers): Item | null {
   if (!s.herd) return null
   const id = 'herd' as const
   const { answer, ownCount } = a.herd
@@ -98,16 +102,26 @@ function herdItem(s: Scenario, a: Answers, jelena: CaseState | null): Item | nul
   if (answer === 'yes') return { id, status: 'complete', detail: 'herd_confirmed' }
   if (ownCount === null || ownCount < 0) return { id, status: 'action_required', detail: 'herd_needs_count' }
   if (ownCount === s.herd.registryCount) return { id, status: 'complete', detail: 'herd_confirmed' }
-  // A record never overwrites his answer, and his answer never overwrites the record.
-  // Once the registry has decided, his part and theirs are done. If Jelena asks him something, it's his again.
-  if (jelena === 'resolved') return { id, status: 'complete', detail: 'herd_settled' }
-  const asked = jelena === 'waiting_farmer'
-  return {
-    id,
-    status: asked ? 'action_required' : 'awaiting_verification',
-    detail: asked ? 'herd_jelena_asks' : 'herd_differs',
-    conflict: { record: s.herd.registryCount, his: ownCount, owner: 'animal_registry' },
-  }
+  // A record never overwrites his answer, and his answer never overwrites the record. The registry settles it.
+  return { id, status: 'awaiting_verification', detail: 'herd_differs', conflict: { record: s.herd.registryCount, his: ownCount, owner: 'animal_registry' } }
+}
+
+/**
+ * A field the land registry still lists in his late father's name. Only the registry can change the owner,
+ * so it is never his to answer in GSA: he sends it to Jelena or takes it to the registry himself. Either way
+ * only this field's owner waits, its area keeps counting (assumption), and the rest stays submittable.
+ * When Jelena needs something from him, it is his to do again; Milan reads the same state she does.
+ */
+function inheritedItem(s: Scenario, a: Answers, jelena: CaseState | null): Item | null {
+  if (!s.inherited) return null
+  const id = `field_${s.inherited.fieldId}` as const
+  const wait = (detail: ItemDetail): Item => ({ id, status: 'awaiting_verification', detail })
+  if (jelena === 'waiting_farmer') return { id, status: 'action_required', detail: 'inherit_jelena_asks' }
+  if (jelena === 'waiting_office') return wait('inherit_referred')
+  if (jelena === 'resolved') return { id, status: 'complete', detail: 'inherit_settled' }
+  if (jelena === 'assigned') return wait('inherit_with_jelena')
+  if (a.inherited.answer === 'self') return wait('inherit_self')
+  return { id, status: 'action_required', detail: 'inherit_unanswered' }
 }
 
 export function riverSplitComplete(s: Scenario, a: Answers): boolean {
@@ -277,13 +291,15 @@ export function deriveItems(s: Scenario, a: Answers, jelena: CaseState | null = 
   if (UNCHANGED.some((w) => correctionAsked(a, w))) add({ id: 'details', status: 'awaiting_verification', detail: 'details_correction' })
 
   // Animals
-  add(herdItem(s, a, jelena))
+  add(herdItem(s, a))
   add(pigsItem(s, a))
   add(calvingsItem(s, a))
 
   // Land
   s.fields.forEach((f) => add(changedFieldItem(s, a, f.id)))
   add(boughtItem(s, a))
+  // Last in Land: the one problem that needs a person, not an answer.
+  add(inheritedItem(s, a, jelena))
   // A field he added is saved whole, so it is done; he can still change or remove it.
   a.newFields.filter((f) => f.landId !== 'bought').forEach((f) => add({ id: `added_${f.id}`, status: 'complete', detail: 'added_field' }))
 

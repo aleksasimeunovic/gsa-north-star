@@ -9,6 +9,7 @@ import { StageAction } from '../ui/MapStage'
 import { Note } from '../ui/Note'
 import { StatusBadge } from '../ui/StatusBadge'
 import { Toast, type ToastKind } from '../ui/Toast'
+import { UNDOABLE } from '../state/store'
 import { useApp } from './AppContext'
 import { nextActionLabel } from './ReadinessBar'
 import { MapFacts, MapReviewButton, TaskBody, taskSummary } from './TaskBodies'
@@ -138,8 +139,10 @@ export function AfterAnswerToast({ flow, onMap }: { flow: Flow; onMap?: boolean 
     ...(onMap ? [] : a.more.map(({ work }) => ({ kind: 'added' as const, title: copy.more(tasks.work[work.id]) }))),
     ...a.added.map((id) => ({ kind: 'added' as const, title: copy.more(flow.title(id)) })),
     ...(finished ? [{ kind: 'done' as const, title: home.stepFinished(steps.name[finished.id]) }] : []),
-    ...a.done.map((id) => ({ kind: 'done' as const, title: copy.done(flow.title(id)) })),
-    ...a.waiting.map((id) => ({ kind: 'waiting' as const, title: copy.waiting(flow.title(id)) })),
+    // A split names what it changed, so the one line he drew is seen carrying through.
+    ...a.done.map((id) => ({ kind: 'done' as const, title: id === 'field_river' && state.answers.river.split ? `${flow.title(id)}: ${taskSummary(id, derived, state)}` : copy.done(flow.title(id)) })),
+    // Sent on to someone: said in who acts next, the words Jelena's desk uses too.
+    ...a.waiting.map((id) => ({ kind: 'waiting' as const, title: id === 'field_upper' ? `${flow.title(id)}: ${taskSummary(id, derived, state)}` : copy.waiting(flow.title(id)) })),
     ...a.removed.map(({ work }) => ({ kind: 'removed' as const, title: copy.removed(tasks.work[work.id]) })),
   ]
   const line = lines[0]
@@ -149,5 +152,5 @@ export function AfterAnswerToast({ flow, onMap }: { flow: Flow; onMap?: boolean 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a, line])
   if (!a || a === seen || !line) return null
-  return <Toast id={count.current} kind={line.kind} title={line.title} onClose={() => setSeen(a)} undo={state.past.length > 0 ? { label: copy.undo, hint: copy.undoLabel, onClick: () => dispatch({ type: 'undo' }) } : undefined} />
+  return <Toast id={count.current} kind={line.kind} title={line.title} onClose={() => setSeen(a)} undo={state.past.length > 0 && UNDOABLE.has(state.history[state.history.length - 1]?.action) ? { label: copy.undo, hint: copy.undoLabel, onClick: () => dispatch({ type: 'undo' }) } : undefined} />
 }

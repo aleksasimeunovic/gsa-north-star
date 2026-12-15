@@ -48,6 +48,8 @@ export interface Answers {
   bank: { answer: YesNo | null; account: string | null }
   /** Yes: he farms the parcel he bought, and adds it as a field. No: it stays out of this application. */
   bought: { answer: YesNo | null }
+  /** The field in his late father's name: 'self' when he takes it to the land registry himself. Sending it to Jelena is a request. */
+  inherited: { answer: 'self' | null }
   newFields: NewField[]
   /** Chosen measures and what each needs, keyed `${measureId}.${requirementId}`. `confirmed`: he has applied. */
   measures: { chosen: MeasureId[]; confirmed: boolean; inputs: Record<string, MeasureValue> }
@@ -92,7 +94,7 @@ export interface AdvisorLogEntry {
 }
 
 export interface AppState {
-  version: 14
+  version: 15
   scenarioId: ScenarioId
   role: Role
   /** Jelena's work on escalated cases. */
@@ -119,6 +121,9 @@ export type Action =
   | { type: 'answer_bank'; answer: YesNo }
   | { type: 'set_bank_account'; account: string }
   | { type: 'answer_bought'; answer: YesNo }
+  | { type: 'answer_inherited'; answer: 'self' | null }
+  /** Prototype recording: replace the whole state with a prepared moment. */
+  | { type: 'jump'; state: AppState }
   | { type: 'save_field'; field: NewField }
   | { type: 'remove_field'; id: string }
   /** Applying: only once everything each chosen measure needs is in. */
@@ -126,6 +131,7 @@ export type Action =
   /** What he has chosen and typed so far, kept as he goes. Not applied until he applies. */
   | { type: 'draft_measures'; chosen: MeasureId[]; inputs: Record<string, MeasureValue> }
   | { type: 'save_measure'; measureId: MeasureId; inputs: Record<string, MeasureValue> }
+  /** His reply to Jelena's question: here the file he sent, by name. */
   | { type: 'reply_to_jelena'; note: string }
   | { type: 'undo' }
   | { type: 'confirm'; what: Confirmable }

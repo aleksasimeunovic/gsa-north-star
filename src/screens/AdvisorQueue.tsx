@@ -1,12 +1,12 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { advisor, en, formatDate, formatDateYear, formatTime } from '../copy/en'
+import { advisor, en, formatDate, formatDateYear, formatHa, formatTime, tasks } from '../copy/en'
 import { useApp } from '../components/AppContext'
 import { SCENARIOS } from '../data/scenarios'
 import { advisorQueue, type AdvisorCase, type CaseState } from '../logic/advisor'
 import { daysLeft } from '../logic/readiness'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
-import { Compare, Inline, KeyValues, Stack, Text } from '../ui/Layout'
+import { Inline, KeyValues, Stack, Text } from '../ui/Layout'
 import { StatusBadge } from '../ui/StatusBadge'
 import { markOf } from '../logic/severity'
 import { FarmMap, MapFallback, taskSummary } from '../components/TaskBodies'
@@ -35,10 +35,11 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
   const act = (a: 'referred' | 'asked_farmer') => dispatch({ type: 'advisor_act', caseId: c.id, act: a })
   const decide = (outcome: Outcome) => dispatch({ type: 'advisor_act', caseId: c.id, act: 'owner_decided', outcome })
   const office = en.offices[c.owner]
-  const herd = c.id === 'milan_herd' ? derived.items.find((i) => i.id === 'herd') : undefined
-  const reg = c.values?.record ?? 0
-  const his = c.values?.his ?? 0
-  const outcomeLabel = (o: Outcome) => advisor.outcome[c.kind][o](his, reg)
+  const s = derived.scenario
+  const inherited = s.inherited!
+  const field = s.fields.find((f) => f.id === inherited.fieldId)!
+  const itemId = `field_${inherited.fieldId}` as const
+  const item = derived.items.find((i) => i.id === itemId)
   return (
     <Card id="case-detail" title={`${c.farmer}: ${advisor.kind[c.kind]}`} headingLevel={2}>
       <Stack gap="md">
@@ -46,22 +47,18 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
         <div>
           <Text variant="strong">{advisor.next[c.state](office)}</Text>
           {c.followUp && <Text variant="secondary">{advisor.followUp(formatDateYear(c.followUp))}</Text>}
-          {c.outcome && <Text>{`${advisor.record[c.kind]}: ${outcomeLabel(c.outcome)}`}</Text>}
+          {c.outcome && <Text>{`${advisor.record}: ${advisor.outcome[c.outcome]}`}</Text>}
           <Text variant="small">{advisor.deadline(formatDateYear(c.deadline))}</Text>
         </div>
-        {c.values ? (
-          <Compare
-            items={[
-              { label: advisor.record[c.kind], value: c.values.record },
-              { label: advisor.his, value: c.values.his },
-            ]}
-          />
-        ) : (
-          <KeyValues items={[{ label: advisor.record[c.kind], value: advisor.parcelRecord }]} />
-        )}
+        <KeyValues
+          items={[
+            { label: advisor.record, value: advisor.parcelRecord(inherited.owner, formatHa(field.areaHa)) },
+            { label: tasks.inherit.since, value: formatDateYear(inherited.recordDate) },
+          ]}
+        />
         {c.parcel && (
           <Suspense fallback={<MapFallback mode="preview" />}>
-            <FarmMap scenario={derived.scenario} parcel={c.parcel} mode="preview" label={`${advisor.kind[c.kind]}: ${c.farmer}`} />
+            <FarmMap scenario={s} parcel={c.parcel} mode="preview" label={`${advisor.kind[c.kind]}: ${c.farmer}`} />
           </Suspense>
         )}
         <div>
@@ -75,11 +72,11 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
           </div>
         )}
         {/* What Milan sees on his item: the same status signal and words as his application. */}
-        {herd && (
+        {item && (
           <div className="flex flex-wrap items-center gap-[var(--gap-inline)]">
             <Text variant="small">{advisor.inApp}</Text>
-            <StatusBadge mark={markOf(herd)} />
-            <Text variant="small">{taskSummary('herd', derived, state)}</Text>
+            <StatusBadge mark={markOf(item)} />
+            <Text variant="small">{taskSummary(itemId, derived, state)}</Text>
           </div>
         )}
         {/* The likely next step is primary: an official record goes to its owner; the owner's decision resolves it. */}
@@ -88,23 +85,22 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
             <Text variant="strong">{advisor.act.decided(office)}</Text>
             <Inline>
               {(['changed', 'kept'] as const).map((o) => (
-                <Button key={o} onClick={() => decide(o)}>{outcomeLabel(o)}</Button>
+                <Button key={o} onClick={() => decide(o)}>{advisor.outcome[o]}</Button>
               ))}
             </Inline>
           </div>
         ) : (
           c.state !== 'resolved' && (
             <Inline>
-              <Button variant="primary" onClick={() => act('referred')}>{advisor.act.referred(office)}</Button>
-              {c.state !== 'waiting_farmer' && <Button onClick={() => act('asked_farmer')}>{advisor.act.asked_farmer}</Button>}
+              {/* With his papers in, the land registry is next; before them, asking him is. */}
+              <Button variant={c.reply ? 'primary' : 'secondary'} onClick={() => act('referred')}>{advisor.act.referred(office)}</Button>
+              {c.state !== 'waiting_farmer' && !c.reply && <Button variant="primary" onClick={() => act('asked_farmer')}>{advisor.act.asked_farmer}</Button>}
             </Inline>
           )
         )}
-        {c.id === 'milan_herd' && (
-          <div>
-            <Button variant="link" onClick={() => go('welcome')}>{advisor.act.openApp}</Button>
-          </div>
-        )}
+        <div>
+          <Button variant="link" onClick={() => go('welcome', `task-${itemId}`)}>{advisor.act.openApp}</Button>
+        </div>
         <Table
           caption={advisor.historyTitle}
           head={[advisor.historyHead.when, advisor.historyHead.who, advisor.historyHead.what]}
@@ -193,7 +189,7 @@ export function AdvisorQueue({ initial }: { initial?: string | null }) {
             </div>
           ))}
         </section>
-        <div className="queue-detail">{c && <CaseDetail c={c} />}</div>
+        <div className="queue-detail">{c ? <CaseDetail c={c} /> : <Text variant="secondary">{advisor.empty}</Text>}</div>
       </div>
     </Stack>
   )

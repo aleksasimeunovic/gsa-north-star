@@ -3,6 +3,8 @@ import { FIELD_NAMES } from '../data/scenarios'
 import type { FieldId, PartCrop, MeasureId, Office, ScenarioId } from '../data/scenarios'
 import type { StepId, WorkId } from '../logic/application'
 import type { CaseState } from '../logic/advisor'
+import type { Outcome } from '../state/actions'
+import type { MomentId } from '../logic/moments'
 import type { Source } from '../logic/farm'
 import type { Severity } from '../logic/readiness'
 import type { ImpactReason } from '../logic/status'
@@ -163,6 +165,7 @@ export const tasks = {
     field_river: FIELD_NAMES.river,
     field_road: FIELD_NAMES.road,
     field_bought: 'The parcel you bought',
+    field_upper: FIELD_NAMES.upper,
     details: 'Your details',
     measures: 'Choose your measures',
     receipts: 'Your input receipts',
@@ -179,6 +182,7 @@ export const tasks = {
     field_river: `Check ${FIELD_NAMES.river}`,
     field_road: `Check ${FIELD_NAMES.road}`,
     field_bought: 'Check the parcel you bought',
+    field_upper: `Sort out who owns ${FIELD_NAMES.upper}`,
     measures: 'Choose your measures',
     receipts: 'Confirm your input receipts',
   } as Record<string, string>,
@@ -265,23 +269,54 @@ export const tasks = {
     /** Same words wherever the herd appears. */
     waiting: (reg: number) => `The animal registry checks it, and its ${reg} counts until then`,
     registryOnly: 'The animal registry',
-    withJelena: 'The animal registry, with Jelena',
-    outcome: {
-      changed: (his: number) => `The animal registry checked and now shows ${his}`,
-      kept: (_his: number, reg: number) => `The animal registry checked and kept ${reg}, which counts`,
-    },
   },
 
-  jelena: {
+  /** Dedovina, still in his late father's name. Who acts next is said in Jelena's words as she moves it. */
+  inherit: {
+    context: (owner: string) => `The land registry lists it in the name of ${owner}`,
+    owner: 'Owner on the land registry',
+    ownerValue: (owner: string) => `${owner}, your late father`,
+    since: 'Record last changed',
+    why: 'Only the land registry can change the owner, and it needs your inheritance papers',
+    question: 'Who will sort this out?',
+    jelena: 'Ask Jelena for help',
+    self: "I'll go to the land registry myself",
+    noteLabel: 'A note for Jelena (optional)',
+    noteExample: 'I have the inheritance decision',
+    send: 'Send to Jelena',
+    askInstead: 'Ask Jelena instead',
     state: {
-      assigned: 'Jelena has your problem',
-      waiting_office: 'Jelena asked the animal registry to check',
-      waiting_farmer: 'Jelena needs more from you',
-      resolved: 'Jelena has sorted this out',
+      assigned: 'Jelena has it',
+      waiting_farmer: 'Jelena needs your inheritance decision',
+      waiting_office: 'Jelena referred it to the land registry',
+      resolved: 'The land registry has decided',
     } satisfies Record<CaseState, string>,
-    asks: 'Jelena asks: when did the cattle leave?',
-    replyLabel: 'Your reply',
-    reply: 'Send',
+    self_: 'You take it to the land registry',
+    asks: 'Jelena asks for a photo of your inheritance decision',
+    upload: 'Add a photo of it',
+    file: 'Inheritance decision.jpg',
+    outcome: {
+      changed: `The land registry put ${FIELD_NAMES.upper} in your name`,
+      kept: `The land registry kept your father's name on ${FIELD_NAMES.upper}. Ask Jelena what it needs`,
+    } satisfies Record<Outcome, string>,
+    /** The four answers, filled for this case. */
+    answers: (state: CaseState | 'self'): [string, string][] => {
+      const counts = `${FIELD_NAMES.upper} still counts, and you can submit`
+      const rows: Record<CaseState | 'self', [string, string, string]> = {
+        self: ['Take your inheritance decision there', 'Yes, go to the land registry', `It changes the owner. ${counts}`],
+        assigned: ['Sent to Jelena', 'No, unless she contacts you', `Jelena says who acts next. ${counts}`],
+        waiting_farmer: ['Send Jelena your inheritance decision', 'Yes, add a photo of it here', `Jelena takes it to the land registry. ${counts}`],
+        waiting_office: ['Done', 'No, unless they contact you', `It checks your papers and changes the owner. ${counts}`],
+        resolved: ['Done', 'No', 'Nothing more'],
+      }
+      const [part, todo, next] = rows[state]
+      return [
+        ['Your part', part],
+        ['Who settles it', 'The land registry'],
+        ['Do you need to do anything?', todo],
+        ['What happens next', next],
+      ]
+    },
   },
 
   river: {
@@ -485,9 +520,10 @@ export const tasks = {
 
 export const map = {
   title: 'Map of your fields',
-  flag: 'Looks different',
+  /** A change on the map names its source, never a meaning: suspected from the photo, known from a record. */
+  flag: (d: string) => `Looks different\non the photo of ${d}`,
   photoDate: (d: string) => `Satellite photo, ${d}`,
-  strip: (ha: string) => `${ha} now road`,
+  strip: (ha: string, d: string) => `${ha} road on the\nland map since ${d}`,
   imagery: 'Imagery © Esri',
   keys: 'Drag or arrow keys move the map, plus or minus zoom',
   zoomIn: 'Zoom in',
@@ -539,7 +575,6 @@ export const split = {
   twoFingers: 'Move the map with two fingers',
   fieldNow: (ha: string, by: string, more: boolean) => `You say your field is ${ha}, ${by} ${more ? 'more' : 'less'}.`,
   pastLand: 'Past the parcel from cadastre: the land registry checks it',
-  pastLandCounts: (ha: string) => `Until then ${ha} counts.`,
   bendLabel: (n: number) => `Bend ${n} in the line`,
   cornerLabel: (n: number) => `Corner ${n} of your field`,
   keys: KEYS,
@@ -572,18 +607,20 @@ export const split = {
     decide: 'What needs your decision',
     nothingToDecide: 'Nothing else needs your decision.',
     field: FIELD_NAMES.river,
-    fieldValue: (parts: string) => `Two parts, ${parts}`,
     total: 'Its size',
     totalMoved: (ha: string, by: string, more: boolean) => `${ha}, ${by} ${more ? 'more' : 'less'}`,
     edge: 'Its edge',
     pastLand: (claimed: string, counted: string) => `You say ${claimed}. ${counted} counts until the land registry checks`,
-    newCrop: (crop: string) => `Could cover seed for your ${crop}, if chosen in Measures`,
+    newCrop: (crop: string) => `Recommended for your ${crop}, not chosen`,
+    notRecommended: 'Not recommended',
+    left: 'Left in Land',
+    becomes: 'becomes',
     plant: 'Basic support for plant production',
     bothCount: 'Covers both parts',
     oneCounts: (ha: string) => `Covers only ${ha}, because nothing is sown on the rest`,
     cover: 'Covers both parts. Change it in Measures',
     estimate: 'Your estimate',
-    sameMoney: 'Both crops pay the same per hectare',
+    sameMoney: 'No change, because both crops pay the same per hectare',
     less: (about: string) => `About ${about} less, because land with nothing sown isn't paid`,
     smaller: (about: string) => `About ${about} less, because your field is smaller`,
     more: (about: string) => `About ${about} more, because your field is larger`,
@@ -690,26 +727,27 @@ export const fieldEdit = {
   edges: 'Change its edges',
   line: (name: string, ha: string, crop: string) => `${name}, ${ha} · ${crop}`,
   sizeCrop: (ha: string, crop: string) => `${ha} · ${crop}`,
+  /** GSA can't know what the photo shows is a house, so it says only that something is built there. */
   yard: {
-    seen: 'The photo shows a house on it',
-    house: 'House',
-    title: 'Is this the house and its yard?',
-    editTitle: 'Move the outline onto the house and its yard',
-    why: "A house and yard aren't farmland. GSA drew this from the photo, which can be wrong.",
-    without: (field: string) => `${field} without the house and yard`,
-    yes: "Yes, that's right",
+    seen: 'The photo shows something built on it',
+    house: 'Something built',
+    title: 'Should this part stay out of your field?',
+    editTitle: 'Move the outline onto what is built',
+    why: "The photo shows something built here, with ground around it. Buildings and yards aren't farmland, and GSA drew this outline from the photo, which can be wrong",
+    without: (field: string) => `${field} without the built part`,
+    yes: 'Yes, leave it out',
     no: 'No, I need to change it',
-    none: 'No house here',
+    none: 'Nothing is built here',
     done: 'Done',
-    label: (ha: string) => `House and yard, ${ha}`,
-    corner: (n: number) => `Corner ${n} of the yard`,
+    label: (ha: string) => `Something built, ${ha}`,
+    corner: (n: number) => `Corner ${n} of the built part`,
     keys: KEYS,
-    tools: 'Tools for the yard',
+    tools: 'Tools for the built part',
     resetHint: "Go back to GSA's outline",
     resetIdle: "This is GSA's outline",
     stopped: {
       crosses_itself: CROSSES,
-      too_small: 'A yard needs at least 0.01 ha',
+      too_small: 'The built part needs at least 0.01 ha',
     },
   },
   /** The road strip, edited like the yard when the land map's outline is wrong. */
@@ -770,6 +808,24 @@ export const proto = {
   milan: 'Milan (farmer)',
   jelena: 'Jelena (advisor)',
   reset: 'Reset this scenario',
+  jump: 'Jump to a moment',
+  moments: {
+    review: `Review: GSA's line on ${FIELD_NAMES.river}`,
+    precision: 'Precision: the line editor',
+    recovery: 'Recovery: the line editor',
+    changes: `Recognise changes: ${FIELD_NAMES.road}, then the parcel he bought`,
+    consequences: 'One line updates the application: what this changes',
+    animals: 'Animals: the herd',
+    service_milan: `Service flow, Milan: ${FIELD_NAMES.upper}`,
+    service_jelena: `Service flow, Jelena: ${FIELD_NAMES.upper} arrives`,
+    service_upload: 'Service flow, Milan: Jelena asks for his papers',
+    service_refer: 'Service flow, Jelena: refer it, then the decision',
+    service_outcome: 'Service flow, Milan: the land registry decided',
+    readiness: 'Readiness: from the start',
+  } satisfies Record<MomentId, string>,
+  taps: 'Show taps',
+  clean: 'Clean frame',
+  cleanHint: 'Hides this button. Shift + Alt + P opens this panel',
 }
 
 export const advisor = {
@@ -803,20 +859,14 @@ export const advisor = {
   blocks: 'Blocks submission',
   deadline: (d: string) => `Application deadline ${d}`,
   followUp: (d: string) => `Follow up on ${d} if there's no answer`,
-  kind: {
-    herd_discrepancy: 'Herd differs from the animal registry',
-    inherited_parcel: "Parcel still in a late parent's name",
-  },
+  kind: { inherited_parcel: `${FIELD_NAMES.upper}, still in his late father's name` },
   note: "Farmer's explanation",
   noNote: 'No explanation',
-  record: { herd_discrepancy: 'Animal registry', inherited_parcel: 'Land registry' },
-  parcelRecord: 'In the name of his late father',
-  his: 'Farmer declared',
+  record: 'Land registry',
+  parcelRecord: (owner: string, ha: string) => `${ha}, in the name of ${owner}, his late father`,
   inApp: "In Milan's application",
-  outcome: {
-    herd_discrepancy: { changed: (his: number) => `Now shows ${his}`, kept: (_his: number, reg: number) => `Kept ${reg}` },
-    inherited_parcel: { changed: () => 'Now in his name', kept: () => "Stays in his late father's name" },
-  },
+  outcome: { changed: 'Now in his name', kept: "Stays in his late father's name" } satisfies Record<Outcome, string>,
+  empty: 'Nothing has been sent to you yet',
   act: {
     referred: (office: string) => `Refer to ${office}`,
     asked_farmer: 'Ask the farmer',
@@ -838,7 +888,7 @@ export const advisor = {
     save_measure: 'Added what a measure needs',
     reply_to_jelena: 'Replied to Jelena',
     undo: 'Undid his last answer',
-    farmer_replied: 'Farmer replied',
+    farmer_replied: 'Farmer sent what she asked for',
     confirm: 'Confirmed a part',
     answer_bank: 'Answered: account',
     set_bank_account: 'Gave his account',

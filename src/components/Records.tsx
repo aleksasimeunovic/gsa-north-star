@@ -229,7 +229,7 @@ function animalRows(d: Derived, state: State, full: boolean): RecordRow[] | null
   if (!s.herd) return null
   const src = sourceIn(d)
   const herd = d.items.find((i) => i.id === 'herd')
-  const his = herd?.conflict && herd.detail !== 'herd_settled' ? herd.conflict.his : null
+  const his = herd?.conflict ? herd.conflict.his : null
   const rows: RecordRow[] = [
     {
       key: 'herd',
@@ -300,7 +300,8 @@ function fieldRows(d: Derived, state: State, full: boolean): RecordRow[] {
   for (const f of s.fields) {
     const id = `field_${f.id}` as TaskId
     const it = d.items.find((i) => i.id === id)
-    if (!f.signal && !full) continue
+    const inherited = s.inherited?.fieldId === f.id
+    if (!f.signal && !inherited && !full) continue
     if (f.signal?.kind === 'satellite_difference') {
       const parts = riverParts(s, a)
       const counted = it?.conflict ? it.conflict.record : f.areaHa
@@ -309,7 +310,7 @@ function fieldRows(d: Derived, state: State, full: boolean): RecordRow[] {
       const left = roundHa(f.areaHa - (it?.paymentImpact?.areaHa ?? f.signal.stripHa))
       const answered = it?.status !== 'action_required'
       rows.push(field(f.id, en.fields[f.id], [{ ha: answered ? left : f.areaHa, crop: f.cropLastYear }], { sub: it?.conflict ? copy.youSay(formatHa(it.conflict.his)) : undefined, source: src(id), edit: { open: id } }))
-    } else rows.push(field(f.id, en.fields[f.id], [{ ha: f.areaHa, crop: f.cropLastYear }]))
+    } else rows.push(field(f.id, en.fields[f.id], [{ ha: f.areaHa, crop: f.cropLastYear }], inherited ? { source: src(id), edit: { open: id } } : {}))
   }
   if (s.bought) {
     const nf = a.newFields.find((f) => f.landId === 'bought')
@@ -320,7 +321,7 @@ function fieldRows(d: Derived, state: State, full: boolean): RecordRow[] {
     )
   }
   for (const f of a.newFields.filter((x) => x.landId !== 'bought')) rows.push(field(f.id, f.name, [{ ha: f.areaHa, crop: f.crop }], { source: 'confirmed', edit: { screen: `field/${f.id}` } }))
-  const same = s.fields.filter((f) => !f.signal)
+  const same = s.fields.filter((f) => !f.signal && s.inherited?.fieldId !== f.id)
   if (!full && same.length) rows.push({ key: 'unchanged', label: copy.unchangedFields, value: formatHa(roundHa(same.reduce((n, f) => n + f.areaHa, 0))), lines: [], sub: same.map((f) => en.fields[f.id]).join(', ') })
   if (full) rows.push({ key: 'total', label: copy.total, value: formatHa(d.farm.fields.totalHa), lines: [], sub: copy.fieldCount(d.farm.fields.count) })
   return rows

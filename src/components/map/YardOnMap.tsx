@@ -159,8 +159,14 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
   }, [fm, interactive, shape])
 
   useEffect(() => {
-    handles.current.forEach((o) => o.getElement()?.toggleAttribute('data-selected', o.get('i') === d.selected))
-  }, [d.selected, shape])
+    handles.current.forEach((o) => {
+      const el = o.getElement()
+      const sel = o.get('i') === d.selected
+      el?.toggleAttribute('data-selected', sel)
+      // As on the divider line: the point he moves pulses once when it joins an edge on the photo.
+      el?.toggleAttribute('data-snapped', sel && d.snapped && d.snap)
+    })
+  }, [d.selected, d.snapped, d.snap, shape])
 
   // Pulling the edge from anywhere, or dragging the whole yard from inside it.
   useEffect(() => {

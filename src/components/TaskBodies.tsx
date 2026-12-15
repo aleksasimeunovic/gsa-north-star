@@ -96,7 +96,6 @@ function HerdBody() {
   const a = state.answers.herd
   const [count, setCount] = useState(a.ownCount?.toString() ?? '')
   const [error, setError] = useState<string | undefined>()
-  const jelena = milanCaseState(state)
   const c = item.conflict
 
   const save = () => {
@@ -149,27 +148,82 @@ function HerdBody() {
       {c && (
         <>
           {/* The one exception, said as four plain answers: done, who, anything to do, what next. */}
-          <Answers items={herdSettled(!!jelena, c.record)} />
+          <Answers items={herdSettled(c.record)} />
           <Note kind="assumption" />
-          {/* His part is done: nothing to send on. If Jelena already has it, he sees what she did. */}
-          {jelena === 'waiting_farmer' ? <ReplyToJelena /> : jelena && <Banner>{tasks.jelena.state[jelena]}</Banner>}
         </>
       )}
     </Stack>
   )
 }
 
-/** Jelena sent the problem back with a question: his reply hands the next step back to her. */
-function ReplyToJelena() {
-  const { dispatch } = useApp()
+/**
+ * Dedovina, still in his late father's name. The record is the evidence; only the land registry can change it,
+ * so GSA never asks him to answer it, only who will take it there. Sent to Jelena, the same four answers as
+ * the herd and the road say where it stands, in her words as she moves it; when she needs his papers, he adds
+ * them here. The rest of his application doesn't wait for it.
+ */
+function InheritedBody() {
+  const { derived, state, dispatch } = useApp()
+  const s = derived.scenario
+  const inh = s.inherited!
+  const item = itemOf(derived, `field_${inh.fieldId}` as ItemId)
+  const jelena = milanCaseState(state)
+  const t = tasks.inherit
+  const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
+  const send = () => dispatch({ type: 'send_to_jelena', itemId: `field_${inh.fieldId}`, note: note.trim() })
+  const settled = item.detail === 'inherit_settled'
   return (
     <Stack gap="section">
-      <Banner tone="attention">{tasks.jelena.asks}</Banner>
-      <Field multiline label={tasks.jelena.replyLabel} value={note} rows={3} onChange={(e) => setNote(e.target.value)} />
-      <div>
-        <Button variant="primary" onClick={() => dispatch({ type: 'reply_to_jelena', note: note.trim() })}>{tasks.jelena.reply}</Button>
-      </div>
+      <Compare long
+        items={[
+          { label: t.owner, value: t.ownerValue(inh.owner) },
+          { label: t.since, value: formatDateYear(inh.recordDate) },
+        ]}
+      />
+      {!jelena && <Text>{t.why}</Text>}
+      {/* Who acts next, in Jelena's words as she moves it: the same line her desk shows. */}
+      {jelena && !settled && <Text variant="strong">{t.state[jelena]}</Text>}
+      {jelena && <Answers items={t.answers(jelena)} />}
+      {!jelena && item.detail === 'inherit_self' && <Answers items={t.answers('self')} />}
+      {settled && <Banner tone="success">{t.outcome[milanOutcome(state) ?? 'kept']}</Banner>}
+      {(jelena || item.detail === 'inherit_self') && <Note kind="assumption" />}
+      {jelena === 'waiting_farmer' && (
+        <StageAction>
+          <FileInput label={t.upload} hint={t.asks} onFile={() => dispatch({ type: 'reply_to_jelena', note: t.file })} />
+        </StageAction>
+      )}
+      {!jelena &&
+        (asking ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              send()
+            }}
+          >
+            <Stack gap="group">
+              <Field multiline rows={3} label={t.noteLabel} example={t.noteExample} value={note} onChange={(e) => setNote(e.target.value)} />
+              <div>
+                <Button type="submit" variant="primary">{t.send}</Button>
+              </div>
+            </Stack>
+          </form>
+        ) : item.detail === 'inherit_self' ? (
+          <div>
+            <Button onClick={() => setAsking(true)}>{t.askInstead}</Button>
+          </div>
+        ) : (
+          <StageAction>
+            <ChoiceButtons
+              legend={t.question}
+              options={[
+                { value: 'jelena' as const, label: t.jelena },
+                { value: 'self' as const, label: t.self },
+              ]}
+              onChoose={(v) => (v === 'jelena' ? setAsking(true) : dispatch({ type: 'answer_inherited', answer: 'self' }))}
+            />
+          </StageAction>
+        ))}
     </Stack>
   )
 }
@@ -245,7 +299,7 @@ export function RoadDispute() {
 }
 
 /** The herd disagreement's four answers, in the same words wherever they appear. */
-export const herdSettled = (jelena: boolean, reg: number) => tasks.settled(jelena ? tasks.herd.withJelena : tasks.herd.registryOnly, tasks.herd.waiting(reg))
+export const herdSettled = (reg: number) => tasks.settled(tasks.herd.registryOnly, tasks.herd.waiting(reg))
 
 /** What GSA found, said in one line, with when: a possibility at most, never what it means. */
 export function mapContext(s: Derived['scenario'], id: 'field_river' | 'field_road') {
@@ -470,6 +524,8 @@ export function TaskBody({ task }: { task: Task }) {
       return <CalvingsBody />
     case 'field_bought':
       return <BoughtBody />
+    case 'field_upper':
+      return <InheritedBody />
     case 'measures':
       return <MeasuresBody />
     case 'receipts':
@@ -503,8 +559,7 @@ export function taskSummary(id: TaskId, d: Derived, state: AppCtx['state']): str
     }
     case 'herd': {
       const h = s.herd!
-      if (item.detail === 'herd_settled') return tasks.herd.outcome[milanOutcome(state) ?? 'kept'](state.answers.herd.ownCount ?? h.registryCount, h.registryCount)
-      if (item.conflict) return jelena && jelena !== 'assigned' ? tasks.jelena.state[jelena] : tasks.herd.waiting(item.conflict.record)
+      if (item.conflict) return tasks.herd.waiting(item.conflict.record)
       if (done) return tasks.herd.done(h.registryCount)
       return item.detail === 'herd_needs_count' ? tasks.herd.countLabel : tasks.herd.summary(h.registryCount, h.lastYearDeclared ?? 0)
     }
@@ -533,6 +588,12 @@ export function taskSummary(id: TaskId, d: Derived, state: AppCtx['state']): str
       if (item.detail === 'bought_not_farmed') return tasks.bought.notFarmed
       if (item.detail === 'bought_needs_field') return tasks.work.bought_add
       return tasks.bought.context(formatDateYear(s.bought!.on))
+    case 'field_upper':
+      // Who acts next, in Jelena's words, the same on her desk and his phone.
+      if (item.detail === 'inherit_settled') return tasks.inherit.outcome[milanOutcome(state) ?? 'kept']
+      if (jelena) return tasks.inherit.state[jelena]
+      if (item.detail === 'inherit_self') return tasks.inherit.self_
+      return tasks.inherit.context(s.inherited!.owner)
     case 'details':
       return tasks.details.asked
     case 'receipts':

@@ -21,7 +21,7 @@ export const halfSplit = (crops: [PartCrop | null, PartCrop | null] = ['sunflowe
 })
 
 /** Every part answered the simple way and the rest confirmed: nothing left before submitting. */
-export const ready: Action[] = [
+export const readyButDedovina: Action[] = [
   { type: 'answer_bank', answer: 'yes' },
   { type: 'answer_herd', answer: 'yes' },
   { type: 'answer_pigs', answer: 'yes' },
@@ -32,4 +32,12 @@ export const ready: Action[] = [
   { type: 'choose_measures', chosen: ['plant_production', 'cows_raising_calves'] },
   { type: 'attach_document', documentId: 'unreadable_receipt' },
   { type: 'confirm', what: 'receipts' },
+]
+
+/** Dedovina settled: sent to Jelena, referred, and the land registry put it in his name. */
+export const ready: Action[] = [
+  ...readyButDedovina,
+  { type: 'send_to_jelena', itemId: 'field_upper', note: '' },
+  { type: 'advisor_act', caseId: 'milan_dedovina', act: 'referred' },
+  { type: 'advisor_act', caseId: 'milan_dedovina', act: 'owner_decided', outcome: 'changed' },
 ]

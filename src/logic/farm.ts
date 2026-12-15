@@ -1,6 +1,6 @@
 import type { Crop, Field, PartCrop, Polygon, Scenario } from '../data/scenarios'
-import type { Answers } from '../state/actions'
-import { outlineHa, partNames, pastLand, roundHa, splitField, type PartName, type SplitLine } from './geometry'
+import type { Answers, Split } from '../state/actions'
+import { inArea, outlineHa, partNames, pastLand, roundHa, splitField, type PartName, type SplitLine } from './geometry'
 import { fitting, riverSplitComplete, type Item, type ItemId } from './status'
 
 /**
@@ -197,4 +197,16 @@ export function farmPicture(s: Scenario, a: Answers, items: Item[]): FarmPicture
         : null,
     measures: { chosen: a.measures.chosen.length, fitting: fitting(s).length, source: a.measures.confirmed ? 'confirmed' : 'records' },
   }
+}
+
+/**
+ * GSA's proposal: his field as registered, the line along the edge the photo shows. The part away from what it
+ * flagged keeps last year's crop; the flagged part gets `flagged` (none until he says what grows there).
+ */
+export function gsaSplit(field: Field, flagged: PartCrop | null = null): Split {
+  const line = field.signal?.kind === 'satellite_difference' ? field.signal.edge : field.polygon
+  const flag = field.signal?.kind === 'satellite_difference' ? field.signal.flagPolygon : field.polygon
+  const r = splitField(field.polygon, line, field.areaHa)
+  const crops = (r ? r.parts.map((p) => (inArea(p, flag) ? flagged : field.cropLastYear)) : [null, null]) as Split['crops']
+  return { line, crops }
 }

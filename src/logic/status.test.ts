@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SCENARIOS } from '../data/scenarios'
 import { measureGaps, orderMeasures } from './status'
 import { derive } from './derive'
-import { halfSplit, play, run } from './testUtils'
+import { halfSplit, play, readyButDedovina, run } from './testUtils'
 
 const item = (r: ReturnType<typeof run>, id: string) => r.items.find((i) => i.id === id)!
 const split = halfSplit()
@@ -18,6 +18,7 @@ describe('status per item', () => {
       ['field_river', 'action_required'],
       ['field_road', 'action_required'],
       ['field_bought', 'action_required'],
+      ['field_upper', 'action_required'],
       ['measures', 'action_required'],
       ['receipts', 'action_required'],
     ])
@@ -170,15 +171,18 @@ describe('status per item', () => {
     expect(item(r, 'measures')).toMatchObject({ status: 'action_required', missing: ['breeding_cattle'] })
   })
 
-  it('Jelena asking him something makes the herd his action again', () => {
-    const r = run(
-      'second_year',
-      { type: 'answer_herd', answer: 'no' },
-      { type: 'set_herd_count', count: 41 },
-      { type: 'send_to_jelena', itemId: 'herd', note: '' },
-      { type: 'advisor_act', caseId: 'milan_herd', act: 'asked_farmer' },
-    )
-    expect(item(r, 'herd')).toMatchObject({ status: 'action_required', detail: 'herd_jelena_asks' })
+  it("Dedovina, in his late father's name: sent on or sorted himself, it waits without blocking", () => {
+    expect(item(run('second_year'), 'field_upper')).toMatchObject({ status: 'action_required', detail: 'inherit_unanswered' })
+    expect(item(run('second_year', { type: 'answer_inherited', answer: 'self' }), 'field_upper')).toMatchObject({ status: 'awaiting_verification', detail: 'inherit_self' })
+    const sent = run('second_year', ...readyButDedovina, { type: 'send_to_jelena', itemId: 'field_upper', note: '' })
+    expect(item(sent, 'field_upper')).toMatchObject({ status: 'awaiting_verification', detail: 'inherit_with_jelena' })
+    expect(sent.readiness.state).toBe('ready_to_submit')
+  })
+
+  it('Jelena asking for his papers makes Dedovina his to do again, until he sends them', () => {
+    const asked = [{ type: 'send_to_jelena', itemId: 'field_upper', note: '' }, { type: 'advisor_act', caseId: 'milan_dedovina', act: 'asked_farmer' }] as const
+    expect(item(run('second_year', ...asked), 'field_upper')).toMatchObject({ status: 'action_required', detail: 'inherit_jelena_asks' })
+    expect(item(run('second_year', ...asked, { type: 'reply_to_jelena', note: 'Inheritance decision.jpg' }), 'field_upper').detail).toBe('inherit_with_jelena')
   })
 
   it('the parcel he bought: a question; yes needs the field saved, no leaves it out', () => {

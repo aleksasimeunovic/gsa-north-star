@@ -3,7 +3,9 @@ import { en, fieldEdit, formatDateYear, formatHa, map, split, tasks } from '../c
 import type { Field, FieldId, Polygon } from '../data/scenarios'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
-import { CropsStep, EffectsStep, forgetSplitDraft, isGsaLine, LineStep, LineTools, partLabels, useSplitDraft } from '../components/SplitTool'
+import { CropsStep, EffectsStep, forgetSplitDraft, isGsaLine, LineStep, LineTools, partLabels, PastLandDispute, seedSplitDraft, useSplitDraft } from '../components/SplitTool'
+import { gsaSplit } from '../logic/farm'
+import { forgetSplitStart, splitStart } from '../state/recording'
 import { useYardDraft, YardIsland } from '../components/YardTool'
 import { roundHa } from '../logic/geometry'
 import { FarmMap, MapFacts, MapFallback, RoadDispute, mapContext, taskSummary } from '../components/TaskBodies'
@@ -12,10 +14,8 @@ import type { YesNo } from '../state/actions'
 import { Button } from '../ui/Button'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { Compare, Inline, Text, VisuallyHidden } from '../ui/Layout'
-import { Answers } from '../ui/Fact'
 import { MapStage, PanelHead, StageAction } from '../ui/MapStage'
 import { StepHeader } from '../ui/StepHeader'
-import { Note } from '../ui/Note'
 import { ToolSwitch } from '../ui/MapTools'
 
 
@@ -103,11 +103,22 @@ function RiverReview({ onAnswer, head }: BodyProps) {
   const record = derived.base.fields.find((f) => f.id === 'river')!
   const item = derived.items.find((i) => i.id === 'field_river')!
   const a = state.answers.river
+  // Prototype recording: a jump can open the editor, or "What this changes" with crops already chosen.
+  const [start] = useState(() => {
+    const s = a.answer === 'yes' && item.status === 'action_required' ? splitStart() : null
+    if (s === 'effects') seedSplitDraft(record, a.split, gsaSplit(record, 'sunflower'))
+    return s
+  })
   const draft = useSplitDraft(record, a.split)
   const [asking, setAsking] = useState(a.answer === null)
-  const [step, setStep] = useState<RiverStep | null>(a.answer === 'yes' && item.status === 'action_required' ? 'line' : null)
+  const [step, setStep] = useState<RiverStep | null>(start === 'effects' ? 'effects' : a.answer === 'yes' && item.status === 'action_required' ? 'line' : null)
+  useEffect(() => {
+    if (start === 'edit') draft.setEditing(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [view, setView] = useState<'photo' | 'field'>('photo')
   const go = (to: RiverStep | null) => {
+    forgetSplitStart()
     setStep(to)
     requestAnimationFrame(() => {
       window.scrollTo(0, 0)
@@ -130,6 +141,7 @@ function RiverReview({ onAnswer, head }: BodyProps) {
   const titles = { line: split.lineTitle, crops: split.cropsTitle, effects: split.effectsTitle }
   // Back between the steps sits beside "Step n of 3", where he moves between them; it never loses his line.
   const stepBack = () => {
+    forgetSplitStart()
     if (step === 'line' && draft.editing) return draft.setEditing(false)
     if (step === 'line') {
       setAsking(a.answer === null || item.status === 'action_required')
@@ -218,27 +230,10 @@ function RiverReview({ onAnswer, head }: BodyProps) {
                 <Button onClick={() => go('line')}>{tasks.changeSplit}</Button>
               </div>
             )}
-            {item.conflict && <RiverDispute counted={item.conflict.record} claimed={item.conflict.his} />}
+            {item.conflict && <PastLandDispute counted={item.conflict.record} claimed={item.conflict.his} />}
           </>
         ))}
     </MapStage>
-  )
-}
-
-/** His edge goes past the registered farmland: both areas kept, who settles it and what happens next. */
-function RiverDispute({ counted, claimed }: { counted: number; claimed: number }) {
-  const t = tasks.river
-  return (
-    <>
-      <Compare
-        items={[
-          { label: tasks.road.landMap, value: formatHa(counted) },
-          { label: tasks.road.yours, value: formatHa(claimed) },
-        ]}
-      />
-      <Answers items={tasks.settled(tasks.landWho, tasks.landChecks(t.edge, formatHa(counted)), t.counts(formatHa(claimed)))} />
-      <Note kind="assumption" />
-    </>
   )
 }
 
