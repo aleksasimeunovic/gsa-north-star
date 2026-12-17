@@ -309,8 +309,9 @@ button.drawer-row:hover { background: var(--hover); }
 .tool { transition: background-color 0.15s, color 0.15s, scale 0.12s; }
 .tool:not([aria-disabled]):hover { background: var(--hover); }
 .tool:not([aria-disabled]):active { scale: 0.94; }
-.tool[data-on] { background: var(--foreground); color: var(--on-inverse); }
-.tool[data-on] span { color: var(--on-inverse); }
+.tool[data-on] { background: var(--primary); color: var(--primary-foreground); }
+.tool[data-on]:not([aria-disabled]):hover { background: var(--primary-hover); }
+.tool[data-on] span { color: var(--primary-foreground); }
 .tool[aria-disabled] { color: color-mix(in oklch, var(--muted-foreground) 50%, transparent); cursor: default; background: none; }
 .tool[aria-disabled] span { color: color-mix(in oklch, var(--muted-foreground) 50%, transparent); }
 .tool:focus-visible, .tool-option:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
