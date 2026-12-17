@@ -146,25 +146,11 @@
 
 /* Readiness: answers "Is my application ready?" */
 /* As tall and as round as the buttons beside it (Back), so its hover reads as the same kind of control */
-.readiness-link { display: inline-flex; align-items: center; gap: var(--gap-list); font: inherit; font-size: 0.875rem; font-weight: 500; background: none; border: 0; padding: 0 var(--space-3) 0 var(--space-2); margin-left: calc(-1 * var(--space-2)); border-radius: var(--radius); height: var(--control-h); color: var(--foreground); cursor: pointer; text-align: left; transition: background-color 0.15s; }
-.readiness-link:hover { background: var(--hover); }
-.readiness-link:hover .readiness-text { text-decoration-color: currentColor; }
-.readiness-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.readiness-chevron { display: inline-flex; color: var(--muted-foreground); transition: transform 0.15s; }
-.readiness-link:hover .readiness-chevron { transform: translateX(2px); color: var(--foreground); }
-@media (prefers-reduced-motion: reduce) { .readiness-chevron { transition: none; } .readiness-link:hover .readiness-chevron { transform: none; } }
 .unchanged { display: grid; gap: var(--gap-list); margin-top: var(--gap-list); }
 .unchanged-row { display: grid; gap: var(--gap-row); }
 .unchanged-row dt { color: var(--muted-foreground); font-size: 0.875rem; }
 .unchanged-row dd { font-weight: 500; }
 .unchanged-row dd + dd { font-weight: 400; font-size: 0.875rem; }
-.readiness-lines { display: flex; flex-direction: column; min-width: 0; }
-.readiness-next { font-weight: 400; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.readiness-text { text-decoration: underline; text-decoration-color: color-mix(in oklch, currentColor 30%, transparent); text-underline-offset: 4px; }
-.readiness-icon { display: inline-flex; flex-shrink: 0; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 1000px; background: var(--muted); color: var(--muted-foreground); }
-.readiness[data-tone='error'] .readiness-icon { background: var(--error-surface); color: var(--error); }
-.readiness[data-tone='warning'] .readiness-icon { background: var(--warning-surface); color: var(--warning); }
-.readiness[data-tone='complete'] .readiness-icon { background: var(--success-surface); color: var(--success); }
 /* The drawer: errors, warnings and good to know, never mixed. No lines between rows: each row is its own hover. */
 .drawer-group { display: flex; flex-direction: column; gap: var(--gap-heading); }
 .drawer-group + .drawer-group { margin-top: var(--space-4); }
@@ -732,6 +718,12 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .proto-moments button { justify-content: flex-start; text-align: left; height: auto; min-height: 44px; white-space: normal; }
 
 /* Numbers that change while he works keep their width, so areas and counts don't jitter (round 29). */
+.readiness-link { display: inline-flex; align-items: center; gap: var(--gap-inline); height: var(--control-h); padding: 0 var(--space-4) 0 var(--space-3); font: inherit; font-size: 0.9375rem; font-weight: 500; color: var(--foreground); text-align: left; white-space: nowrap; background: var(--card); border: 1px solid var(--border); border-radius: 1000px; cursor: pointer; transition: background-color 0.15s; }
+.readiness-link:hover { background: var(--hover); }
+.readiness-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.readiness[data-tone='error'] svg { color: var(--error); }
+.readiness[data-tone='warning'] svg { color: var(--warning); }
+.readiness[data-tone='complete'] svg { color: var(--success); }
 .map-chip, .map-status, .facts, .readiness-text, .compare dd, .map-stage-panel { font-variant-numeric: tabular-nums; }
 /* What this changes: each line as before, arrow, after (round 29). */
 .effects-rows { margin: 0; display: flex; flex-direction: column; gap: var(--gap-list); }

@@ -4,7 +4,7 @@ import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
 import { EstimateBlock } from '../components/EstimateBlock'
 import { PartSummary } from '../components/PartSummary'
-import { readinessCount } from '../components/ReadinessBar'
+import { readinessDetail } from '../components/ReadinessBar'
 import { UnchangedReview } from '../components/UnchangedReview'
 import { setFromSummary } from '../components/fromSummary'
 import type { Flow } from '../components/useApplicationFlow'
@@ -39,7 +39,7 @@ export function SubmitStep({ flow }: { flow: Flow }) {
           <Icon name={derived.report.errors.length ? 'error' : 'warning'} />
           <div>
             <h2>{en.readiness.headline.blocked}</h2>
-            <Text variant="secondary">{finish.submit.leftIn(readinessCount(derived.report), derived.list.steps.filter((st) => st.id !== 'submit' && st.left > 0).length)}</Text>
+            <Text variant="secondary">{finish.submit.leftIn(readinessDetail(derived.report) ?? '', derived.list.steps.filter((st) => st.id !== 'submit' && st.left > 0).length)}</Text>
           </div>
         </div>
       )}

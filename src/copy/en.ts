@@ -52,9 +52,11 @@ export const en = {
     headline: {
       renewal: 'Renew your status before you can submit',
       blocked: 'Not ready to submit yet',
-      left: (n: number, fix: number) => `${n === 1 ? '1 thing left' : `${n} things left`}${fix ? `, ${fix} to fix` : ''}`,
+      notReady: 'Not ready',
+      fix: (n: number) => (n === 1 ? '1 error to fix' : `${n} errors to fix`),
+      todo: (n: number) => (n === 1 ? '1 thing to do' : `${n} things to do`),
+      renew: 'Renew your status first',
       look: (n: number) => (n === 1 ? '1 thing to look at' : `${n} things to look at`),
-      ready_with_warnings: (n: number) => (n === 1 ? 'Ready to submit, 1 thing to look at' : `Ready to submit, ${n} things to look at`),
       ready: 'Ready to submit',
       submitted: 'Submitted',
     },

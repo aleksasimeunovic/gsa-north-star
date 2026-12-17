@@ -1,40 +1,32 @@
 import { forwardRef } from 'react'
 import { en, tasks } from '../copy/en'
-import { outstanding, type Report } from '../logic/readiness'
+import type { Report } from '../logic/readiness'
 import { Icon } from '../ui/Icon'
 import { useApp } from './AppContext'
 
 /**
- * Answers "Can I submit?" on every screen: the verdict, then the next action, not a count.
- * The count lives in the open part of the stepper and in the drawer this opens.
- */
-/**
- * While anything is left, the bar says how much, everything counted: what to fix and what he hasn't done yet,
- * so one blurry receipt never reads as the only thing between him and submitting. Red only when something is
- * wrong; otherwise the orange sign for work not done. It opens all of it in the drawer.
+ * Answers "Can I submit?" on every screen, in one pill: the verdict, then only what matters most. Errors, if
+ * there are any, and nothing else; then what is left to do; once he can submit, what to look at. It opens the
+ * drawer with all of it.
  */
 export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; expanded: boolean; next?: string | null }>(function ReadinessBar({ onOpen, expanded }, ref) {
   const { derived } = useApp()
   const r = derived.report
-  const working = r.verdict === 'blocked' || r.verdict === 'renewal'
-  const o = outstanding(r)
-  const tone = working ? (o.fix ? 'error' : 'warning') : r.verdict === 'ready_with_warnings' ? 'warning' : r.verdict === 'submitted' ? null : 'complete'
+  if (r.verdict === 'submitted') return <div className="readiness" aria-live="polite" />
+  const tone = readinessTone(r)
   const text = readinessCount(r)
   return (
-    <div className="readiness" data-tone={tone ?? undefined} aria-live="polite" aria-atomic="true">
-      {tone && (
-        <button ref={ref} type="button" className="readiness-link" aria-haspopup="dialog" aria-expanded={expanded} onClick={onOpen}>
-          <span className="readiness-icon"><Icon name={tone} /></span>
-          <span className="readiness-lines">
-            {/* Keyed by its words, so a new count arrives in place with a short transition (none under reduced motion). */}
-            <span className="readiness-text" key={text}>{text}</span>
-          </span>
-          <span className="readiness-chevron"><Icon name="disclose" size="sm" /></span>
-        </button>
-      )}
+    <div className="readiness" data-tone={tone} aria-live="polite" aria-atomic="true">
+      <button ref={ref} type="button" className="readiness-link" aria-haspopup="dialog" aria-expanded={expanded} onClick={onOpen}>
+        <Icon name={tone} />
+        {/* Keyed by its words, so a new count arrives in place with a short transition (none under reduced motion). */}
+        <span className="readiness-text" key={text}>{text}</span>
+      </button>
     </div>
   )
 })
+
+const readinessTone = (r: Report) => (r.errors.length ? 'error' : r.verdict === 'ready' ? 'complete' : 'warning')
 
 /** The next thing to do, said as an action. */
 export function nextActionLabel(id: string, items: { id: string; detail: string }[]) {
@@ -44,16 +36,21 @@ export function nextActionLabel(id: string, items: { id: string; detail: string 
   return tasks.action[id] ?? tasks.title[id]
 }
 
-export function readinessHeadline(r: Report) {
+/** What stands between him and submitting, or what to look at once he can: errors first and alone. */
+export function readinessDetail(r: Report): string | null {
   const h = en.readiness.headline
-  if (r.verdict === 'ready_with_warnings') return h.ready_with_warnings(r.warnings.length)
-  return h[r.verdict]
+  if (r.errors.length) return h.fix(r.errors.length)
+  if (r.verdict === 'renewal') return h.renew
+  if (r.todo.length) return h.todo(r.todo.length)
+  if (r.warnings.length && r.verdict === 'ready_with_warnings') return h.look(r.warnings.length)
+  return null
 }
 
-/** The verdict in a few words, the same in the bar, the drawer's title and the Summary. */
+/** The verdict and what matters most, the same in the bar, the drawer's title and Jelena's switcher. */
 export function readinessCount(r: Report) {
-  if (r.verdict === 'renewal') return en.readiness.headline.renewal
-  if (r.verdict !== 'blocked') return readinessHeadline(r)
-  const o = outstanding(r)
-  return en.readiness.headline.left(o.left, o.fix)
+  const h = en.readiness.headline
+  if (r.verdict === 'submitted') return h.submitted
+  const verdict = r.verdict === 'ready' || r.verdict === 'ready_with_warnings' ? h.ready : h.notReady
+  const detail = readinessDetail(r)
+  return detail ? `${verdict} · ${detail}` : verdict
 }
