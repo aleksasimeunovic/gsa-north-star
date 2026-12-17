@@ -284,9 +284,8 @@ export function partLabels(d: SplitDraft, step: 'line' | 'crops' | 'effects'): [
 }
 
 /**
- * Step 1's toolbar, once he edits: direct manipulation does the work, so the island holds only Undo and Reset
- * (Redo once he has undone something). Snapping works on its own: the map says when a point joined an edge, with
- * the way to stop it right there. Why a move stopped is said in the same place, and so is an edge past the
+ * Step 1's toolbar, once he edits: direct manipulation does the work, so the island holds Undo, Snap and Reset
+ * (Redo once he has undone something). The map says when a point joined an edge, with the way to stop it there. Why a move stopped is said in the same place, and so is an edge past the
  * registered farmland, which is flagged for a check rather than stopped.
  */
 export function LineTools({ d }: { d: SplitDraft }) {
@@ -316,8 +315,6 @@ export function LineTools({ d }: { d: SplitDraft }) {
     <MapStatus>
       {copy.pastLand} <Note kind="design" />
     </MapStatus>
-  ) : !d.snap ? (
-    <SnapStatus on={false} joined={false} onChange={setSnap} />
   ) : d.selected ? (
     <RemoveHint />
   ) : null
@@ -328,7 +325,7 @@ export function LineTools({ d }: { d: SplitDraft }) {
         {status}
         <VisuallyHidden>{areas}</VisuallyHidden>
       </div>
-      <EditTools label={t.label} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={{ hint: t.resetHint, idle: t.resetIdle, disabled: moves.isReset, onClick: moves.reset }} />
+      <EditTools label={t.label} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} snap={{ on: d.snap, onChange: setSnap }} reset={{ hint: t.resetHint, idle: t.resetIdle, disabled: moves.isReset, onClick: moves.reset }} />
     </>
   )
 }

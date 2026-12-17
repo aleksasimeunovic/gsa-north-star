@@ -250,13 +250,13 @@ describe('leaving a yard out of a field', () => {
     expect(areaWithout(river, 2.4)).toBe(2.4)
   })
 
-  it('a yard may run past the edge: only the part inside the field is left out', () => {
+  it("a yard or road strip stays inside the field: past its edge is an error", () => {
     const square = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]
     const half = [{ x: 80, y: 40 }, { x: 120, y: 40 }, { x: 120, y: 80 }, { x: 80, y: 80 }]
-    expect(yardProblem(square, half)).toBeNull()
+    expect(yardProblem(square, half)).toBe('outside_field')
     expect(areaInsideHa(half, square)).toBeCloseTo(0.08, 3)
-    expect(areaWithout(square, 1, half)).toBe(0.92)
-    expect(yardProblem(square, [{ x: 200, y: 40 }, { x: 240, y: 40 }, { x: 240, y: 80 }, { x: 200, y: 80 }])).toBe('too_small')
+    // On the field's own edge is inside, as the land map's road strip is.
+    expect(yardProblem(square, [{ x: 60, y: 40 }, { x: 100, y: 40 }, { x: 100, y: 80 }, { x: 60, y: 80 }])).toBeNull()
   })
 
   it("a yard can't cross itself, and is at least 0.01 ha", () => {

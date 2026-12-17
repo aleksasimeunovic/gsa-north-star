@@ -548,9 +548,9 @@ export const shapeTools = {
   undoHint: 'Undo your last move',
   redo: 'Redo',
   redoHint: 'Redo your last move',
-  snapOff: 'Points stay where you put them',
+  snap: 'Snap',
+  snapHint: 'Join points to the edges on the photo',
   snapStop: "Don't join",
-  snapStart: 'Join edges',
   undoIdle: 'Nothing to undo yet',
   joined: 'Joined the edge on the photo',
   reset: 'Reset',
@@ -746,6 +746,7 @@ export const fieldEdit = {
     resetHint: "Go back to GSA's outline",
     resetIdle: "This is GSA's outline",
     stopped: {
+      outside_field: "It stays inside your field, so it stopped here",
       crosses_itself: CROSSES,
       too_small: 'The built part needs at least 0.01 ha',
     },
@@ -759,6 +760,7 @@ export const fieldEdit = {
     resetHint: "Go back to the land map's road",
     resetIdle: "This is the land map's road",
     stopped: {
+      outside_field: "Only the road on your field counts, so it stopped at its edge",
       crosses_itself: CROSSES,
       too_small: 'The road needs at least 0.01 ha',
     },

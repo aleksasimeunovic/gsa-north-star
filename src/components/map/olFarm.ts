@@ -65,7 +65,7 @@ export type FarmMap = ReturnType<typeof createFarmMap>
  * His field where it goes past the registered farmland, veiled orange (look at this: the land registry checks
  * it). Drawn by clipping his field to everything outside the farmland, so only that sliver shows.
  */
-export function outsideStyle(map: OlMap, land: number[][]) {
+export function outsideStyle(map: OlMap, land: number[][], colour = 'rgba(249, 115, 22, 0.45)') {
   return new Style({
     renderer: (coords, state) => {
       const ctx = state.context
@@ -81,7 +81,7 @@ export function outsideStyle(map: OlMap, land: number[][]) {
       ctx.beginPath()
       ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       ctx.closePath()
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.45)'
+      ctx.fillStyle = colour
       ctx.fill()
       ctx.restore()
     },

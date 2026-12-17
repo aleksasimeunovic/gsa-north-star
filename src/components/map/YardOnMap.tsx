@@ -10,11 +10,11 @@ import { useEffect, useRef } from 'react'
 import { formatHa } from '../../copy/en'
 import type { Point, Polygon } from '../../data/scenarios'
 import { bounds, nearestOnLine, outlinePath, pointInPolygon } from '../../logic/geometry'
-import { mapStyle } from '../../ui/mapStyles'
+import { errorColour, mapStyle } from '../../ui/mapStyles'
 import type { YardDraft } from '../YardTool'
 import { isDoubleTap } from './doubleTap'
 import { createLoupe } from './loupe'
-import type { FarmMap } from './olFarm'
+import { outsideStyle, type FarmMap } from './olFarm'
 
 const round = (p: Point): Point => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -31,6 +31,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
   const chip = useRef<Overlay | null>(null)
   const yard = d.yard
   const key = JSON.stringify(yard)
+  const tried = d.tried ? JSON.stringify(d.tried) : ''
   const shape = yard.length
 
   // Its size, written just under it, never catching a press.
@@ -54,6 +55,12 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
     f.setStyle(mapStyle(interactive ? 'editing' : settled ? 'strip' : 'flag'))
     f.set('yard', true)
     fm.extra.addFeature(f)
+    // Where he tried to take it past the field: red outline, and red over the part outside it.
+    if (d.tried) {
+      const t = new Feature<Geometry>(new OlPolygon(fm.ring(d.tried)))
+      t.setStyle([outsideStyle(fm.map, d.field.map(fm.coord), errorColour()), ...mapStyle('error').slice(1)])
+      fm.extra.addFeature(t)
+    }
     const b = bounds(yard)
     chip.current?.setPosition(fm.coord({ x: (b.minX + b.maxX) / 2, y: b.minY - 7 }))
     const el = chip.current?.getElement()
@@ -63,7 +70,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       if (p) o.setPosition(fm.coord(p))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fm, key, interactive, settled])
+  }, [fm, key, tried, interactive, settled])
   useEffect(() => () => fm.extra.clear(), [fm])
 
   // A yard is small: editing it starts close up, so the corners are far enough apart for a finger.

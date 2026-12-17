@@ -15,6 +15,7 @@ const ARROWS: Record<string, Point> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x
  * outside the field, crossing itself or too small to matter never exists.
  * The same editing serves the road strip (`kind: 'road'`): GSA's outline from the land map, which he moves if
  * the road took more or less of his field. With Snap on, a corner joins GSA's outline or the field's edge.
+ * Either stays inside the field: a move past its edge stops there, and the map shows in red where he tried.
  * `recordHa` for the road is the land map's strip area, so his outline counts as its share.
  */
 export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, kind: 'yard' | 'road' = 'yard', initial: Polygon = start) {
@@ -27,6 +28,8 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
   const [future, setFuture] = useState<Polygon[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [stopped, setStopped] = useState<YardProblem | null>(null)
+  // Where he tried to take it past the field: shown in red while he holds it there.
+  const [tried, setTried] = useState<Polygon | null>(null)
   // Confirm first: he edits only once he says GSA's outline is wrong.
   const [editing, setEditing] = useState(false)
   const cur = useRef(yard)
@@ -45,6 +48,7 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
   const tryShape = (next: Polygon) => {
     const problem = problemOf(field, next)
     setStopped(problem)
+    setTried(problem === 'outside_field' ? next : null)
     if (problem) return false
     cur.current = next
     setYard(next)
@@ -57,6 +61,7 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
     cur.current = from[from.length - 1]
     setYard(cur.current)
     setStopped(null)
+    setTried(null)
     setSelected(null)
   }
   const moves = {
@@ -73,6 +78,7 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
     shift: (from: Polygon, by: Point) => tryShape(from.map((q) => ({ x: q.x + by.x, y: q.y + by.y }))),
     /** Letting go: a corner on a straight stretch isn't a corner, and a press that moved nothing leaves nothing to undo. */
     letGo: (i: number | null) => {
+      setTried(null)
       if (i !== null) {
         const tidy = tidyOutline(cur.current, i)
         if (tidy !== cur.current && !problemOf(field, tidy)) {
@@ -124,6 +130,7 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
     selected,
     setSelected,
     stopped,
+    tried,
     editing,
     setEditing,
     undo: () => travel(past, future, setPast, setFuture),
@@ -137,17 +144,17 @@ export type YardDraft = ReturnType<typeof useYardDraft>
 
 /**
  * On the map while he edits, the same island as the divider line: why a move stopped or that a corner joined
- * an edge (with the way to stop it), or how to take out the corner he selected, then Undo and Reset.
+ * an edge (with the way to stop it), or how to take out the corner he selected, then Undo, Snap and Reset.
  */
 export function YardIsland({ d }: { d: YardDraft }) {
   const w = d.words
   return (
     <>
       <div aria-live="polite">
-        {d.stopped ? <MapStatus>{w.stopped[d.stopped]}</MapStatus> : (d.snap && d.snapped) || !d.snap ? <SnapStatus on={d.snap} joined={d.snapped} onChange={d.setSnap} /> : d.selected !== null ? <RemoveHint /> : null}
+        {d.stopped ? <MapStatus error={d.stopped === 'outside_field'}>{w.stopped[d.stopped]}</MapStatus> : d.snap && d.snapped ? <SnapStatus on joined onChange={d.setSnap} /> : d.selected !== null ? <RemoveHint /> : null}
         <VisuallyHidden>{w.label(formatHa(d.yardHa))}</VisuallyHidden>
       </div>
-      <EditTools label={w.tools} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={{ hint: w.resetHint, idle: w.resetIdle, disabled: d.moves.isReset, onClick: d.moves.reset }} />
+      <EditTools label={w.tools} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} snap={{ on: d.snap, onChange: d.setSnap }} reset={{ hint: w.resetHint, idle: w.resetIdle, disabled: d.moves.isReset, onClick: d.moves.reset }} />
     </>
   )
 }

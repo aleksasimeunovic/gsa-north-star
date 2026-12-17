@@ -308,7 +308,7 @@ export function straightAcross(poly: Polygon): SplitLine {
 /** The smallest yard worth leaving out of a field (design assumption, to validate). */
 export const MIN_YARD_HA = 0.01
 
-export type YardProblem = 'crosses_itself' | 'too_small'
+export type YardProblem = 'outside_field' | 'crosses_itself' | 'too_small'
 
 /**
  * The part of a shape that lies inside a field, in hectares. A shape wholly inside is measured exactly; one
@@ -329,10 +329,11 @@ export function areaInsideHa(shape: Polygon, field: Polygon): number {
 }
 
 /**
- * What's wrong with a yard left out of a field, or a road strip, or null. Its outline may run past the field's
- * edge, since he follows the house or the road on the photo; only the part inside the field is left out.
+ * What's wrong with a yard left out of a field, or a road strip, or null. It stays inside the field he was asked
+ * about: he says what happens on his own land, not past it.
  */
 export function yardProblem(field: Polygon, yard: Polygon): YardProblem | null {
+  if (!staysOnLand(field, yard)) return 'outside_field'
   if (outlineCrosses(yard)) return 'crosses_itself'
   if (areaInsideHa(yard, field) < MIN_YARD_HA) return 'too_small'
   return null

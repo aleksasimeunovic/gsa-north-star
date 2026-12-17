@@ -137,3 +137,4 @@ export function drawStyle(part: 'shape' | 'path' | 'band', mark: DrawMark): Styl
 
 /** The land his drawing takes from a field he already declares, veiled orange. */
 export const overlapColour = () => token('--warning', 'rgb(249 115 22)', 0.55)
+export const errorColour = () => token('--error', 'rgb(220 38 38)', 0.55)
