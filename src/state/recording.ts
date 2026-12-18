@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react'
 import { moment, type MomentId, type SplitStart } from '../logic/moments'
 import { saveState } from './persist'
 
@@ -5,18 +6,38 @@ import { saveState } from './persist'
 const PREFS = 'gsa-north-star/recording'
 const SPLIT = 'gsa-north-star/jump-split'
 
+/** Window: the app fills the browser. Phone and Desk: the app in a frame of exactly that size, for recording. */
+export type RecordingSize = 'window' | 'phone' | 'desk'
+export const FRAME: Record<Exclude<RecordingSize, 'window'>, { w: number; h: number }> = {
+  phone: { w: 390, h: 844 },
+  desk: { w: 1280, h: 800 },
+}
+
 export interface RecordingPrefs {
   /** A fading circle wherever a pointer goes down, because screen recordings don't show a finger. */
   taps: boolean
-  /** The Prototype launcher hidden; Shift + Alt + P opens the drawer. */
-  clean: boolean
+  size: RecordingSize
 }
+
+const DEFAULTS: RecordingPrefs = { taps: false, size: 'window' }
+const params = (() => {
+  try {
+    return new URLSearchParams(window.location.search)
+  } catch {
+    return new URLSearchParams()
+  }
+})()
+/** This page is the app inside the recording frame. */
+export const framed = params.has('frame') && window.parent !== window
+/** `?proto` shows the Prototype button for a reviewer who has no keyboard shortcut. */
+export const protoInUrl = params.has('proto')
 
 export function loadPrefs(): RecordingPrefs {
   try {
-    return { taps: false, clean: false, ...JSON.parse(window.localStorage.getItem(PREFS) ?? '{}') }
+    const p = { ...DEFAULTS, ...JSON.parse(window.localStorage.getItem(PREFS) ?? '{}') }
+    return { taps: !!p.taps, size: p.size in FRAME ? p.size : 'window' }
   } catch {
-    return { taps: false, clean: false }
+    return DEFAULTS
   }
 }
 
@@ -28,10 +49,42 @@ export function savePrefs(p: RecordingPrefs) {
   }
 }
 
-/** Reset, play the answers that lead to a moment, and open its screen, from a fresh page. */
+/** The prefs, kept in step between the page and the app in its frame (a storage event reaches the other). */
+export function useRecordingPrefs() {
+  const [prefs, setPrefs] = useState<RecordingPrefs>(loadPrefs)
+  useEffect(() => {
+    const sync = (e: StorageEvent) => e.key === PREFS && setPrefs(loadPrefs())
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  const set = useCallback((p: Partial<RecordingPrefs>) => {
+    setPrefs((was) => {
+      const next = { ...was, ...p }
+      savePrefs(next)
+      return next
+    })
+  }, [])
+  return [prefs, set] as const
+}
+
+/** Messages between the recording page and the app in its frame. Same origin only. */
+export type ProtoMessage = { gsa: 'toggle' } | { gsa: 'role'; role: 'farmer' | 'advisor' } | { gsa: 'reset' } | { gsa: 'hash'; hash: string }
+export const fromSameOrigin = (e: MessageEvent) => e.origin === window.location.origin && typeof e.data === 'object' && e.data !== null && 'gsa' in e.data
+
+/** Open or close the Prototype panel: from the app in a frame, the panel lives on the page around it. */
+export function toggleProtoPanel() {
+  if (framed) window.parent.postMessage({ gsa: 'toggle' } satisfies ProtoMessage, window.location.origin)
+  else window.dispatchEvent(new Event('gsa-proto'))
+}
+
+/** Jelena's moments are recorded on a desk, Milan's on a phone. */
+export const momentSize = (id: MomentId): RecordingSize => (moment(id).state.role === 'advisor' ? 'desk' : 'phone')
+
+/** Reset, play the answers that lead to a moment, and open its screen at its size, from a fresh page. */
 export function jumpTo(id: MomentId) {
   const m = moment(id)
   saveState(m.state)
+  savePrefs({ ...loadPrefs(), size: momentSize(id) })
   try {
     if (m.split) window.sessionStorage.setItem(SPLIT, m.split)
     else window.sessionStorage.removeItem(SPLIT)
@@ -49,6 +102,8 @@ export function jumpTo(id: MomentId) {
 let jumped: SplitStart | null = (() => {
   try {
     const v = window.sessionStorage.getItem(SPLIT) as SplitStart | null
+    // The recording page passes it on to the app in its frame, which reads it.
+    if (!framed && loadPrefs().size !== 'window') return null
     window.sessionStorage.removeItem(SPLIT)
     return v
   } catch {

@@ -828,8 +828,9 @@ export const proto = {
     readiness: 'Readiness: from the start',
   } satisfies Record<MomentId, string>,
   taps: 'Show taps',
-  clean: 'Clean frame',
-  cleanHint: 'Hides this button. Shift + Alt + P opens this panel',
+  size: 'Recording size',
+  sizes: { window: 'Fill the window', phone: 'Phone, 390 × 844', desk: 'Desk, 1280 × 800' },
+  frameTitle: 'GSA',
 }
 
 export const advisor = {

@@ -297,7 +297,7 @@ Rounds 1 to 9 are done (see `docs/decisions.md`): one list that shrinks, evidenc
 
 **Round 19 (Aleksa, 4 Nov):** alternatives for the key decision points across the whole application, in the Figma file North Star only (frames 5 to 12), never in the code; every state of the journey audited for clipping and keyboard focus at 360, 768, 1024 and 1280 px.
 
-Prototype controls (floating "Prototype" button): persona (Milan or Jelena) and reset. Design notes are switched off (Aleksa, 3 Nov).
+Prototype controls (hidden; Shift + Alt + P, `?proto`, or a two-second press on the wordmark): persona, reset, moments, recording size, taps, amounts in. Design notes are switched off (Aleksa, 3 Nov).
 
 ## 11. Design system
 
