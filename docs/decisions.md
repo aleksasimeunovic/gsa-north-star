@@ -624,3 +624,6 @@ Research behind it: GIS editors for phones put a magnifier above the finger, bec
 521. **The Summary leads with its verdict in every state**: "Not ready to submit yet" with what's left, or "Ready to submit" with a green tick, and what to look at when there is something.
 522. **"Back to summary" keeps its words on a phone**, where Back otherwise shrinks to its arrow, so the way back to the Summary is never a bare icon.
 523. **The blurry diesel receipt is fixed inside the incentive that needs it** (basic support for plant production), with the same upload as in Documents, rather than a line pointing to Documents.
+524. **Every screen names itself in the browser tab** ("Land · GSA"), read from the screen's one heading as it changes, rather than one title for the whole app, so a screen reader and a recording both say where Milan is (WCAG 2.4.2).
+525. **"Change" keeps its look as an underlined word but gets a 24 px target under a mouse** (44 px under a finger, as before), rather than growing a box, to meet WCAG 2.2 target size without adding visual weight.
+526. **Phase 4 pass at 360, 390, 768 and 1280 px**: no horizontal page scroll on any screen, one h1 per screen, every input labelled, lang en-GB; Milan's application still fills the window on a computer without a page scroll.

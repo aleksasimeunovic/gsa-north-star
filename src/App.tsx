@@ -71,6 +71,21 @@ function Product({ prefs, setPrefs }: { prefs: RecordingPrefs; setPrefs: (p: Par
     go('welcome')
   }
 
+  // A page title per screen: what its heading says, then GSA.
+  useEffect(() => {
+    const set = () => {
+      const h = document.querySelector('main h1')?.textContent?.trim()
+      const t = h ? `${h} · ${en.appName}` : en.appName
+      if (document.title !== t) document.title = t
+    }
+    set()
+    const main = document.querySelector('main')
+    if (!main) return
+    const watch = new MutationObserver(set)
+    watch.observe(main, { childList: true, subtree: true, characterData: true })
+    return () => watch.disconnect()
+  }, [])
+
   // In the recording frame: the panel outside it drives the app, and the shortcut reaches it from inside.
   const bridge = useRef({ onRole, onReset })
   bridge.current = { onRole, onReset }
