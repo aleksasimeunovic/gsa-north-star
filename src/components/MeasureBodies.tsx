@@ -427,14 +427,23 @@ function ShowOnMap({ ids, title }: { ids: string[]; title?: string }) {
 
 /** Something GSA already has, shown so he sees it counts; a receipt it can't read says so and where to fix it. */
 function AutoLine({ r, d }: { r: Requirement; d: Derived }) {
-  const { state } = useApp()
+  const { state, dispatch } = useApp()
   const a = tasks.auto
   const receipts = d.items.find((i) => i.id === 'receipts')?.detail
   const files = d.scenario.documents.flatMap((x) => x.files).length
   const problem = r.id === 'receipts' && (receipts === 'receipts_missing' || receipts === 'receipts_unreadable')
   if (r.id === 'receipts') {
     const label = receipts === 'receipts_missing' ? req(r).label : `${req(r).label} (${a.files(files)})`
-    return <HaveRow label={label} problem={problem} value={receipts === 'receipts_missing' ? a.receiptsMissing : receipts === 'receipts_unreadable' ? <Problem>{a.receiptsBlurry}</Problem> : undefined} />
+    // The blurry receipt is fixed right here, in the incentive that needs it, as well as in Documents.
+    const fix = receipts === 'receipts_unreadable' && (
+      <FileInput label={tasks.unreadable.action} hint={tasks.unreadable.hint} onFile={() => dispatch({ type: 'attach_document', documentId: 'unreadable_receipt' })} />
+    )
+    return (
+      <>
+        <HaveRow label={label} problem={problem} value={receipts === 'receipts_missing' ? a.receiptsMissing : receipts === 'receipts_unreadable' ? <Problem>{tasks.unreadable.context}</Problem> : undefined} />
+        {fix}
+      </>
+    )
   }
   if (r.id === 'land') return <HaveRow label={req(r).label} value={a.land(formatHa(d.farm.fields.totalHa), d.farm.fields.count)} map={[...d.scenario.fields.map((f) => f.id as string), ...state.answers.newFields.map((f) => f.id)]} />
   return <HaveRow label={req(r).label} value={r.id === 'calvings' ? a.calvings(d.scenario.herd?.cowsCalved ?? 0) : a.fertiliser_receipt} />

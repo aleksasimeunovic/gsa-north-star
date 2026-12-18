@@ -69,8 +69,8 @@ export function estimate(s: Scenario, a: Answers, items: Item[]): Estimate {
   const plantOn = plant.fits && chosen(plant.id)
 
   // Work in hundredths of a hectare to avoid floating point drift.
-  // Fields he added count with the rest of his land.
-  const addedCentiHa = a.newFields.reduce((sum, f) => sum + Math.round(f.areaHa * 100), 0)
+  // Fields he added count with the rest of his land; one claimed by a neighbour too waits outside it until settled.
+  const addedCentiHa = a.newFields.reduce((sum, f) => sum + (f.neighbourHa ? 0 : Math.round(f.areaHa * 100)), 0)
   const declaredCentiHa = s.fields.reduce((sum, f) => sum + Math.round(f.areaHa * 100), 0) + addedCentiHa
   const impacts = items.flatMap((i) => (i.paymentImpact ? [i.paymentImpact] : []))
   const lostCentiHa = impacts.reduce((sum, p) => sum + Math.round(p.areaHa * 100), 0)

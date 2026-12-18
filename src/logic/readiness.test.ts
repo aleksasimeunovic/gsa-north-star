@@ -93,3 +93,23 @@ describe('readiness verdict', () => {
     expect(r.info).toContain('unpriced')
   })
 })
+
+describe("a field that overlaps a neighbour's", () => {
+  const square = [{ x: 290, y: 228 }, { x: 372, y: 240 }, { x: 414, y: 243 }, { x: 411, y: 284 }, { x: 313, y: 288 }, { x: 280, y: 282 }]
+  const kept: Action = { type: 'save_field', field: { id: 'f1', landId: 'drawn', polygon: square, areaHa: 0.86, name: 'Ledina', crop: 'wheat', neighbourHa: 0.06 } }
+
+  it('is a thing to look at, not an error: he can submit', () => {
+    const d = run('second_year', ...ready, kept)
+    expect(d.items.find((i) => i.id === 'added_f1')?.status).toBe('awaiting_verification')
+    expect(d.report.errors).toEqual([])
+    expect(d.report.verdict).toBe('ready_with_warnings')
+    expect(d.readiness.canSubmit).toBe(true)
+  })
+
+  it('waits outside the estimate until it is settled', () => {
+    const without = run('second_year', ...ready).estimate.totalDinars
+    expect(run('second_year', ...ready, kept).estimate.totalDinars).toBe(without)
+    const clear: Action = { type: 'save_field', field: { id: 'f1', landId: 'drawn', polygon: square, areaHa: 0.86, name: 'Ledina', crop: 'wheat' } }
+    expect(run('second_year', ...ready, clear).estimate.totalDinars).toBeGreaterThan(without)
+  })
+})

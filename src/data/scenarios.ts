@@ -171,6 +171,11 @@ export interface Scenario {
   inherited: InheritedParcel | null
   /** Registered farmland near his fields that isn't in his application: where a field he adds can go. */
   otherLand: LandShape[]
+  /**
+   * A field a neighbour declares, east of the free farmland, so a field Milan draws there can cross it (round 30,
+   * prototype placeholder). Four-sided, as plots there are, so the overlap is worked out exactly.
+   */
+  neighbour: Polygon | null
   measures: Measure[]
   suggestions: Suggestion[]
   documents: Document[]
@@ -331,6 +336,7 @@ const BASE: Scenario = {
   // Dedovina, still in his late father's name on the land registry (round 29; placeholder name and date).
   inherited: { fieldId: 'upper', owner: 'Radomir Dragović', recordDate: '1994-09-15' },
   otherLand: OTHER_LAND,
+  neighbour: shape([402, 238], [480, 244], [476, 310], [392, 300]),
   measures: MEASURES,
   suggestions: [
     { measureId: 'green_cover', evidence: 'green_all_winter', fields: ['river', 'upper'] },

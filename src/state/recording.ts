@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { moment, type MomentId, type SplitStart } from '../logic/moments'
+import { moment, type FieldStart, type MomentId, type SplitStart } from '../logic/moments'
 import { saveState } from './persist'
 
 // Recording mode: prototype controls only, never product UI. Kept apart from his answers.
 const PREFS = 'gsa-north-star/recording'
 const SPLIT = 'gsa-north-star/jump-split'
+const FIELD = 'gsa-north-star/jump-field'
 
 /** Window: the app fills the browser. Phone and Desk: the app in a frame of exactly that size, for recording. */
 export type RecordingSize = 'window' | 'phone' | 'desk'
@@ -90,6 +91,8 @@ export function jumpTo(id: MomentId) {
   try {
     if (m.split) window.sessionStorage.setItem(SPLIT, m.split)
     else window.sessionStorage.removeItem(SPLIT)
+    if (m.field) window.sessionStorage.setItem(FIELD, JSON.stringify(m.field))
+    else window.sessionStorage.removeItem(FIELD)
   } catch {
     // Without it the river field opens on GSA's line, one tap from the editor.
   }
@@ -115,4 +118,20 @@ let jumped: SplitStart | null = (() => {
 export const splitStart = () => jumped
 export const forgetSplitStart = () => {
   jumped = null
+}
+
+/** Where adding a field opens after a jump: its step, and a drawing under way. Read once, by the app itself. */
+let field: FieldStart | null = (() => {
+  try {
+    if (!framed && loadPrefs().size !== 'window') return null
+    const v = window.sessionStorage.getItem(FIELD)
+    window.sessionStorage.removeItem(FIELD)
+    return v ? (JSON.parse(v) as FieldStart) : null
+  } catch {
+    return null
+  }
+})()
+export const fieldStart = () => field
+export const forgetFieldStart = () => {
+  field = null
 }

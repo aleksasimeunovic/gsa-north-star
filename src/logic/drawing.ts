@@ -1,4 +1,4 @@
-import type { Point, Polygon } from '../data/scenarios'
+import type { Point, Polygon, Scenario } from '../data/scenarios'
 import { closestOnPath, MIN_PART_HA, outlineCrosses, pointInPolygon, polygonAreaHa, roundHa, segmentsCross, SNAP_M } from './geometry'
 
 // ---- Drawing a field he adds himself: corner by corner on the photo, then its edges pulled into place. ----
@@ -9,6 +9,20 @@ export interface DrawContext {
   farmland: Polygon[]
   /** His fields, by name: a new field can't take land he already declares. */
   fields: { name: string; polygon: Polygon }[]
+  /** Fields a neighbour declares: his drawing may take some of one, which warns but never blocks. */
+  neighbours?: Polygon[]
+}
+
+/**
+ * Where a field he adds can go: any registered farmland (his own fields, the parcel he bought, a neighbour's
+ * field included), never land he already declares; a neighbour's field only warns.
+ */
+export function drawContext(s: Scenario, others: { name: string; polygon: Polygon }[]): DrawContext {
+  return {
+    farmland: [...s.otherLand.map((l) => l.polygon), ...s.fields.flatMap((f) => [f.polygon, ...(f.land ? [f.land] : [])]), ...(s.bought ? [s.bought.polygon] : []), ...(s.neighbour ? [s.neighbour] : [])],
+    fields: [...s.fields.map((f) => ({ name: f.name, polygon: f.polygon })), ...others],
+    neighbours: s.neighbour ? [s.neighbour] : [],
+  }
 }
 
 /** The smallest field worth declaring, as for a part of a split field. A design assumption until validated. */
@@ -18,7 +32,49 @@ export const MIN_FIELD_HA = MIN_PART_HA
 export type DrawProblem = 'outside_farmland' | 'crosses_itself'
 
 /** Orange: a shape that exists but isn't a field yet, with the one thing left to do about it. */
-export type DrawIssue = { kind: 'too_small' } | { kind: 'overlaps'; field: string }
+export type DrawIssue = { kind: 'too_small' } | { kind: 'overlaps'; field: string } | { kind: 'neighbour'; ha: number }
+
+/** What stops the shape becoming a field. A neighbour's overlap is a thing to look at: he can still save and submit. */
+export const blocking = (issues: DrawIssue[]) => issues.filter((i) => i.kind !== 'neighbour')
+
+/** Less than this shared with a neighbour is the width of a line on the photo, not a claim. */
+const NEIGHBOUR_MIN_HA = 0.01
+
+const signedArea = (poly: Polygon) => poly.reduce((s, a, i) => s + a.x * poly[(i + 1) % poly.length].y - poly[(i + 1) % poly.length].x * a.y, 0) / 2
+
+/** The part of a shape inside a convex one (Sutherland and Hodgman): a neighbour's field is a simple four-sided plot. */
+export function clipConvex(subject: Polygon, clip: Polygon): Polygon {
+  const dir = Math.sign(signedArea(clip)) || 1
+  let out = subject
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const a = clip[i]
+    const b = clip[(i + 1) % clip.length]
+    const side = (p: Point) => dir * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x))
+    const input = out
+    out = []
+    for (let j = 0; j < input.length; j++) {
+      const p = input[j]
+      const q = input[(j + 1) % input.length]
+      const sp = side(p)
+      const sq = side(q)
+      if (sp >= 0) out.push(p)
+      if ((sp >= 0) !== (sq >= 0)) {
+        const t = sp / (sp - sq)
+        out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
+      }
+    }
+  }
+  return out
+}
+
+/** How much of a neighbour's field the shape takes, in hectares. */
+export const overlapHa = (poly: Polygon, neighbour: Polygon) => {
+  const shared = clipConvex(poly, neighbour)
+  return shared.length < 3 ? 0 : roundHa(polygonAreaHa(shared))
+}
+
+/** The largest overlap with a neighbour's field, or 0. */
+export const neighbourHa = (poly: Polygon, ctx: DrawContext) => Math.max(0, ...(ctx.neighbours ?? []).map((n) => overlapHa(poly, n)))
 
 const ring = (poly: Polygon) => [...poly, poly[0]]
 const ON_EDGE_M = 0.5
@@ -97,6 +153,8 @@ export function overlaps(a: Polygon, b: Polygon): boolean {
 export function drawIssues(poly: Polygon, ctx: DrawContext): DrawIssue[] {
   if (poly.length < 3) return []
   const issues: DrawIssue[] = ctx.fields.filter((f) => overlaps(poly, f.polygon)).map((f) => ({ kind: 'overlaps', field: f.name }))
+  const shared = neighbourHa(poly, ctx)
+  if (shared >= NEIGHBOUR_MIN_HA) issues.push({ kind: 'neighbour', ha: shared })
   if (polygonAreaHa(poly) < MIN_FIELD_HA) issues.push({ kind: 'too_small' })
   return issues
 }
@@ -202,4 +260,9 @@ export function cutOut(poly: Polygon, field: Polygon): Polygon {
 /** One tap that fixes an overlap: the shape gives back the land of every field he already declares. */
 export function leaveOutOverlap(poly: Polygon, ctx: DrawContext): Polygon {
   return ctx.fields.reduce((shape, f) => (overlaps(shape, f.polygon) ? cutOut(shape, f.polygon) : shape), poly)
+}
+
+/** One tap that cuts a neighbour's overlap from his field: the same cut, along the neighbour's edge. */
+export function cutNeighbour(poly: Polygon, ctx: DrawContext): Polygon {
+  return (ctx.neighbours ?? []).reduce((shape, n) => (overlapHa(shape, n) > 0 ? cutOut(shape, n) : shape), poly)
 }

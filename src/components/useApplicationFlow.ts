@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { after as afterCopy, home, steps, tasks } from '../copy/en'
 import { allTasks, newlyNeeded, newlyRemoved, stepOf, type ApplicationList, type StepId, type TaskId, type Work } from '../logic/application'
+import { milanCaseState } from '../logic/advisor'
 import { useApp } from './AppContext'
 import { setFromSummary } from './fromSummary'
 
@@ -38,6 +39,7 @@ export function taskTitle(id: TaskId | 'submit', receiptsMissing = false, names:
 export function useApplicationFlow(target: string | null) {
   const { derived, state, go } = useApp()
   const { list } = derived
+  const caseNow = milanCaseState(state)
   const submitted = !!state.answers.submittedAt
   const receiptsMissing = derived.items.some((i) => i.detail === 'receipts_missing')
   const names = Object.fromEntries(state.answers.newFields.filter((f) => f.landId !== 'bought').map((f) => [`added_${f.id}`, f.name]))
@@ -133,7 +135,8 @@ export function useApplicationFlow(target: string | null) {
 
     const words = [
       ...change.done.map((id) => home.announce.done(title(id))),
-      ...change.waiting.map((id) => home.announce.waiting(title(id))),
+      // Sent on to someone: said once, in the same words as the toast.
+      ...change.waiting.map((id) => (id === 'field_upper' && caseNow ? `${title(id)}: ${tasks.inherit.state[caseNow]}.` : home.announce.waiting(title(id)))),
       ...change.removed.map((r) => home.announce.removed(tasks.work[r.work.id])),
       ...change.more.map((m) => afterCopy.more(tasks.work[m.work.id])),
     ]

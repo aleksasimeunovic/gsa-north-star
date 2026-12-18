@@ -44,11 +44,15 @@ interface Props {
   /** The tools for what he is doing here, floating over the bottom of the map. */
   dock?: ReactNode
   /** A field he draws corner by corner, and the fields it must stay clear of. */
-  draw?: { d: FieldDraw; fields: Polygon[] }
+  draw?: { d: FieldDraw; fields: Polygon[]; lost?: boolean }
+  /** Frame this land instead of the usual home. */
+  frame?: Polygon[]
+  /** A field a neighbour declares, dashed and named. */
+  neighbour?: Polygon
 }
 
 /** His fields on the real satellite photo. Loaded only when a map is shown. */
-export default function FarmMap({ roadStrip, scenario, focus, only, mode, label, split, hideFlag, fill, parcel, spot, yard, highlight, lands, onPickLand, skip, dock, draw }: Props) {
+export default function FarmMap({ roadStrip, scenario, focus, only, mode, label, split, hideFlag, fill, parcel, spot, yard, highlight, lands, onPickLand, skip, dock, draw, frame, neighbour }: Props) {
   const ownStrip = !!yard && focus === 'road'
   const { state } = useApp()
   const added = state.answers.newFields
@@ -70,7 +74,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
 
   useEffect(() => {
     if (!el.current) return
-    const h = createFarmMap(el.current, scenario, { interactive: explore, focus, only, parcel, added, spot, highlight, lands, skip, done, ownStrip, roadStrip, docked: !!dock, frame: draw ? lands?.map((l) => l.polygon) : undefined, onAway: setAway })
+    const h = createFarmMap(el.current, scenario, { interactive: explore, focus, only, parcel, added, spot, highlight, lands, skip, done, ownStrip, roadStrip, docked: !!dock, frame: frame ?? (draw ? lands?.map((l) => l.polygon) : undefined), neighbour, onAway: setAway })
     // A tap on registered farmland picks it: one large target, never a point to place.
     if (lands?.length) {
       h.map.on('singleclick', (e) => {
@@ -91,7 +95,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
       h.destroy()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownStrip, roadStrip?.ha, scenario, focus, onlyKey, explore, addedKey, spot?.label, !!spot?.yard, highlight?.map((h) => h.label).join(), lands?.length, skip, doneKey, splitOpen])
+  }, [ownStrip, roadStrip?.ha, scenario, focus, onlyKey, explore, addedKey, spot?.label, !!spot?.yard, highlight?.map((h) => h.label).join(), lands?.length, skip, doneKey, splitOpen, !!neighbour, !!frame])
 
   useEffect(() => fm?.showFlag(!hideFlag), [fm, hideFlag])
   const docked = !!dock
@@ -105,7 +109,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
           <button type="button" className="map-tool" aria-label={copy.wholeFarm} title={copy.wholeFarm} onClick={() => fm?.fitFarm()}>
             <Icon name="map" size="sm" />
           </button>
-          {away && (
+          {away && !draw && (
             <button type="button" className="map-tool" aria-label={backLabel} title={backLabel} onClick={() => fm?.fitHome()}>
               <Icon name="locate" size="sm" />
             </button>

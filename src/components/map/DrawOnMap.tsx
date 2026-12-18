@@ -5,6 +5,7 @@ import type Geometry from 'ol/geom/Geometry'
 import LineString from 'ol/geom/LineString'
 import OlPolygon from 'ol/geom/Polygon'
 import { Style } from 'ol/style'
+import { boundingExtent, intersects } from 'ol/extent'
 import { useEffect, useRef, useState } from 'react'
 import { drawField as t, formatHa } from '../../copy/en'
 import type { Point, Polygon } from '../../data/scenarios'
@@ -12,6 +13,7 @@ import { edgeM, midpoints, overlaps } from '../../logic/drawing'
 import { centroid } from '../../logic/geometry'
 import { drawStyle, overlapColour } from '../../ui/mapStyles'
 import type { FieldDraw } from '../DrawTool'
+import { Icon } from '../../ui/Icon'
 import { isDoubleTap } from './doubleTap'
 import { createLoupe } from './loupe'
 import type { FarmMap } from './olFarm'
@@ -26,7 +28,7 @@ const LABEL_MIN_M = 25
  * and the length of every edge. Every corner has a handle, and so has the middle of every edge: pulling that
  * one adds a corner there. Handles catch the press, so one finger elsewhere still moves the map.
  */
-export function DrawOnMap({ fm, d, fields }: { fm: FarmMap; d: FieldDraw; fields: Polygon[] }) {
+export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: FieldDraw; fields: Polygon[]; lost?: boolean }) {
   const latest = useRef(d)
   latest.current = d
   const chips = useRef<Overlay[]>([])
@@ -37,8 +39,11 @@ export function DrawOnMap({ fm, d, fields }: { fm: FarmMap; d: FieldDraw; fields
   // Where the next corner would go, under the mouse. A finger places it where it taps, so there is no cross.
   useEffect(() => {
     let mouse: number[] | null = null
+    // A cross placed for a recording stays until the mouse first moves over the map.
+    let pinned = !!latest.current.cross
     const update = () => {
-      if (latest.current.closed || !mouse) return latest.current.setCross(null)
+      if (latest.current.closed) return latest.current.setCross(null)
+      if (!mouse) return pinned ? undefined : latest.current.setCross(null)
       const c = fm.map.getCoordinateFromPixel(mouse)
       if (c) latest.current.setCross(round(fm.point(c)))
     }
@@ -51,9 +56,11 @@ export function DrawOnMap({ fm, d, fields }: { fm: FarmMap; d: FieldDraw; fields
       if (e.pointerType !== 'mouse' || e.buttons) return
       const r = vp.getBoundingClientRect()
       mouse = [e.clientX - r.left, e.clientY - r.top]
+      pinned = false
       update()
     }
     const leave = () => {
+      pinned = false
       mouse = null
       update()
     }
@@ -77,7 +84,7 @@ export function DrawOnMap({ fm, d, fields }: { fm: FarmMap; d: FieldDraw; fields
       vp.removeEventListener('pointerleave', leave)
       fm.map.un('click', click)
       zooms.forEach((z) => z.setActive(true))
-      latest.current.setCross(null)
+      if (!pinned) latest.current.setCross(null)
     }
   }, [fm, d.closed])
 
@@ -278,7 +285,67 @@ export function DrawOnMap({ fm, d, fields }: { fm: FarmMap; d: FieldDraw; fields
     handles.current.forEach((o) => o.getElement()?.toggleAttribute('data-selected', !o.get('mid') && o.get('i') === d.selected))
   }, [d.selected, shape])
 
-  return null
+  // From three corners, the first carries a ring: a tap on it closes the field.
+  const finish = !d.closed && d.corners.length >= 3
+  useEffect(() => {
+    handles.current.forEach((o) => {
+      const el = o.getElement()
+      if (!el || o.get('mid') || o.get('i') !== 0) return
+      el.toggleAttribute('data-finish', finish)
+      el.setAttribute('aria-label', finish ? `${t.onFirst}. ${t.closeHere}` : `${t.cornerLabel(1)}. ${t.keys}`)
+    })
+  }, [finish, shape])
+
+  // Lost: none of his drawing is in view. One button on the map fits it back in (FAO tested this with farmers).
+  const [lost, setLost] = useState(false)
+  const drawingExtent = () => {
+    const c = latest.current.corners
+    return c.length ? boundingExtent(c.map(fm.coord)) : null
+  }
+  useEffect(() => {
+    const view = fm.map.getView()
+    const check = () => {
+      const e = drawingExtent()
+      const size = fm.map.getSize()
+      setLost(!!e && !!size && !intersects(e, view.calculateExtent(size)))
+    }
+    view.on('change:center', check)
+    view.on('change:resolution', check)
+    check()
+    return () => {
+      view.un('change:center', check)
+      view.un('change:resolution', check)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fm, d.corners.length])
+  // A recording of getting lost starts with the map moved well away from his drawing.
+  useEffect(() => {
+    if (!startLost) return
+    const id = window.setTimeout(() => {
+      const c = latest.current.corners
+      if (!c.length) return
+      const far = c.reduce((m, p) => ({ x: Math.max(m.x, p.x), y: Math.min(m.y, p.y) }), { x: -Infinity, y: Infinity })
+      fm.map.getView().setCenter(fm.coord({ x: far.x + 260, y: far.y - 260 }))
+    }, 400)
+    return () => window.clearTimeout(id)
+  }, [fm, startLost])
+
+  if (!lost) return null
+  return (
+    <button
+      type="button"
+      className="map-back-drawing"
+      onClick={() => {
+        const e = drawingExtent()
+        if (!e) return
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        fm.map.getView().fit(e, { padding: [64, 48, 140, 48], maxZoom: 18.5, duration: reduce ? undefined : 450, size: fm.map.getSize() })
+      }}
+    >
+      <Icon name="locate" size="sm" />
+      {t.backToDrawing}
+    </button>
+  )
 }
 
 /** A field he already declares, filled orange only where the drawing covers it. */

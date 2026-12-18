@@ -2,7 +2,8 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { bar, drawField, en, fieldEdit as copy, formatDate, formatHa, map, tasks } from '../copy/en'
 import { CROPS, type Crop, type Polygon } from '../data/scenarios'
 import { areaWithout } from '../logic/geometry'
-import { drawnHa, type DrawContext } from '../logic/drawing'
+import { drawContext, drawIssues, type DrawContext } from '../logic/drawing'
+import { fieldStart, forgetFieldStart } from '../state/recording'
 import { DrawIsland, useFieldDraw } from './DrawTool'
 import type { TaskId } from '../logic/application'
 import type { NewField } from '../state/actions'
@@ -17,13 +18,14 @@ import { ActionBar } from './ActionBar'
 import { useApp } from './AppContext'
 import { FarmMap, MapFallback } from './TaskBodies'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
+import { Answers } from '../ui/Fact'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { useYardDraft, YardIsland } from './YardTool'
 import type { Flow } from './useApplicationFlow'
 
 
 /** A new field in one line: its name, area and crop. */
-export const fieldLine = (f: NewField) => copy.line(f.name, formatHa(f.areaHa), en.crops[f.crop])
+export const fieldLine = (f: NewField) => (f.neighbourHa ? `${copy.line(f.name, formatHa(f.areaHa), en.crops[f.crop])}. ${copy.neighbourLine(formatHa(f.neighbourHa))}` : copy.line(f.name, formatHa(f.areaHa), en.crops[f.crop]))
 
 /** Deleting a field he added: red, apart from the way forward, and asked once more before it happens. */
 function DeleteField({ name, onDelete }: { name?: string; onDelete: () => void }) {
@@ -95,9 +97,11 @@ export function AddedBody({ id }: { id: string }) {
     <div className="added-body flex flex-col">
       {/* Its name is the heading, so the line under it is only its size and crop. */}
       <Text>{copy.sizeCrop(formatHa(field.areaHa), en.crops[field.crop])}</Text>
+      {/* He kept his boundary over a neighbour's field: the standard four answers, the paying agency settles it. */}
+      {field.neighbourHa ? <Answers items={tasks.settled(copy.neighbourWho, copy.neighbourNext)} /> : null}
       <figure className="map-figure">
         <Suspense fallback={<MapFallback mode="preview" />}>
-          <FarmMap scenario={derived.scenario} mode="preview" skip={field.id} spot={{ polygon: field.polygon, label: field.name }} label={`${map.title}: ${field.name}`} />
+          <FarmMap scenario={derived.scenario} mode="preview" skip={field.id} spot={{ polygon: field.polygon, label: field.name }} label={`${map.title}: ${field.name}`} neighbour={field.neighbourHa ? (derived.scenario.neighbour ?? undefined) : undefined} />
         </Suspense>
       </figure>
       <StageAction>
@@ -110,7 +114,7 @@ export function AddedBody({ id }: { id: string }) {
   )
 }
 
-type Stage = 'place' | 'draw' | 'yard' | 'details'
+type Stage = 'place' | 'confirm' | 'draw' | 'yard' | 'details'
 
 /**
  * Adding a field on the satellite photo, the land taken whole as the record has it: where it is (the parcel
@@ -122,27 +126,38 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   const s = derived.scenario
   const existing = state.answers.newFields.find((f) => f.id === id || (id === 'bought' && f.landId === 'bought'))
   const isBought = id === 'bought'
-  const [landId, setLandId] = useState<string | null>(existing?.landId ?? (isBought ? 'bought' : null))
+  // A recording can open this at a given step, with a drawing under way (prototype controls only).
+  const [jump] = useState(() => (id === 'new' ? fieldStart() : null))
+  useEffect(() => forgetFieldStart(), [])
+  const [landId, setLandId] = useState<string | null>(existing?.landId ?? (isBought ? 'bought' : (jump?.landId ?? null)))
   const land = landId === 'bought' ? s.bought! : s.otherLand.find((l) => l.id === landId)
   // A field he draws can go on any registered farmland, his own fields included, but can't take land he declares.
   const ctx = useMemo<DrawContext>(() => {
     const others = state.answers.newFields.filter((f) => f.id !== existing?.id)
-    return {
-      farmland: [...s.otherLand.map((l) => l.polygon), ...s.fields.flatMap((f) => [f.polygon, ...(f.land ? [f.land] : [])]), ...(s.bought ? [s.bought.polygon] : [])],
-      fields: [...s.fields.map((f) => ({ name: en.fields[f.id], polygon: f.polygon })), ...others.map((f) => ({ name: f.name, polygon: f.polygon }))],
-    }
+    return drawContext(s, others.map((f) => ({ name: f.name, polygon: f.polygon })))
   }, [s, state.answers.newFields, existing?.id])
-  const d = useFieldDraw(ctx, existing?.landId === 'drawn' ? existing.polygon : undefined)
+  const d = useFieldDraw(ctx, existing?.landId === 'drawn' ? existing.polygon : undefined, jump?.corners ? { corners: jump.corners, closed: !!jump.closed, cross: jump.cross } : undefined)
   const drawing = landId === 'drawn'
   const polygon = drawing ? (d.closed ? d.corners : undefined) : (existing?.polygon ?? land?.polygon)
-  const recordHa = drawing ? drawnHa(d.corners) : (land?.areaHa ?? existing?.areaHa ?? 0)
+  const recordHa = drawing ? d.measure(d.corners) : (land?.areaHa ?? existing?.areaHa ?? 0)
   // A house the photo shows on the parcel he bought: GSA's outline, or the one he saved.
   const yardStart = landId === 'bought' ? (existing?.yard ?? s.bought?.yard) : undefined
   const yd = useYardDraft(polygon ?? [], recordHa, yardStart ?? [])
   const [leftOut, setLeftOut] = useState(existing ? !!existing.yard : true)
   const yard = yardStart && leftOut ? yd.yard : undefined
   const areaHa = polygon ? areaWithout(polygon, recordHa, yard) : 0
-  const [stage, setStage] = useState<Stage>(polygon ? (yardStart ? 'yard' : 'details') : 'place')
+  const [stage, setStage] = useState<Stage>(jump?.stage ?? (polygon ? (yardStart ? 'yard' : 'details') : 'place'))
+  /** He picked the farmland: GSA proposes its outline, and he confirms it before naming the field. */
+  const pick = (lid: string) => {
+    setLandId(lid)
+    setStage('confirm')
+  }
+  /** The outline is wrong: the same editor as drawing, starting from it. */
+  const changeOutline = () => {
+    if (land) d.load(land.polygon, land.areaHa)
+    setLandId('drawn')
+    setStage('draw')
+  }
   const toDraw = () => {
     setLandId('drawn')
     setStage('draw')
@@ -152,8 +167,9 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   const [cropError, setCropError] = useState<string>()
   const [crop, setCrop] = useState<Crop | null>(existing?.crop ?? null)
   // With the land already known, there is no place to pick; a field he draws has the drawing as its own step.
-  const of = drawing ? 3 : 2
-  const step = stage === 'place' ? 1 : stage === 'draw' || !drawing ? 2 : 3
+  // Where, then its outline (confirmed or drawn), then its name and crop.
+  const of = 3
+  const step = stage === 'place' ? 1 : stage === 'draw' || stage === 'confirm' ? 2 : 3
   const title = existing?.name ?? (isBought ? tasks.title.field_bought : copy.yourField)
   const back = () => go('welcome')
 
@@ -178,7 +194,18 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   })
 
   const save = (shape: Polygon) => {
-    const field: NewField = { id: existing?.id ?? (isBought ? 'bought' : `f${Date.now().toString(36)}`), landId: landId!, polygon: shape, areaHa: drawing ? drawnHa(shape) : areaHa, name: name.trim(), crop: crop!, ...(yard ? { yard } : {}) }
+    // Kept over a neighbour's field: both wait for the paying agency, and it waits outside the estimate.
+    const shared = drawing ? drawIssues(shape, ctx).find((i) => i.kind === 'neighbour') : undefined
+    const field: NewField = {
+      id: existing?.id ?? (isBought ? 'bought' : `f${Date.now().toString(36)}`),
+      landId: landId!,
+      polygon: shape,
+      areaHa: drawing ? d.measure(shape) : areaHa,
+      name: name.trim(),
+      crop: crop!,
+      ...(yard ? { yard } : {}),
+      ...(shared?.kind === 'neighbour' ? { neighbourHa: shared.ha } : {}),
+    }
     dispatch({ type: 'save_field', field })
     const task: TaskId = isBought ? 'field_bought' : `added_${field.id}`
     go('welcome')
@@ -202,7 +229,12 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
 
   // Back sits beside the step, as on every map task, and never loses what he has done.
   const backFn =
-    stage === 'draw'
+    stage === 'confirm'
+      ? () => {
+          setLandId(null)
+          setStage('place')
+        }
+      : stage === 'draw'
       ? () => (d.closed && !existing ? d.undo() : setStage(existing ? 'details' : 'place'))
       : stage === 'yard'
         ? yd.editing
@@ -216,8 +248,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
             : !(isBought || existing)
               ? () => {
                   if (drawing) return setStage('draw')
-                  setLandId(null)
-                  setStage('place')
+                  setStage('confirm')
                 }
               : undefined
           : undefined
@@ -225,7 +256,8 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   const head = (
     <>
       {(backFn || !(isBought || existing)) && <StepHeader step={step} of={isBought || existing ? 0 : of} label={isBought || existing ? '' : copy.step(step, of)} back={backFn && { label: bar.back, onClick: backFn }} />}
-      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'draw' ? (d.closed ? drawField.editTitle : drawField.title) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
+      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'confirm' ? copy.confirmEdge : stage === 'draw' ? (d.closed ? drawField.editTitle : drawField.title) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
+        {stage === 'confirm' && <Text variant="secondary">{copy.confirmWhy}</Text>}
         {polygon && stage !== 'draw' && <p className="hint">{yard ? copy.yard.without(formatHa(areaHa)) : formatHa(areaHa)}</p>}
         {/* Its edges decide its size, so the way back to them sits with the size. */}
         {stage === 'details' && drawing && (
@@ -305,7 +337,9 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
             label={`${map.title}: ${drawField.title}`}
             lands={s.otherLand.map((l) => ({ id: l.id, polygon: l.polygon, label: '' }))}
             skip={existing?.id}
-            draw={{ d, fields: ctx.fields.map((f) => f.polygon) }}
+            draw={{ d, fields: [...ctx.fields.map((f) => f.polygon), ...(ctx.neighbours ?? [])], lost: jump?.lost }}
+            neighbour={s.neighbour ?? undefined}
+            frame={[...s.otherLand.map((l) => l.polygon), ...(s.neighbour ? [s.neighbour] : [])]}
             dock={<DrawIsland d={d} onCreate={d.close} />}
           />
         </Suspense>
@@ -321,7 +355,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
       {d.closed && (
         <StageAction>
           <Inline>
-            <Button variant="primary" aria-disabled={!!d.issues.length || undefined} onClick={() => !d.issues.length && setStage('details')}>
+            <Button variant="primary" aria-disabled={d.blocked || undefined} onClick={() => !d.blocked && setStage('details')}>
               {drawField.continue}
               <Icon name="forward" size="sm" />
             </Button>
@@ -333,10 +367,38 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
     </MapStage>
   )
 
+  // The farmland outline as GSA has it: dashed, a proposal, until he says it is his field's edge.
+  const confirmStage = stage === 'confirm' && land && (
+    <MapStage
+      label={copy.titleNew}
+      answering
+      map={
+        <Suspense fallback={<MapFallback mode="explore" fill />}>
+          <FarmMap scenario={s} mode="explore" fill label={`${map.title}: ${copy.confirmEdge}`} spot={{ polygon: land.polygon, label: ('id' in land && copy.landNames[land.id]) || copy.landLabel, above: true }} neighbour={s.neighbour ?? undefined} />
+        </Suspense>
+      }
+    >
+      {head}
+      <StageAction>
+        <ChoiceButtons
+          quiet
+          legend={copy.confirmEdge}
+          options={[
+            { value: 'yes' as const, label: copy.confirmYes },
+            { value: 'no' as const, label: copy.confirmNo, icon: 'edit' as const },
+          ]}
+          onChoose={(v) => (v === 'yes' ? setStage('details') : changeOutline())}
+        />
+      </StageAction>
+    </MapStage>
+  )
+
   return (
     <>
       {drawStage ? (
         drawStage
+      ) : confirmStage ? (
+        confirmStage
       ) : yardStage ? (
         yardStage
       ) : polygon ? (
@@ -384,10 +446,9 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
                 fill
                 label={`${map.title}: ${copy.placeHint}`}
                 lands={s.otherLand.map((l) => ({ id: l.id, polygon: l.polygon, label: copy.landLabel }))}
-                onPickLand={(lid) => {
-                  setLandId(lid)
-                  setStage('details')
-                }}
+                onPickLand={pick}
+                frame={[...s.otherLand.map((l) => l.polygon), ...(s.neighbour ? [s.neighbour] : [])]}
+                neighbour={s.neighbour ?? undefined}
               />
             </Suspense>
           }
@@ -401,10 +462,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
                   key={l.id}
                   variant={i === 0 ? 'primary' : 'choice'}
                   className={i === 0 ? 'justify-start text-left' : undefined}
-                  onClick={() => {
-                    setLandId(l.id)
-                    setStage('details')
-                  }}
+                  onClick={() => pick(l.id)}
                 >
                   {copy.landChoice(copy.landNames[l.id] ?? copy.landLabel, formatHa(l.areaHa))}
                 </Button>

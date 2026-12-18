@@ -50,17 +50,24 @@ export function ToolSwitch<T extends string>({ label, options, value, onChange }
  * Said on the map, above the tools, at the moment it happens. `error`: something he tried that can't be.
  * `action`: the one thing he can do about it, right there (turn snapping off).
  */
-export function MapStatus({ children, error, icon, action }: { children: ReactNode; error?: boolean; icon?: IconName; action?: { label: string; onClick: () => void } }) {
+type StatusAction = { label: string; onClick: () => void }
+
+export function MapStatus({ children, error, icon, action, actions }: { children: ReactNode; error?: boolean; icon?: IconName; action?: StatusAction; actions?: StatusAction[] }) {
+  const all = actions ?? (action ? [action] : [])
   return (
-    <p className="map-status" data-error={error || undefined} data-info={icon ? '' : undefined} role={error ? 'alert' : undefined}>
+    <div className="map-status" data-error={error || undefined} data-info={icon ? '' : undefined} data-stacked={all.length > 1 || undefined} role={error ? 'alert' : undefined}>
       <Icon name={icon ?? (error ? 'error' : 'warning')} size="sm" />
-      {children}
-      {action && (
-        <button type="button" className="map-status-action" onClick={action.onClick}>
-          {action.label}
-        </button>
+      <p className="map-status-text">{children}</p>
+      {all.length > 0 && (
+        <div className="map-status-actions">
+          {all.map((a) => (
+            <button key={a.label} type="button" className="map-status-action" onClick={a.onClick}>
+              {a.label}
+            </button>
+          ))}
+        </div>
       )}
-    </p>
+    </div>
   )
 }
 

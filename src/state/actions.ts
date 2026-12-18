@@ -33,6 +33,8 @@ export interface NewField {
   crop: Crop
   /** A house and its yard inside it, left out: not farmland. */
   yard?: Polygon
+  /** He kept a boundary that takes this much of a neighbour's declared field: both wait for the paying agency. */
+  neighbourHa?: number
 }
 
 // Only what people answered. Tasks, statuses and the estimate are derived.

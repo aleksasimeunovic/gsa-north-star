@@ -113,8 +113,8 @@
 .toast-icon[data-kind='done'] { color: var(--success); }
 .toast-icon[data-kind='waiting'] { color: var(--warning); }
 .toast-text { flex: 1; min-width: 0; margin: 0 var(--space-2) 0 0; font-size: 0.9375rem; font-weight: 600; }
-/* On a phone it sits at the top, so it never covers the action he needs next */
-@media (max-width: 639px) { .toast { top: calc(var(--topbar-h) + var(--space-1)); bottom: auto; left: 16px; right: 16px; width: auto; } }
+/* On a phone it sits directly above the sticky bar, never over the step's heading or an answer (round 30) */
+@media (max-width: 639px) { .toast { top: auto; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--space-2)); left: var(--page-gutter); right: var(--page-gutter); width: auto; } }
 .toast-action { flex: none; min-width: 36px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--foreground); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
 .toast-action:hover { background: var(--hover); }
 .toast-action:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
@@ -317,6 +317,24 @@ button.drawer-row:hover { background: var(--hover); }
 .map-status[data-info] svg { color: var(--on-inverse); }
 .map-status-action { margin-left: var(--space-1); padding: 0; border: 0; background: none; color: var(--on-inverse); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 32px; pointer-events: auto; }
 .map-status-action:focus-visible { outline: 2px solid var(--on-inverse); outline-offset: 2px; border-radius: 4px; }
+.map-status-text { margin: 0; }
+/* Lost while drawing: one labelled button at the top of the map that brings his drawing back into view */
+.map-back-drawing { position: absolute; z-index: 3; top: var(--space-3); left: 50%; translate: -50% 0; display: inline-flex; align-items: center; gap: var(--gap-inline); min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: 1000px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.9375rem; font-weight: 600; box-shadow: var(--shadow-float); cursor: pointer; white-space: nowrap; }
+.map-back-drawing:hover { background: var(--hover); }
+.map-back-drawing:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* From three corners the first one closes the field: a clear ring, pulsing only where motion is welcome */
+.map-handle[data-finish]::after { inset: 4px; box-shadow: 0 0 0 3px var(--primary), 0 0 0 5px var(--on-inverse); }
+@media (prefers-reduced-motion: no-preference) {
+  .map-handle[data-finish]::after { animation: finish-pulse 1.6s ease-in-out infinite; }
+  @keyframes finish-pulse { 50% { scale: 1.25; } }
+}
+.map-status-text strong { font-weight: 700; }
+/* Two ways out (a neighbour's overlap): both secondary buttons under the words, never links */
+.map-status[data-stacked] { flex-wrap: wrap; align-items: flex-start; row-gap: var(--gap-list); }
+.map-status[data-stacked] .map-status-text { flex: 1 1 0; min-width: 0; }
+.map-status[data-stacked] .map-status-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--gap-inline); }
+.map-status[data-stacked] .map-status-action { margin: 0; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--on-inverse); border-radius: 10px; text-decoration: none; }
+.map-status[data-stacked] .map-status-action:hover { background: rgb(255 255 255 / 0.12); }
 .effects-group { display: flex; flex-direction: column; gap: var(--gap-inline); }
 .effects-group h3 { margin: 0; font-size: 0.9375rem; }
 /* A phone has no room for six captions: undo, redo and reset are known by their icons */
@@ -645,9 +663,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
   .toast { right: max(var(--page-gutter), calc((100vw - 1120px) / 2 + var(--page-gutter))); }
   .page:is([data-screen='review'], [data-screen='field']) .toast { bottom: 4px; box-shadow: none; }
 }
-@media (min-width: 640px) and (max-width: 1023px) {
-  .page:is([data-screen='review'], [data-screen='field']) .toast { top: calc(var(--topbar-h) + var(--space-1)); bottom: auto; }
-}
+
 
 /* What a tool does, above it when a mouse rests there or it has focus; a grey one says why it is grey */
 .tool { position: relative; }
@@ -663,6 +679,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .submit-verdict > svg { flex: none; margin-top: var(--space-1); }
 .submit-verdict[data-tone='error'] > svg { color: var(--error); }
 .submit-verdict[data-tone='warning'] > svg { color: var(--warning); }
+.submit-verdict[data-tone='complete'] > svg { color: var(--success); }
 .submit-verdict > div { display: flex; flex-direction: column; gap: var(--gap-heading); }
 .submit-verdict h2 { margin: 0; font-size: 1.5rem; }
 

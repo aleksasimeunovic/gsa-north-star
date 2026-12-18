@@ -3,6 +3,8 @@ import { derive } from './derive'
 import { advisorQueue } from './advisor'
 import { moment, MOMENTS } from './moments'
 import { outstanding } from './readiness'
+import { SCENARIOS } from '../data/scenarios'
+import { cornerProblem, drawContext, drawIssues, outlineProblem } from './drawing'
 
 const item = (id: Parameters<typeof moment>[0], itemId: string) => derive(moment(id).state).items.find((i) => i.id === itemId)
 
@@ -46,5 +48,36 @@ describe('recording moments', () => {
 
   it('the readiness clip starts with everything left', () => {
     expect(outstanding(derive(moment('readiness').state).report).left).toBeGreaterThan(2)
+  })
+})
+
+describe('drawing moments', () => {
+  const ctx = drawContext(SCENARIOS.second_year, [])
+  const f = (id: Parameters<typeof moment>[0]) => moment(id).field!
+
+  it('open adding a field, after Land, at its first step', () => {
+    for (const id of ['add_field', 'take_farmland'] as const) {
+      expect(moment(id).route).toBe('field/new')
+      expect(f(id).stage).toBe('place')
+    }
+  })
+  it('sides and area: two good corners, the cross where a good third goes', () => {
+    const d = f('draw_live')
+    expect(d.corners).toHaveLength(2)
+    expect(cornerProblem(d.corners!, d.cross!, ctx)).toBeNull()
+  })
+  it('red outside the farmland: three corners, the cross off it', () => {
+    const d = f('draw_outside')
+    expect(d.corners).toHaveLength(3)
+    expect(cornerProblem(d.corners!, d.cross!, ctx)).toBe('outside_farmland')
+  })
+  it('finish: four corners, ready to close on the first', () => {
+    expect(f('draw_finish').corners).toHaveLength(4)
+    expect(f('draw_lost').lost).toBe(true)
+  })
+  it("the neighbour's overlap: a whole shape, 0.06 ha claimed twice, nothing blocking", () => {
+    const d = f('overlap_neighbour')
+    expect(outlineProblem(d.corners!, ctx)).toBeNull()
+    expect(drawIssues(d.corners!, ctx)).toEqual([{ kind: 'neighbour', ha: 0.06 }])
   })
 })

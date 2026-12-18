@@ -55,6 +55,8 @@ export interface FarmMapOptions {
   docked?: boolean
   /** Frame this land instead (where he draws a field). */
   frame?: Polygon[]
+  /** A field a neighbour declares, dashed and named, where he adds a field beside it. */
+  neighbour?: Polygon
   /** He has moved away from the field in question, or come back to it. */
   onAway?: (away: boolean) => void
 }
@@ -178,6 +180,10 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
   for (const l of opts.lands ?? []) {
     shape(l.polygon, 'land')
     if (l.label) chip(centroid(l.polygon), l.label)
+  }
+  if (opts.neighbour) {
+    shape(opts.neighbour, 'faint')
+    name(opts.neighbour, copy.neighbour, false)
   }
 
   // What changed, in place: the satellite flag, the road strip.

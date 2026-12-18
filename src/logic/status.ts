@@ -59,6 +59,7 @@ export type ItemDetail =
   | 'bought_added'
   | 'bought_not_farmed'
   | 'added_field'
+  | 'added_neighbour' // it overlaps a field a neighbour declares: both wait for the paying agency
   | 'details_correction' // he asked the record's owner to correct something unchanged since last year
   | 'measures_to_choose'
   | 'measures_chosen'
@@ -301,7 +302,10 @@ export function deriveItems(s: Scenario, a: Answers, jelena: CaseState | null = 
   // Last in Land: the one problem that needs a person, not an answer.
   add(inheritedItem(s, a, jelena))
   // A field he added is saved whole, so it is done; he can still change or remove it.
-  a.newFields.filter((f) => f.landId !== 'bought').forEach((f) => add({ id: `added_${f.id}`, status: 'complete', detail: 'added_field' }))
+  // One that overlaps a neighbour's field waits for the paying agency: a thing to look at, never a block.
+  a.newFields
+    .filter((f) => f.landId !== 'bought')
+    .forEach((f) => add(f.neighbourHa ? { id: `added_${f.id}`, status: 'awaiting_verification', detail: 'added_neighbour' } : { id: `added_${f.id}`, status: 'complete', detail: 'added_field' }))
 
   // Measures
   // GSA's suggestions sit at the top of choosing measures, so he sees them with the rest.

@@ -33,16 +33,18 @@ export function SubmitStep({ flow }: { flow: Flow }) {
 
   return (
     <Stack gap="lg">
-      {/* The verdict first, with everything still outstanding counted, never only the one thing to fix. */}
-      {left.length > 0 && (
-        <div className="submit-verdict" data-tone={derived.report.errors.length ? 'error' : 'warning'}>
-          <Icon name={derived.report.errors.length ? 'error' : 'warning'} />
-          <div>
-            <h2>{en.readiness.headline.blocked}</h2>
+      {/* The verdict first in every state, the same sign and words as the bar: what's left, or ready (round 30). */}
+      <div className="submit-verdict" data-tone={derived.report.errors.length ? 'error' : left.length || derived.report.warnings.length ? 'warning' : 'complete'}>
+        <Icon name={derived.report.errors.length ? 'error' : left.length || derived.report.warnings.length ? 'warning' : 'check'} />
+        <div>
+          <h2>{left.length > 0 ? en.readiness.headline.blocked : en.readiness.headline.ready}</h2>
+          {left.length > 0 ? (
             <Text variant="secondary">{finish.submit.leftIn(readinessDetail(derived.report) ?? '', derived.list.steps.filter((st) => st.id !== 'submit' && st.left > 0).length)}</Text>
-          </div>
+          ) : (
+            readinessDetail(derived.report) && <Text variant="secondary">{readinessDetail(derived.report)}</Text>
+          )}
         </div>
-      )}
+      </div>
       <div className="submit-picture">
         <PartSummary onPick={goTo} />
         <div className="submit-side">

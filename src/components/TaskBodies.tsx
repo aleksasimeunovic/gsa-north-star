@@ -175,6 +175,8 @@ function InheritedBody() {
   const settled = item.detail === 'inherit_settled'
   return (
     <Stack gap="section">
+      {/* Who acts next leads the card once it is sent on, in the words Jelena's desk uses. */}
+      {jelena && <Text variant="strong">{t.next[jelena]}</Text>}
       <Compare long
         items={[
           { label: t.owner, value: t.ownerValue(inh.owner) },
@@ -182,8 +184,6 @@ function InheritedBody() {
         ]}
       />
       {!jelena && <Text>{t.why}</Text>}
-      {/* Who acts next, in Jelena's words as she moves it: the same line her desk shows. */}
-      {jelena && !settled && <Text variant="strong">{t.state[jelena]}</Text>}
       {jelena && <Answers items={t.answers(jelena)} />}
       {!jelena && item.detail === 'inherit_self' && <Answers items={t.answers('self')} />}
       {settled && <Banner tone="success">{t.outcome[milanOutcome(state) ?? 'kept']}</Banner>}

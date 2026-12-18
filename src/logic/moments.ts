@@ -1,4 +1,4 @@
-import { SCENARIOS } from '../data/scenarios'
+import { SCENARIOS, type Point } from '../data/scenarios'
 import type { Action, AppState, Role } from '../state/actions'
 import { fresh, reducer } from '../state/store'
 import { gsaSplit } from './farm'
@@ -20,8 +20,47 @@ export type MomentId =
   | 'service_refer'
   | 'service_outcome'
   | 'readiness'
+  | 'add_field'
+  | 'draw_outside'
+  | 'draw_live'
+  | 'draw_finish'
+  | 'draw_lost'
+  | 'take_farmland'
+  | 'overlap_neighbour'
 
-export const MOMENTS: MomentId[] = ['review', 'precision', 'recovery', 'changes', 'consequences', 'animals', 'service_milan', 'service_jelena', 'service_upload', 'service_refer', 'service_outcome', 'readiness']
+/** In the deck's order (REC 01 to REC 13), then the rest. */
+export const MOMENTS: MomentId[] = [
+  'animals',
+  'review',
+  'precision',
+  'add_field',
+  'draw_outside',
+  'draw_live',
+  'draw_finish',
+  'draw_lost',
+  'take_farmland',
+  'overlap_neighbour',
+  'readiness',
+  'service_milan',
+  'service_jelena',
+  'service_refer',
+  'service_outcome',
+  'recovery',
+  'changes',
+  'consequences',
+  'service_upload',
+]
+
+/** Where adding a field opens: its step, and a drawing under way with the cross where the next corner goes. */
+export interface FieldStart {
+  stage: 'place' | 'confirm' | 'draw'
+  landId?: string
+  corners?: Point[]
+  closed?: boolean
+  cross?: Point
+  /** The map moved away until none of the drawing is in view. */
+  lost?: boolean
+}
 
 /** Where the river field's review opens: GSA's line to confirm, the editor, or what the split changes. */
 export type SplitStart = 'edit' | 'effects'
@@ -31,6 +70,7 @@ export interface Moment {
   /** The screen to open, as the hash route. */
   route: string
   split?: SplitStart
+  field?: FieldStart
 }
 
 const river = SCENARIOS.second_year.fields.find((f) => f.id === 'river')!
@@ -53,7 +93,14 @@ const jelena = (act: 'asked_farmer' | 'referred'): Action => ({ type: 'advisor_a
 const asked: Action[] = [...landBefore, sentDedovina, jelena('asked_farmer')]
 const papersIn: Action[] = [...asked, { type: 'reply_to_jelena', note: 'Inheritance decision.jpg' }]
 
-const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart }> = {
+// A field on the free farmland, drawn corner by corner from its north-west corner (metres on the local grid).
+const P = (x: number, y: number): Point => ({ x, y })
+const corners = [P(290, 228), P(372, 240), P(396, 268), P(388, 283), P(313, 288), P(280, 282)]
+// The same field taken a few metres onto the neighbour's plot on the east: 0.06 ha claimed twice.
+const overNeighbour = [P(290, 228), P(372, 240), P(414, 243), P(411, 284), P(313, 288), P(280, 282)]
+const drawing = (field: FieldStart) => ({ actions: landBefore, route: 'field/new', field })
+
+const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart; field?: FieldStart }> = {
   // Velika njiva: "Is this where the crop changes?", GSA's line drawing itself in.
   review: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river' },
   // The same line, in the editor: handles, snapping, the loupe and live areas.
@@ -78,6 +125,20 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   },
   // Nothing answered yet: the bar counts down from the start.
   readiness: { actions: [], route: 'welcome' },
+  // Add a field: where is it, his fields named around the free farmland.
+  add_field: drawing({ stage: 'place' }),
+  // Three corners down, the cross just south of the farmland: the red edge and why.
+  draw_outside: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 3), cross: P(345, 300) }),
+  // Two corners down, the cross where the third goes: side lengths and the live area.
+  draw_live: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 2), cross: corners[2] }),
+  // Four corners down: the ring on the first, one tap closes the field.
+  draw_finish: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 4), cross: corners[4] }),
+  // A drawing under way, the map moved away from it: "Back to my drawing".
+  draw_lost: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 4), lost: true }),
+  // The farmland picked: GSA's outline, and "Is this the edge of your field?".
+  take_farmland: drawing({ stage: 'place' }),
+  // Drawn over the neighbour's field: the orange warning with its two ways out.
+  overlap_neighbour: drawing({ stage: 'draw', landId: 'drawn', corners: overNeighbour, closed: true }),
 }
 
 /** The state and screen for a clip, from a fresh start. */
@@ -87,5 +148,5 @@ export function moment(id: MomentId): Moment {
   for (const action of spec.actions) state = reducer(state, { action, at: AT })
   // Recording starts clean: no Undo from the answers that led here.
   state = { ...state, role: spec.role ?? 'farmer', past: [] }
-  return { state, route: spec.route, ...(spec.split ? { split: spec.split } : {}) }
+  return { state, route: spec.route, ...(spec.split ? { split: spec.split } : {}), ...(spec.field ? { field: spec.field } : {}) }
 }

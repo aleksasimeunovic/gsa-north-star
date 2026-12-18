@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { drawField as t, formatHa } from '../copy/en'
 import type { Point, Polygon } from '../data/scenarios'
-import { closeProblem, cornerProblem, drawIssues, drawnHa, insertCorner, leaveOutOverlap, outlineProblem, snapCorner, type DrawContext, type DrawIssue, type DrawProblem } from '../logic/drawing'
-import { sameLine } from '../logic/geometry'
+import { blocking, closeProblem, cornerProblem, cutNeighbour, drawIssues, drawnHa, insertCorner, leaveOutOverlap, outlineProblem, snapCorner, type DrawContext, type DrawIssue, type DrawProblem } from '../logic/drawing'
+import { outlineHa, sameLine } from '../logic/geometry'
 import { Button } from '../ui/Button'
 import { VisuallyHidden } from '../ui/Layout'
 import { EditTools, MapStatus, RemoveHint } from '../ui/MapTools'
@@ -25,17 +25,22 @@ const pathProblem = (corners: Point[], ctx: DrawContext): DrawProblem | null => 
  * can't go, and the shape goes orange while it is too small or takes land he already declares. Once it has
  * three corners he can create it; then every corner, and the middle of every edge, pulls to where his field ends.
  */
-export function useFieldDraw(ctx: DrawContext, start?: Polygon) {
-  const first: Shape = start ? { corners: start, closed: true } : { corners: [], closed: false }
+export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners: Point[]; closed: boolean; cross?: Point }) {
+  const first: Shape = start ? { corners: start, closed: true } : jump ? { corners: jump.corners, closed: jump.closed } : { corners: [], closed: false }
   const [shape, setShape] = useState<Shape>(first)
   const [past, setPast] = useState<Shape[]>([])
   const [future, setFuture] = useState<Shape[]>([])
-  const [cross, setCrossState] = useState<{ point: Point; snapped: boolean; closes: boolean } | null>(null)
+  const [cross, setCrossState] = useState<{ point: Point; snapped: boolean; closes: boolean } | null>(() => (jump?.cross ? snapCorner(jump.cross, jump.corners, ctx, jump.closed) : null))
+  // He kept his boundary over a neighbour's field: the warning stays, the two ways out go.
+  const [kept, setKept] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [stopped, setStopped] = useState<DrawProblem | null>(null)
   const cur = useRef(shape)
   cur.current = shape
-  const created = useRef(start ?? null)
+  const created = useRef(start ?? (jump?.closed ? jump.corners : null))
+  // Started from the farmland's outline: its area is the record's, scaled as he moves the edge, like any record.
+  const [basis, setBasis] = useState<{ polygon: Polygon; ha: number } | null>(null)
+  const measure = (p: Polygon) => (p.length < 3 ? 0 : basis ? outlineHa(basis.polygon, basis.ha, p) : drawnHa(p))
 
   const { corners, closed } = shape
   const crossProblem = !closed && cross ? (cross.closes ? closeProblem(corners, ctx) : cornerProblem(corners, cross.point, ctx)) : null
@@ -45,7 +50,9 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon) {
   // The shape is orange while something is left to do; only the cross and its line go red, since only they can't be.
   const mark: 'ok' | 'look' = issues.length ? 'look' : 'ok'
   // Whether the corners placed so far make a field: closed without crossing, big enough, on no land he declares.
-  const canClose = !closed && corners.length >= 3 && !closeProblem(corners, ctx) && !drawIssues(corners, ctx).length
+  const canClose = !closed && corners.length >= 3 && !closeProblem(corners, ctx) && !blocking(drawIssues(corners, ctx)).length
+  /** What still stops the field: a neighbour's overlap never does. */
+  const blocked = blocking(issues).length > 0
 
   const set = (next: Shape) => {
     cur.current = next
@@ -83,7 +90,7 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon) {
     if (c.length < 3 || cur.current.closed) return false
     const problem = closeProblem(c, ctx)
     setStopped(problem)
-    if (problem || drawIssues(c, ctx).length) return false
+    if (problem || blocking(drawIssues(c, ctx)).length) return false
     remember()
     created.current = c
     set({ corners: c, closed: true })
@@ -100,7 +107,26 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon) {
     issues,
     mark,
     canClose,
-    areaHa: drawnHa(preview),
+    blocked,
+    kept,
+    keep: () => setKept(true),
+    /** One tap that cuts a neighbour's overlap from his field. */
+    cutNeighbour: () => {
+      remember()
+      tryCorners(cutNeighbour(cur.current.corners, ctx))
+    },
+    /** Starts from an outline GSA proposed (the farmland), closed, to change it. */
+    load: (poly: Polygon, ha?: number) => {
+      created.current = poly
+      setBasis(ha ? { polygon: poly, ha } : null)
+      set({ corners: poly, closed: true })
+      setPast([])
+      setFuture([])
+      setSelected(null)
+      setStopped(null)
+    },
+    areaHa: measure(preview),
+    measure,
     selected,
     setSelected,
     stopped,
@@ -183,14 +209,19 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon) {
 
 export type FieldDraw = ReturnType<typeof useFieldDraw>
 
+type DrawMessage = { text: string; title?: string; error?: boolean; fix?: boolean; neighbour?: boolean }
+
 /** What the map says about the shape: red can't be, orange is still to do, with its fix when GSA has one. */
-export function drawMessages(d: FieldDraw): { text: string; error?: boolean; fix?: boolean }[] {
-  const out: { text: string; error?: boolean; fix?: boolean }[] = []
+export function drawMessages(d: FieldDraw): DrawMessage[] {
+  const out: DrawMessage[] = []
   if (d.crossProblem) out.push({ text: t.problem[d.crossProblem], error: true })
   else if (d.stopped) out.push({ text: t.stopped[d.stopped], error: true })
   const overlap = d.issues.find((i) => i.kind === 'overlaps')
   if (overlap?.kind === 'overlaps') out.push({ text: t.overlaps(overlap.field), fix: true })
-  else if (d.issues.some((i) => i.kind === 'too_small') && d.preview.length >= 3) out.push({ text: t.tooSmall })
+  const shared = d.issues.find((i) => i.kind === 'neighbour')
+  if (shared?.kind === 'neighbour' && !out.length) out.push({ title: t.neighbour.title, text: t.neighbour.body(formatHa(shared.ha)), neighbour: true })
+  if (out.length) return out
+  if (d.issues.some((i) => i.kind === 'too_small') && d.preview.length >= 3) out.push({ text: t.tooSmall })
   return out
 }
 
@@ -207,7 +238,15 @@ export function DrawIsland({ d, onCreate }: { d: FieldDraw; onCreate: () => void
       <div aria-live="polite">
         {/* One message at a time, what can't be first, so the map stays visible on a phone. */}
         {msgs.slice(0, 1).map((m) => (
-          <MapStatus key={m.text} error={m.error} action={m.fix ? { label: t.leaveOut, onClick: d.leaveOut } : undefined}>{m.text}</MapStatus>
+          <MapStatus
+            key={m.text}
+            error={m.error}
+            action={m.fix ? { label: t.leaveOut, onClick: d.leaveOut } : undefined}
+            actions={m.neighbour && !d.kept ? [{ label: t.neighbour.cut, onClick: d.cutNeighbour }, { label: t.neighbour.keep, onClick: d.keep }] : undefined}
+          >
+            {m.title && <strong>{m.title}. </strong>}
+            {m.text}
+          </MapStatus>
         ))}
         {!msgs.length && d.cross?.closes && !d.closed && <MapStatus icon="info">{t.onFirst}</MapStatus>}
         {!msgs.length && !d.cross?.closes && d.selected !== null && <RemoveHint />}
@@ -216,7 +255,7 @@ export function DrawIsland({ d, onCreate }: { d: FieldDraw; onCreate: () => void
       {/* Once there are three corners, the field can be made; until it's big enough the line above says why. */}
       {canCreate && (
         <Button variant={ready ? 'primary' : 'secondary'} className="map-create" aria-disabled={!ready || undefined} onClick={() => ready && onCreate()}>
-          {t.create(formatHa(drawnHa(d.corners)))}
+          {t.create(formatHa(d.measure(d.corners)))}
         </Button>
       )}
       <EditTools label={t.tools} short canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={d.closed ? { hint: t.resetHint, disabled: d.isReset, onClick: d.reset } : undefined} />

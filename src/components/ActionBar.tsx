@@ -22,13 +22,14 @@ export function ActionBar({ back: backStep, forward, forwardIsPrimary, onPick, n
   const [open, setOpen] = useState(false)
   // Sent here from the Summary: the way back is straight to it, in Back's place.
   const fromSummary = useFromSummary()
-  const back = fromSummary && summary ? { label: bar.toSummary, onClick: summary } : backStep
+  const toSummary = !!(fromSummary && summary)
+  const back = toSummary ? { label: bar.toSummary, onClick: summary! } : backStep
   const opener = useRef<HTMLButtonElement>(null)
   return (
     <>
       <StickyBar
         label={bar.label}
-        start={back && <Button onClick={back.onClick} className={forward ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
+        start={back && <Button onClick={back.onClick} className={forward && !toSummary ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
         middle={<ReadinessBar ref={opener} expanded={open} onOpen={() => setOpen(true)} next={next} />}
         end={forward && <Button variant={forwardIsPrimary ? 'primary' : 'secondary'} onClick={forward.onClick} disabled={forward.disabled}>{forward.label}<Icon name="forward" size="sm" /></Button>}
       />

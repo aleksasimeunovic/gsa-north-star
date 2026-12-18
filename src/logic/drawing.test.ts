@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Polygon } from '../data/scenarios'
-import { closeProblem, cornerProblem, drawIssues, drawnHa, insertCorner, leaveOutOverlap, midpoints, outlineProblem, snapCorner, type DrawContext } from './drawing'
+import { blocking, clipConvex, closeProblem, cornerProblem, cutNeighbour, drawIssues, overlapHa, drawnHa, insertCorner, leaveOutOverlap, midpoints, outlineProblem, snapCorner, type DrawContext } from './drawing'
 
 const sq = (x: number, y: number, s: number): Polygon => [{ x, y }, { x: x + s, y }, { x: x + s, y: y + s }, { x, y: y + s }]
 // Farmland 100 × 100 m (1 ha); one of his fields fills its right quarter.
@@ -55,5 +55,31 @@ describe('drawing a field', () => {
     expect(midpoints(sq(0, 0, 10), true)).toHaveLength(4)
     expect(midpoints(sq(0, 0, 10).slice(0, 3), false)).toHaveLength(2)
     expect(insertCorner(sq(0, 0, 10), 0, { x: 5, y: -2 })[1]).toEqual({ x: 5, y: -2 })
+  })
+})
+
+describe("a field that overlaps a neighbour's", () => {
+  // A neighbour's plot east of the farmland, 100 × 100 m from x = 100: farmland too, but not his.
+  const nb = sq(100, 0, 100)
+  const withNb: DrawContext = { farmland: [sq(0, 0, 100), nb], fields: [], neighbours: [nb] }
+  const shape = [{ x: 10, y: 10 }, { x: 120, y: 10 }, { x: 120, y: 40 }, { x: 10, y: 40 }]
+
+  it('warns with the real overlap area, and never blocks', () => {
+    // 20 × 30 m = 0.06 ha claimed twice.
+    expect(drawIssues(shape, withNb)).toEqual([{ kind: 'neighbour', ha: 0.06 }])
+    expect(blocking(drawIssues(shape, withNb))).toEqual([])
+    expect(overlapHa(shape, nb)).toBe(0.06)
+  })
+  it('sharing only an edge is no overlap', () => {
+    expect(drawIssues([{ x: 10, y: 10 }, { x: 100, y: 10 }, { x: 100, y: 40 }, { x: 10, y: 40 }], withNb)).toEqual([])
+  })
+  it('one tap cuts the overlap from his field, along the neighbour edge', () => {
+    const cut = cutNeighbour(shape, withNb)
+    expect(overlapHa(cut, nb)).toBe(0)
+    expect(drawnHa(cut)).toBe(0.27)
+  })
+  it('clips a shape to a convex plot exactly', () => {
+    expect(clipConvex(sq(0, 0, 10), sq(5, 5, 10))).toHaveLength(4)
+    expect(clipConvex(sq(0, 0, 10), sq(50, 50, 10))).toEqual([])
   })
 })
