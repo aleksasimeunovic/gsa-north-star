@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
-import { bar, drawField, en, fieldEdit as copy, formatDateYear, formatHa, map, tasks } from '../copy/en'
+import { bar, drawField, en, fieldEdit as copy, formatDate, formatHa, map, tasks } from '../copy/en'
 import { CROPS, type Crop, type Polygon } from '../data/scenarios'
 import { areaWithout } from '../logic/geometry'
 import { drawnHa, type DrawContext } from '../logic/drawing'
@@ -62,7 +62,7 @@ function BoughtPreview({ field }: { field?: NewField }) {
     : { polygon: s.bought!.polygon, label: tasks.title.field_bought, yard: yard && { polygon: yard, label: copy.yard.house } }
   return (
     <Suspense fallback={<MapFallback mode="preview" />}>
-      <FarmMap scenario={s} mode="preview" skip={field?.id} spot={spot} label={`${map.title}: ${tasks.bought.context(formatDateYear(s.bought!.on))}`} />
+      <FarmMap scenario={s} mode="preview" skip={field?.id} spot={spot} label={`${map.title}: ${tasks.bought.context(formatDate(s.bought!.on))}`} />
     </Suspense>
   )
 }

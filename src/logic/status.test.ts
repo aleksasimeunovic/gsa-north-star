@@ -35,7 +35,7 @@ describe('status per item', () => {
     expect(item(run('second_year', { type: 'ask_record_check', itemId: 'calvings' }), 'calvings').status).toBe('awaiting_verification')
   })
 
-  it('choosing a measure GSA suggested fills in nothing for him: only Milan declares', () => {
+  it('choosing an incentive GSA suggested fills in nothing for him: only Milan declares', () => {
     const chosen = play('second_year', { type: 'choose_measures', chosen: ['plant_production', 'green_cover'] }).answers.measures
     expect(chosen.inputs['green_cover.cover_fields']).toBeUndefined()
     const r = run('second_year', { type: 'choose_measures', chosen: ['plant_production', 'green_cover'] })
@@ -43,7 +43,7 @@ describe('status per item', () => {
     expect(item(r, 'measures')).toMatchObject({ status: 'action_required', detail: 'measures_incomplete', missing: ['green_cover'] })
   })
 
-  it('three measures do not fit his farm, and carry no advice on how to qualify', () => {
+  it('three incentives do not fit his farm, and carry no advice on how to qualify', () => {
     const not = SCENARIOS.second_year.measures.filter((m) => !m.fits)
     expect(not.map((m) => m.id)).toEqual(['organic', 'milk', 'fattening'])
     expect(not.every((m) => !('goal' in m))).toBe(true)
@@ -132,7 +132,7 @@ describe('status per item', () => {
     expect(r.paymentImpact?.reason).toBe('road_pending_correction')
   })
 
-  it('orders fitting measures first and keeps the full list: 10 fit, 2 do not', () => {
+  it('orders fitting incentives first and keeps the full list: 10 fit, 2 do not', () => {
     const ordered = orderMeasures([...SCENARIOS.second_year.measures].reverse())
     expect(ordered.filter((m) => m.fits)).toHaveLength(10)
     expect(ordered.slice(-3).map((m) => m.fits)).toEqual([false, false, false])
@@ -143,14 +143,14 @@ describe('status per item', () => {
     expect(item(run('second_year', { type: 'answer_pigs', answer: 'no' }), 'pigs').detail).toBe('pigs_declared')
   })
 
-  it('a ticked measure is applied once everything it needs is in, with no separate apply step', () => {
+  it('a ticked incentive is applied once everything it needs is in, with no separate apply step', () => {
     const ticked = play('second_year', { type: 'draft_measures', chosen: ['plant_production'], inputs: {} })
     expect(item(derive(ticked), 'measures')).toMatchObject({ status: 'complete', detail: 'measures_chosen' })
     const none = play('second_year', { type: 'draft_measures', chosen: ['plant_production'], inputs: {} }, { type: 'draft_measures', chosen: [], inputs: {} })
     expect(item(derive(none), 'measures')).toMatchObject({ status: 'action_required', detail: 'measures_to_choose' })
   })
 
-  it('ticking a measure that still needs something keeps the task open, and nothing he typed is lost', () => {
+  it('ticking an incentive that still needs something keeps the task open, and nothing he typed is lost', () => {
     const applied = play('second_year', { type: 'choose_measures', chosen: ['plant_production'] })
     const r = play('second_year', { type: 'choose_measures', chosen: ['plant_production'] }, { type: 'draft_measures', chosen: ['plant_production', 'insurance'], inputs: { 'insurance.insurer': 'DDOR' } })
     expect(applied.answers.measures.confirmed).toBe(true)
@@ -159,14 +159,14 @@ describe('status per item', () => {
     expect(item(derive(r), 'measures')).toMatchObject({ status: 'action_required', detail: 'measures_incomplete', missing: ['insurance'] })
   })
 
-  it('a measure lists what he still has to add, including what an earlier answer makes needed', () => {
+  it('an incentive lists what he still has to add, including what an earlier answer makes needed', () => {
     const diesel = SCENARIOS.second_year.measures.find((m) => m.id === 'diesel')!
     expect(measureGaps(diesel, {}).missing).toEqual(['who_works'])
     expect(measureGaps(diesel, { 'diesel.who_works': 'own' }).missing).toEqual([])
     expect(measureGaps(diesel, { 'diesel.who_works': 'contractor' }).missing).toEqual(['contract'])
   })
 
-  it('an answer that rules a measure out is said at once', () => {
+  it('an answer that rules an incentive out is said at once', () => {
     const r = run('second_year', { type: 'choose_measures', chosen: ['breeding_cattle'] }, { type: 'save_measure', measureId: 'breeding_cattle', inputs: { 'breeding_cattle.herd_book': 'no' } })
     expect(item(r, 'measures')).toMatchObject({ status: 'action_required', missing: ['breeding_cattle'] })
   })

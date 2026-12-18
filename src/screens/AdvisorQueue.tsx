@@ -17,7 +17,7 @@ import { Table } from '../ui/Table'
 const TODAY = SCENARIOS.second_year.today
 const when = (iso: string) => {
   const day = iso.slice(0, 10) > TODAY ? TODAY : iso.slice(0, 10)
-  return `${formatDateYear(day)}, ${formatTime(iso)}`
+  return `${formatDate(day)}, ${formatTime(iso)}`
 }
 
 /** The national deadline is the same for everyone: show it only when it's close. */
@@ -46,9 +46,9 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
         {/* Who owns the next action, said once; when to chase the office, once it's referred. */}
         <div>
           <Text variant="strong">{advisor.next[c.state](office)}</Text>
-          {c.followUp && <Text variant="secondary">{advisor.followUp(formatDateYear(c.followUp))}</Text>}
+          {c.followUp && <Text variant="secondary">{advisor.followUp(formatDate(c.followUp))}</Text>}
           {c.outcome && <Text>{`${advisor.record}: ${advisor.outcome[c.outcome]}`}</Text>}
-          <Text variant="small">{advisor.deadline(formatDateYear(c.deadline))}</Text>
+          <Text variant="small">{advisor.deadline(formatDate(c.deadline))}</Text>
         </div>
         <KeyValues
           items={[

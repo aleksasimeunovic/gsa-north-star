@@ -86,7 +86,7 @@ describe('application list', () => {
     expect(ids(no.list.waiting)).toEqual(['field_road'])
   })
 
-  it('measures stay one task, open until every chosen measure has what it needs', () => {
+  it('incentives stay one task, open until every chosen incentive has what it needs', () => {
     const open = run('second_year', { type: 'choose_measures', chosen: ['plant_production', 'fertiliser', 'irrigation'] })
     expect(ids(open.list.todo)).toContain('measures')
     expect(ids(allTasks(open.list)).filter((id) => id.startsWith('measure'))).toEqual(['measures'])

@@ -17,9 +17,11 @@ export interface RecordingPrefs {
   /** A fading circle wherever a pointer goes down, because screen recordings don't show a finger. */
   taps: boolean
   size: RecordingSize
+  /** Amounts in euros (the deck's audience) or dinars. */
+  amounts: 'eur' | 'rsd'
 }
 
-const DEFAULTS: RecordingPrefs = { taps: false, size: 'window' }
+const DEFAULTS: RecordingPrefs = { taps: false, size: 'window', amounts: 'eur' }
 const params = (() => {
   try {
     return new URLSearchParams(window.location.search)
@@ -35,7 +37,7 @@ export const protoInUrl = params.has('proto')
 export function loadPrefs(): RecordingPrefs {
   try {
     const p = { ...DEFAULTS, ...JSON.parse(window.localStorage.getItem(PREFS) ?? '{}') }
-    return { taps: !!p.taps, size: p.size in FRAME ? p.size : 'window' }
+    return { taps: !!p.taps, size: p.size in FRAME ? p.size : 'window', amounts: p.amounts === 'rsd' ? 'rsd' : 'eur' }
   } catch {
     return DEFAULTS
   }

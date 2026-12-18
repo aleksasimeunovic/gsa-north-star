@@ -38,7 +38,7 @@ describe('application state', () => {
     expect(r.readiness.canSubmit).toBe(true)
   })
 
-  it('a measure still needing something blocks until it is added', () => {
+  it('an incentive still needing something blocks until it is added', () => {
     const chosen: Action = { type: 'choose_measures', chosen: ['plant_production', 'insurance'] }
     expect(run('second_year', ...ready, chosen).readiness.state).toBe('action_required')
     const saved: Action = { type: 'save_measure', measureId: 'insurance', inputs: { 'insurance.insurer': 'DDOR', 'insurance.policy': 'policy.pdf' } }
@@ -64,7 +64,7 @@ describe('readiness verdict', () => {
     expect(r.errors).toEqual(['receipts'])
   })
 
-  it('a ruled-out measure is an error', () => {
+  it('a ruled-out incentive is an error', () => {
     const r = run('second_year', { type: 'choose_measures', chosen: ['breeding_cattle'], inputs: { 'breeding_cattle.herd_book': 'no' } }).report
     expect(r.errors).toContain('measures')
   })
@@ -88,7 +88,7 @@ describe('readiness verdict', () => {
     expect(r.warnings).toEqual(expect.arrayContaining([{ id: 'herd', why: 'waiting' }]))
   })
 
-  it('a measure without a rate is good to know, not a warning', () => {
+  it('an incentive without a rate is good to know, not a warning', () => {
     const r = run('second_year', ...ready, { type: 'choose_measures', chosen: ['plant_production', 'fertiliser'] }).report
     expect(r.info).toContain('unpriced')
   })

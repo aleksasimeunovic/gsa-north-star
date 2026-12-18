@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { en, finish, formatDateYear, formatTime } from '../copy/en'
+import { en, finish, formatDate, formatTime } from '../copy/en'
 import { useApp } from '../components/AppContext'
 import { taskSummary } from '../components/TaskBodies'
 import { taskTitle } from '../components/useApplicationFlow'
@@ -37,7 +37,7 @@ export function Receipt() {
       <section className="receipt-card" aria-labelledby="receipt-title">
         <span className="receipt-mark"><Icon name="complete" size="lg" /></span>
         <h1 tabIndex={-1} id="receipt-title">{finish.receipt.title}</h1>
-        <p className="receipt-when">{finish.receipt.when(`${formatDateYear(derived.scenario.today)}, ${formatTime(at)}`)}</p>
+        <p className="receipt-when">{finish.receipt.when(`${formatDate(derived.scenario.today)}, ${formatTime(at)}`)}</p>
         <dl className="receipt-ref">
           <dt>{finish.receipt.reference}</dt>
           <dd className="receipt-ref-row">

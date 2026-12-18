@@ -58,7 +58,7 @@ describe('the fields as traced on the photo', () => {
     expect(inArea(r.parts[names.indexOf('bottom')], signal!.flagPolygon)).toBe(false)
   })
 
-  it('a part is a share of the record, whatever the drawing measures', () => {
+  it('a part is a share of the record, whatever the drawing incentives', () => {
     const r = splitField(traced, tracedEdge, 2.4)!
     expect(r.areasHa[0] + r.areasHa[1]).toBeCloseTo(2.4, 6)
     expect(polygonAreaHa(r.parts[0]) + polygonAreaHa(r.parts[1])).toBeCloseTo(polygonAreaHa(traced), 6)

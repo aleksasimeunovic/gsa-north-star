@@ -1,5 +1,5 @@
 import { Suspense, useRef, useState, type ReactNode } from 'react'
-import { en, formatDinars, formatHa, formatNumber, map, split, tasks } from '../copy/en'
+import { en, formatDinars, formatHa, map, split, tasks } from '../copy/en'
 import type { Measure, MeasureId, Requirement, Suggestion } from '../data/scenarios'
 import { fitting, measureGaps, readyToApply, shown } from '../logic/status'
 import { carriedFields, fieldChoices, newCrops, riverParts } from '../logic/farm'
@@ -35,11 +35,11 @@ const userReqs = (m: Measure) => m.requirements.filter((r) => r.kind !== 'auto')
 function amountLine(m: Measure, d: Derived): string {
   if (m.rateDinars && m.unit === 'ha') {
     const ha = d.farm.fields.totalHa
-    return t.plant(formatHa(ha), formatNumber(m.rateDinars), aboutThousand(ha * m.rateDinars))
+    return t.plant(formatHa(ha), formatDinars(m.rateDinars), aboutThousand(ha * m.rateDinars))
   }
   if (m.rateDinars && m.unit === 'cow_calved' && d.scenario.herd) {
     const n = d.scenario.herd.cowsCalved
-    return t.cows(n, formatNumber(m.rateDinars), aboutThousand(n * m.rateDinars))
+    return t.cows(n, formatDinars(m.rateDinars), aboutThousand(n * m.rateDinars))
   }
   return t.pays[m.id] ?? ''
 }
@@ -222,8 +222,7 @@ export function MeasuresBody() {
                 <Icon name="close" />
                 <span className="measure-text">
                   <span className="measure-name">{en.measures[m.id]}</span>
-                  {/* What his own records are short of, and what it could be worth once they aren't. */}
-                  {m.lacks && <span className="measure-line">{t.lacks[m.lacks.kind](m.lacks.left, formatDinars(m.lacks.nextYearDinars))}</span>}
+                  {t.lacks[m.id] && <span className="measure-line">{t.lacks[m.id]}</span>}
                 </span>
               </li>
             ))}
@@ -484,7 +483,7 @@ function RequirementInput({ r, value, error, onChange }: { r: Requirement; value
         <CheckboxGroup
           legend={c.label}
           error={error}
-          options={fieldChoices(derived.scenario, state.answers).map((f) => ({ value: f.id, label: `${fieldName(f.id)}, ${formatHa(f.ha)}` }))}
+          options={fieldChoices(derived.scenario, state.answers, derived.items).map((f) => ({ value: f.id, label: `${fieldName(f.id)}, ${formatHa(f.ha)}` }))}
           value={carriedFields((value as string[]) ?? [], derived.scenario, state.answers)}
           onChange={onChange}
           aside={(id) => <ShowOnMap ids={[id]} />}

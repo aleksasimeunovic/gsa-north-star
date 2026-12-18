@@ -10,10 +10,17 @@ import type { Severity } from '../logic/readiness'
 import type { ImpactReason } from '../logic/status'
 import type { Mark } from '../logic/severity'
 import type { DrawProblem } from '../logic/drawing'
+import { toEuros, type Currency } from '../logic/estimate'
 
 const num = new Intl.NumberFormat('en-GB')
 export const formatNumber = (n: number) => num.format(Math.round(n))
-export const formatDinars = (n: number) => `${formatNumber(n)} dinars`
+let currency: Currency = 'eur'
+/** Set from the Prototype panel's "Amounts in" before each render. */
+export const setCurrency = (c: Currency) => {
+  currency = c
+}
+/** An amount, from dinars, in the currency chosen. `exact` for a worked-out sum (whole euros). */
+export const formatDinars = (n: number, exact = false) => (currency === 'eur' ? `€${formatNumber(toEuros(n, exact))}` : `${formatNumber(n)} dinars`)
 export const formatHa = (ha: number) => `${ha.toFixed(2)} ha`
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const dateYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -24,7 +31,7 @@ export const formatTime = (iso: string) => timeFmt.format(new Date(iso))
 
 export const en = {
   appName: 'GSA',
-  appSub: 'Subsidies 2026',
+  appSub: 'Subsidies',
   saved: 'Saved',
   /** The Save button in the header. Autosave already keeps everything; this lets him see it. */
   saveButton: {
@@ -103,12 +110,12 @@ export const en = {
 
   estimate: {
     title: 'Estimated subsidy',
-    none: 'Your estimate appears once you choose your measures',
-    afterChecks: 'Your measures are worked out after checks',
+    none: 'Your estimate appears once you choose your incentives',
+    afterChecks: 'Your incentives are worked out after checks',
     provisional: (what: string) => `Provisional until you've checked ${what}`,
-    pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the parcel you bought', measures: 'your measures', receipts: 'your input receipts' } as Record<string, string>,
+    pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the parcel you bought', measures: 'your incentives', receipts: 'your input receipts' } as Record<string, string>,
     about: (d: string) => `About ${d}`,
-    unpriced: (n: number) => (n === 1 ? 'Plus 1 more measure, worked out after checks' : `Plus ${n} more measures, worked out after checks`),
+    unpriced: (n: number) => (n === 1 ? 'Plus 1 more incentive, worked out after checks' : `Plus ${n} more incentives, worked out after checks`),
     caveat: 'The payment still depends on inspection and final eligibility.',
     how: 'How is this worked out?',
     land: (ha: string) => `Your fields add up to ${ha}`,
@@ -125,7 +132,7 @@ export const en = {
 
 export const home = {
   deadline: (n: number, closes: string) =>
-    `${n === 1 ? '1 day' : `${n} days`} left to apply for subsidies (closes ${formatDateYear(closes)})`,
+    `${n === 1 ? '1 day' : `${n} days`} left to apply for subsidies (closes ${formatDate(closes)})`,
   daysLeft: (n: number) => (n === 1 ? '1 day left' : `${n} days left`),
   toApply: 'to apply',
   activeFarmer: "You're an active farmer for this year",
@@ -169,7 +176,7 @@ export const tasks = {
     field_bought: 'The parcel you bought',
     field_upper: FIELD_NAMES.upper,
     details: 'Your details',
-    measures: 'Choose your measures',
+    measures: 'Choose your incentives',
     receipts: 'Your input receipts',
   } as Record<string, string>,
   receiptsMissingTitle: 'Upload your input receipts',
@@ -185,7 +192,7 @@ export const tasks = {
     field_road: `Check ${FIELD_NAMES.road}`,
     field_bought: 'Check the parcel you bought',
     field_upper: `Sort out who owns ${FIELD_NAMES.upper}`,
-    measures: 'Choose your measures',
+    measures: 'Choose your incentives',
     receipts: 'Confirm your input receipts',
   } as Record<string, string>,
   /** A confirmation's one button. */
@@ -221,7 +228,7 @@ export const tasks = {
   },
 
   calvings: {
-    lead: (n: number) => `${n} cows calved between 1 April 2025 and 31 March 2026`,
+    lead: (n: number) => `${n} cows calved between 1 April and 31 March`,
     source: 'From the animal registry',
     wrong: 'Not right? Ask the registry to check',
     asked: (n: number) => `The registry will check, and ${n} counts until then`,
@@ -232,7 +239,7 @@ export const tasks = {
   suggest: {
     green_cover: `${FIELD_NAMES.river} and ${FIELD_NAMES.upper} stayed green all winter`,
     insemination: (n: number) => `${n} inseminations by your vet since last April`,
-    long: `Satellite photos show ${FIELD_NAMES.river} and ${FIELD_NAMES.upper} green from November to March, which may be the cover this measure pays for.`,
+    long: `Satellite photos show ${FIELD_NAMES.river} and ${FIELD_NAMES.upper} green from November to March, which may be the cover this incentive pays for.`,
     has: { green_all_winter: 'Winter satellite photos of your fields', inseminations: (n: number) => `${n} inseminations in the animal registry` },
     checks: {
       plant_production: 'Your receipts, and the area you farm',
@@ -406,11 +413,12 @@ export const tasks = {
     groupSuggested: 'Recommended for your farm',
     groupMore: (n: number) => `${n} more you can apply for`,
     groupNot: (n: number) => `${n} you can't apply for this year`,
+    /** One plain reason it doesn't fit this year: no amount, no advice. */
     lacks: {
-      organic_months: (n: number, gain: string) => `Your land needs ${n} more months as organic to get about ${gain} more next year`,
-      dairy_cows: (n: number, gain: string) => `You're missing ${n} dairy cows to get about ${gain} more next year`,
-      fattening_cattle: (n: number, gain: string) => `You're missing ${n} cattle in fattening to get about ${gain} more next year`,
-    },
+      organic: 'Your land is still changing to organic, for 2 more months',
+      milk: 'The animal registry shows too few dairy cows',
+      fattening: 'The animal registry shows too few cattle in fattening',
+    } as Partial<Record<MeasureId, string>>,
     basis: { records: 'GSA has what it needs', adds: (list: string) => `You add: ${list}` },
     body: {
       why: 'Why GSA recommends it',
@@ -421,9 +429,9 @@ export const tasks = {
       checks: 'The state still checks',
     },
     chosen: (n: number, fit: number) => `${n} of ${fit} chosen`,
-    plant: (ha: string, rate: string, total: string) => `${ha} × ${rate} dinars, about ${total}`,
-    cows: (n: number, rate: string, total: string) => `${n} cows that calved × ${rate} dinars, about ${total}`,
-    appliedFor: (n: number) => (n === 1 ? 'Applied for 1 measure' : `Applied for ${n} measures`),
+    plant: (ha: string, rate: string, total: string) => `${ha} × ${rate}, about ${total}`,
+    cows: (n: number, rate: string, total: string) => `${n} cows that calved × ${rate}, about ${total}`,
+    appliedFor: (n: number) => (n === 1 ? 'Applied for 1 incentive' : `Applied for ${n} incentives`),
     aboutOpen: (name: string) => `All about ${name}`,
     showMap: 'Show on map',
     showOne: (field: string) => `Show ${field} on the map`,
@@ -576,7 +584,7 @@ export const split = {
   yourLine: "Pull the line, or your field's edge, into place.",
   twoFingers: 'Move the map with two fingers',
   fieldNow: (ha: string, by: string, more: boolean) => `You say your field is ${ha}, ${by} ${more ? 'more' : 'less'}.`,
-  pastLand: 'Past the parcel from cadastre: the land registry checks it',
+  pastLand: 'Past the farmland on the land map: the land registry checks it',
   bendLabel: (n: number) => `Bend ${n} in the line`,
   cornerLabel: (n: number) => `Corner ${n} of your field`,
   keys: KEYS,
@@ -620,7 +628,7 @@ export const split = {
     plant: 'Basic support for plant production',
     bothCount: 'Covers both parts',
     oneCounts: (ha: string) => `Covers only ${ha}, because nothing is sown on the rest`,
-    cover: 'Covers both parts. Change it in Measures',
+    cover: 'Covers both parts. Change it in Incentives',
     estimate: 'Your estimate',
     sameMoney: 'No change, because both crops pay the same per hectare',
     less: (about: string) => `About ${about} less, because land with nothing sown isn't paid`,
@@ -639,7 +647,7 @@ export const finish = {
     goTo: (what: string) => `Go to: ${what}`,
     awaitingNote: 'You can still submit',
     checks: {
-      eligibility: 'That you and each measure are eligible',
+      eligibility: 'That you and each incentive is eligible',
       records: 'Your answers against the registries',
       inspection: 'Some farms are inspected on the ground',
       payment: 'The final amount, which may differ from the estimate',
@@ -709,8 +717,8 @@ export const fieldEdit = {
   step: (n: number, of: number) => `Step ${n} of ${of}`,
   place: 'Where is the field?',
   placeHint: 'Tap the land on the map, or choose it here',
-  landLabel: 'Parcel from cadastre',
-  landNames: { block_5: 'Parcel from cadastre' } as Record<string, string>,
+  landLabel: 'Farmland on the land map',
+  landNames: { block_5: 'Farmland on the land map' } as Record<string, string>,
   landChoice: (name: string, ha: string) => `${name}, ${ha}`,
   details: 'About the field',
   name: 'Name',
@@ -781,11 +789,11 @@ export const drawField = {
   onFirst: 'On your first corner',
   create: (ha: string) => `Create the field, ${ha}`,
   problem: {
-    outside_farmland: "Only a parcel from cadastre gets support. Move the cross onto it",
+    outside_farmland: "Only farmland on the land map gets support. Move the cross onto it",
     crosses_itself: "The edges can't cross each other. Move the cross",
   } satisfies Record<DrawProblem, string>,
   stopped: {
-    outside_farmland: 'Your field stays on the parcel from cadastre',
+    outside_farmland: 'Your field stays on the farmland on the land map',
     crosses_itself: "The edges can't cross each other, so it stopped here",
   } satisfies Record<DrawProblem, string>,
   overlaps: (field: string) => `This takes land you already declare (${field})`,
@@ -831,6 +839,8 @@ export const proto = {
   size: 'Recording size',
   sizes: { window: 'Fill the window', phone: 'Phone, 390 × 844', desk: 'Desk, 1280 × 800' },
   frameTitle: 'GSA',
+  amounts: 'Amounts in',
+  currencies: { eur: 'Euros', rsd: 'Dinars' },
 }
 
 export const advisor = {
@@ -889,8 +899,8 @@ export const advisor = {
     set_split: `Split ${FIELD_NAMES.river}`,
     answer_road: `Answered: ${FIELD_NAMES.road}`,
     answer_pigs: 'Answered: pigs',
-    choose_measures: 'Chose measures',
-    save_measure: 'Added what a measure needs',
+    choose_measures: 'Chose incentives',
+    save_measure: 'Added what an incentive needs',
     reply_to_jelena: 'Replied to Jelena',
     undo: 'Undid his last answer',
     farmer_replied: 'Farmer sent what she asked for',
@@ -916,7 +926,7 @@ export const steps = {
     details: 'Your details',
     animals: 'Animals',
     land: 'Land',
-    measures: 'Measures',
+    measures: 'Incentives',
     documents: 'Documents',
     submit: 'Summary',
   } satisfies Record<StepId, string>,

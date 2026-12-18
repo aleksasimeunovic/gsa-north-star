@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { en, formatDateYear, formatDinars, formatHa } from '../copy/en'
+import { en, formatDate, formatDinars, formatHa } from '../copy/en'
 import { estimateState } from '../logic/estimate'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -59,18 +59,18 @@ export function EstimateBlock() {
                   {e.changes.map((c) => (
                     <Text key={c.reason}>{en.impact[c.reason](formatHa(c.areaHa), formatDinars(-c.aboutDinars))}</Text>
                   ))}
-                  <Text variant="strong">{en.estimate.plant(formatHa(l.quantity), formatDinars(l.rateDinars), formatDinars(l.amountDinars))}</Text>
+                  <Text variant="strong">{en.estimate.plant(formatHa(l.quantity), formatDinars(l.rateDinars), formatDinars(l.amountDinars, true))}</Text>
                 </>
               ) : (
                 <Text variant="strong">
-                  {en.estimate.cows(l.quantity, calving ? formatDateYear(calving.from) : '', calving ? formatDateYear(calving.to) : '', formatDinars(l.rateDinars), formatDinars(l.amountDinars))}
+                  {en.estimate.cows(l.quantity, calving ? formatDate(calving.from) : '', calving ? formatDate(calving.to) : '', formatDinars(l.rateDinars), formatDinars(l.amountDinars, true))}
                 </Text>
               )}
             </PanelSection>
           ))}
           <PanelSection title={en.estimate.title}>
             <Text variant="strong">
-              {e.totalDinars === e.aboutDinars ? en.estimate.sum(formatDinars(e.totalDinars)) : en.estimate.total(formatDinars(e.totalDinars), formatDinars(e.aboutDinars))}
+              {formatDinars(e.totalDinars, true) === formatDinars(e.aboutDinars) ? en.estimate.sum(formatDinars(e.totalDinars, true)) : en.estimate.total(formatDinars(e.totalDinars, true), formatDinars(e.aboutDinars))}
             </Text>
             {e.unpriced.length > 0 && <Text>{en.estimate.unpriced(e.unpriced.length)}</Text>}
             <Text variant="small">{en.estimate.caveat}</Text>

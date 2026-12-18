@@ -4,7 +4,7 @@ import { carriedFields, fieldChoices, newCrops, riverParts, splitEffects } from 
 import { halfSplit, lastYear, play, run } from './testUtils'
 
 describe('farm picture', () => {
-  it("starts from the records: 9.00 ha in 5 fields, 38 cattle, 3 pigs, 0 of 10 measures, nothing confirmed yet", () => {
+  it("starts from the records: 9.00 ha in 5 fields, 38 cattle, 3 pigs, 0 of 10 incentives, nothing confirmed yet", () => {
     const f = run('second_year').farm
     expect(f.fields).toMatchObject({ totalHa: 9, count: 5, source: 'records', confirmed: 0 })
     expect(f.fields.crops).toEqual([
@@ -100,7 +100,7 @@ describe('a split carries through the application', () => {
     expect(a.river.split).toBeNull()
   })
 
-  it('a measure on the river field covers both parts after a split, and the field again if he takes it back', () => {
+  it('an incentive on the river field covers both parts after a split, and the field again if he takes it back', () => {
     const split = play('second_year', river, along(['wheat', 'sunflower'])).answers
     const undone = play('second_year', river, along(['wheat', 'sunflower']), { type: 'answer_river', answer: 'no' }).answers
     expect(fieldChoices(s, split).map((f) => f.id)).toEqual(['river:top', 'river:bottom', 'road', 'upper', 'house'])
@@ -108,6 +108,12 @@ describe('a split carries through the application', () => {
     expect(carriedFields(['river:bottom', 'upper'], s, split)).toEqual(['river:bottom', 'upper'])
     expect(carriedFields(['river:bottom', 'upper'], s, undone)).toEqual(['river', 'upper'])
     expect(carriedFields(['upper'], s, split)).toEqual(['upper'])
+  })
+
+  it('counts the road field without the road strip once he agrees, the same area as in Land', () => {
+    const road = { type: 'answer_road', answer: 'yes' } as const
+    const d = run('second_year', road)
+    expect(fieldChoices(d.scenario, play('second_year', road).answers, d.items).find((f) => f.id === 'road')?.ha).toBe(1.68)
   })
 
   it("moving the river field's edge carries through: its area, the estimate, and a crop new this year", () => {

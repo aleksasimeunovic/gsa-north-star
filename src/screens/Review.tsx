@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { en, fieldEdit, formatDateYear, formatHa, map, split, tasks } from '../copy/en'
+import { en, fieldEdit, formatDate, formatHa, map, split, tasks } from '../copy/en'
 import type { Field, FieldId, Polygon } from '../data/scenarios'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
@@ -373,7 +373,7 @@ function BoughtReview({ onAnswer, head }: BodyProps) {
       answering={asking}
       map={
         <Suspense fallback={<MapFallback mode="explore" fill />}>
-          <FarmMap scenario={s} mode="explore" fill skip={field?.id} spot={spot} label={`${map.title}: ${b.context(formatDateYear(s.bought!.on))}`} />
+          <FarmMap scenario={s} mode="explore" fill skip={field?.id} spot={spot} label={`${map.title}: ${b.context(formatDate(s.bought!.on))}`} />
         </Suspense>
       }
     >

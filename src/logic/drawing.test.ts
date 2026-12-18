@@ -50,7 +50,7 @@ describe('drawing a field', () => {
     expect(snapCorner({ x: 72, y: 40 }, [], ctx, false)).toMatchObject({ point: { x: 75, y: 40 }, snapped: true, closes: false })
     expect(snapCorner({ x: 40, y: 40 }, [], ctx, false).snapped).toBe(false)
   })
-  it('measures the area and adds a corner in the middle of an edge', () => {
+  it('incentives the area and adds a corner in the middle of an edge', () => {
     expect(drawnHa(sq(0, 0, 50))).toBe(0.25)
     expect(midpoints(sq(0, 0, 10), true)).toHaveLength(4)
     expect(midpoints(sq(0, 0, 10).slice(0, 3), false)).toHaveLength(2)

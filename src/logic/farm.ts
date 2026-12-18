@@ -92,11 +92,16 @@ function partsOf({ polygon, areaHa }: Field, line: SplitLine, crops: [PartCrop, 
  * The fields a measure can be applied for on. Once he splits the river field its two parts stand in for it;
  * a choice he made before the split carries over to both, and comes back together if he undoes it.
  */
-export function fieldChoices(s: Scenario, a: Answers): { id: string; ha: number; part?: PartName }[] {
+export function fieldChoices(s: Scenario, a: Answers, items: Item[] = []): { id: string; ha: number; part?: PartName }[] {
   const parts = riverParts(s, a)
   return s.fields
     .filter((f) => f.arable)
-    .flatMap((f) => (f.id === 'river' && parts ? parts.map((p) => ({ id: p.id, ha: p.ha, part: p.name })) : [{ id: f.id as string, ha: f.areaHa }]))
+    .flatMap((f) => (f.id === 'river' && parts ? parts.map((p) => ({ id: p.id, ha: p.ha, part: p.name })) : [{ id: f.id as string, ha: countedHa(f, items) }]))
+}
+
+/** A field's area as it counts: the record's, less what its payment impact takes (the road). One value everywhere. */
+export function countedHa(f: Field, items: Item[]): number {
+  return roundHa(f.areaHa - (items.find((i) => i.id === `field_${f.id}`)?.paymentImpact?.areaHa ?? 0))
 }
 
 export function carriedFields(chosen: string[], s: Scenario, a: Answers): string[] {
@@ -158,13 +163,12 @@ export function splitEffects(s: Scenario, a: Answers, split: NonNullable<Answers
  */
 export function farmPicture(s: Scenario, a: Answers, items: Item[]): FarmPicture {
   const item = (id: ItemId) => items.find((i) => i.id === id)
-  const lost = (fieldId: string) => item(`field_${fieldId}` as ItemId)?.paymentImpact?.areaHa ?? 0
   const byCrop = new Map<Crop, number>()
   const add = (crop: Crop, ha: number) => byCrop.set(crop, roundHa((byCrop.get(crop) ?? 0) + ha))
   let total = 0
 
   for (const f of s.fields) {
-    const ha = roundHa(f.areaHa - lost(f.id))
+    const ha = countedHa(f, items)
     total += ha
     const parts = f.id === 'river' ? riverParts(s, a) : null
     if (parts) parts.forEach((p) => p.crop !== 'unsown' && add(p.crop, p.ha))

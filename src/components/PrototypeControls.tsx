@@ -85,6 +85,15 @@ export function PrototypeControls({ role, onRole, onReset, prefs, setPrefs }: Pr
             ]}
             onChange={(size) => setPrefs({ size })}
           />
+          <RadioGroup<RecordingPrefs['amounts']>
+            legend={proto.amounts}
+            value={prefs.amounts}
+            options={[
+              { value: 'eur', label: proto.currencies.eur },
+              { value: 'rsd', label: proto.currencies.rsd },
+            ]}
+            onChange={(amounts) => setPrefs({ amounts })}
+          />
           <Checkbox label={proto.taps} checked={prefs.taps} onChange={(taps) => setPrefs({ taps })} />
         </Stack>
       </Drawer>

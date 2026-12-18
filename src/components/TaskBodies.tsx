@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { draw, en, finish, formatDate, formatDateYear, formatDinars, formatHa, formatNumber, home, map, tasks } from '../copy/en'
+import { draw, en, finish, formatDate, formatDateYear, formatDinars, formatHa, home, map, tasks } from '../copy/en'
 import type { FieldId, Polygon } from '../data/scenarios'
 import { milanCaseState, milanOutcome } from '../logic/advisor'
 import { isMapChange, type Task, type TaskId } from '../logic/application'
@@ -304,7 +304,7 @@ export const herdSettled = (reg: number) => tasks.settled(tasks.herd.registryOnl
 /** What GSA found, said in one line, with when: a possibility at most, never what it means. */
 export function mapContext(s: Derived['scenario'], id: 'field_river' | 'field_road') {
   const sig = s.fields.find((f) => `field_${f.id}` === id)?.signal
-  if (sig?.kind === 'road_strip') return tasks.road.context(formatDateYear(sig.seen))
+  if (sig?.kind === 'road_strip') return tasks.road.context(formatDate(sig.seen))
   return tasks.river.context
 }
 
@@ -491,7 +491,7 @@ function CalvingsBody() {
     <Stack gap="section">
       <Compare items={[{ label: tasks.calvings.source, value: herd.cowsCalved }]} />
       <Text>{tasks.calvings.lead(herd.cowsCalved)}</Text>
-      <Text variant="small">{tasks.measures.cows(herd.cowsCalved, formatNumber(rate), formatDinars(herd.cowsCalved * rate))}</Text>
+      <Text variant="small">{tasks.measures.cows(herd.cowsCalved, formatDinars(rate), formatDinars(Math.round((herd.cowsCalved * rate) / 1000) * 1000))}</Text>
       <ConfirmButton id="calvings" what="calvings" />
       {item.status === 'awaiting_verification' ? (
         <Text>{tasks.calvings.asked(herd.cowsCalved)}</Text>
@@ -587,7 +587,7 @@ export function taskSummary(id: TaskId, d: Derived, state: AppCtx['state']): str
     case 'field_bought':
       if (item.detail === 'bought_not_farmed') return tasks.bought.notFarmed
       if (item.detail === 'bought_needs_field') return tasks.work.bought_add
-      return tasks.bought.context(formatDateYear(s.bought!.on))
+      return tasks.bought.context(formatDate(s.bought!.on))
     case 'field_upper':
       // Who acts next, in Jelena's words, the same on her desk and his phone.
       if (item.detail === 'inherit_settled') return tasks.inherit.outcome[milanOutcome(state) ?? 'kept']

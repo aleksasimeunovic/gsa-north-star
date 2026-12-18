@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { en, formatDate, formatDateYear, formatHa, records as copy, tasks } from '../copy/en'
+import { en, formatDate, formatHa, records as copy, tasks } from '../copy/en'
 import type { StepId, TaskId } from '../logic/application'
 import { riverParts, type Source } from '../logic/farm'
 import { roundHa } from '../logic/geometry'
@@ -261,7 +261,7 @@ function animalRows(d: Derived, state: State, full: boolean): RecordRow[] | null
     })
   }
   const asked = correctionOf(a, 'calvings')
-  const period = copy.period(formatDateYear(s.herd.calvingPeriod.from), formatDateYear(s.herd.calvingPeriod.to))
+  const period = copy.period(formatDate(s.herd.calvingPeriod.from), formatDate(s.herd.calvingPeriod.to))
   rows.push({
     key: 'calvings',
     label: copy.calvings,

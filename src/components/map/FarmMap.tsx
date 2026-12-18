@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { en, formatDateYear, formatHa, map as copy } from '../../copy/en'
+import { en, formatDate, formatHa, map as copy } from '../../copy/en'
 import type { FieldId, Polygon, Scenario } from '../../data/scenarios'
 import { riverParts } from '../../logic/farm'
 import { Icon } from '../../ui/Icon'
@@ -121,7 +121,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
         tabIndex={explore ? 0 : undefined}
       />
       {/* When the photo was taken, on every map: what he sees may be older than what he knows. */}
-      <p className="map-date">{copy.photoDate(formatDateYear(scenario.photoTaken))}</p>
+      <p className="map-date">{copy.photoDate(formatDate(scenario.photoTaken))}</p>
       {explore && (
         <VisuallyHidden>
           <span id={keysId}>{copy.keys}</span>

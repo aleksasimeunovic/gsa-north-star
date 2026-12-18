@@ -31,6 +31,20 @@ export interface Estimate {
 
 const round = (n: number, to: number) => Math.round(n / to) * to
 
+/** Amounts in euros or dinars (prototype control; euros so a reader outside Serbia can follow them). */
+export type Currency = 'eur' | 'rsd'
+/** One fixed rate for the case study, not today's market rate. */
+export const RSD_PER_EUR = 117
+/**
+ * Dinars to the euros shown: whole euros below 1,000 (rates, small changes), the nearest 10 from there.
+ * `exact` keeps whole euros, for a worked-out sum. Policy rates stay in dinars; only what he reads converts.
+ */
+export function toEuros(dinars: number, exact = false): number {
+  const e = dinars / RSD_PER_EUR
+  const r = exact || Math.abs(e) < 1000 ? Math.round(e) : round(e, 10)
+  return r === 0 ? 0 : r
+}
+
 /**
  * What the estimate can say, never "about 0 dinars":
  * - none: no basis yet (no measure chosen, or only ones worked out after checks): no number, and what it needs

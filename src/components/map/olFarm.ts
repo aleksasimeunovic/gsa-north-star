@@ -17,7 +17,7 @@ import TileLayer from 'ol/layer/Tile'
 import VectorLayer from 'ol/layer/Vector'
 import VectorSource from 'ol/source/Vector'
 import XYZ from 'ol/source/XYZ'
-import { en, formatDateYear, formatHa, map as copy } from '../../copy/en'
+import { en, formatDate, formatHa, map as copy } from '../../copy/en'
 import type { FieldId, Point, Polygon, Scenario } from '../../data/scenarios'
 import { bounds, centroid, topEdgeAt } from '../../logic/geometry'
 import { fromMercator, toMercator } from '../../logic/geo'
@@ -186,7 +186,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
   if (signal?.kind === 'satellite_difference') {
     if (!opts.done) {
       shape(signal.flagPolygon, 'flag', flagged)
-      flagChip = chip(centroid(signal.flagPolygon), copy.flag(formatDateYear(s.photoTaken)))
+      flagChip = chip(centroid(signal.flagPolygon), copy.flag(formatDate(s.photoTaken)))
     }
   }
   if (opts.done && !opts.parcel && !opts.lands?.length) {
@@ -200,7 +200,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     const strip = opts.roadStrip ?? { polygon: signal.stripPolygon, ha: signal.stripHa }
     shape(strip.polygon, 'strip')
     const b = bounds(strip.polygon)
-    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 16 }, copy.strip(formatHa(strip.ha), formatDateYear(signal.seen)))
+    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 16 }, copy.strip(formatHa(strip.ha), formatDate(signal.seen)))
   }
 
   const extentOf = (polys: Polygon[]) => boundingExtent(polys.flat().map(coord))

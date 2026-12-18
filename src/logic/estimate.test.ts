@@ -1,12 +1,12 @@
 import { SCENARIOS } from '../data/scenarios'
 import { describe, expect, it } from 'vitest'
-import { estimateState } from './estimate'
+import { estimateState, RSD_PER_EUR, toEuros } from './estimate'
 import { halfSplit, lastYear, ready, run } from './testUtils'
 
 const split = halfSplit()
 
 describe('estimate state', () => {
-  it('has no basis before he chooses a measure, so no number (never about 0 dinars)', () => {
+  it('has no basis before he chooses an incentive, so no number (never about 0 dinars)', () => {
     expect(estimateState(run('second_year').estimate)).toBe('none')
     expect(estimateState(run('second_year', { type: 'choose_measures', chosen: ['fertiliser'] }).estimate)).toBe('none')
   })
@@ -37,18 +37,18 @@ describe('estimate', () => {
     expect(after).toBe(before)
   })
 
-  it('only chosen measures count; ones without a known rate are named, not guessed', () => {
+  it('only chosen incentives count; ones without a known rate are named, not guessed', () => {
     const e = run('second_year', lastYear, { type: 'choose_measures', chosen: ['cows_raising_calves', 'insurance'] }).estimate
     expect(e.totalDinars).toBe(280_000)
     expect(e.unpriced).toEqual(['insurance'])
   })
 
-  it('herd disagreement does not change the cow measure (14 cows calved)', () => {
+  it('herd disagreement does not change the cow incentive (14 cows calved)', () => {
     const e = run('second_year', lastYear, { type: 'answer_herd', answer: 'no' }, { type: 'set_herd_count', count: 41 }).estimate
     expect(e.totalDinars).toBe(442_000)
   })
 
-  it('is provisional while the river, the road or the measures are unanswered, and says which', () => {
+  it('is provisional while the river, the road or the incentives are unanswered, and says which', () => {
     expect(run('second_year').estimate.pending).toEqual(['field_river', 'field_road', 'field_bought', 'measures'])
     const e = run('second_year', lastYear, { type: 'answer_road', answer: 'yes' }, { type: 'answer_river', answer: 'no' }, { type: 'answer_bought', answer: 'no' }, { type: 'choose_measures', chosen: ['plant_production'] }).estimate
     expect(e.pending).toEqual([])
@@ -60,4 +60,28 @@ describe('estimate', () => {
     expect(run('second_year', lastYear, yes, { type: 'save_field', field }).estimate.totalDinars).toBe(456_400)
   })
 
+})
+
+describe('amounts in euros', () => {
+  it('uses one fixed rate of 117 dinars to the euro', () => {
+    expect(RSD_PER_EUR).toBe(117)
+  })
+  it('rounds rates and small changes to whole euros', () => {
+    expect(toEuros(18_000)).toBe(154)
+    expect(toEuros(20_000)).toBe(171)
+    // The road strip: about 2,200 dinars less reads about €19 less.
+    expect(toEuros(2_200)).toBe(19)
+    expect(toEuros(-2_200)).toBe(-19)
+  })
+  it('rounds amounts from €1,000 to the nearest 10', () => {
+    // The estimate after the road: about 440,000 dinars.
+    expect(toEuros(440_000)).toBe(3_760)
+    expect(toEuros(280_000)).toBe(2_390)
+  })
+  it('keeps whole euros for a worked-out sum', () => {
+    expect(toEuros(439_840, true)).toBe(3_759)
+  })
+  it('never shows minus zero', () => {
+    expect(Object.is(toEuros(-10), 0)).toBe(true)
+  })
 })

@@ -16,7 +16,7 @@ describe('prototype controls (reducer)', () => {
     expect(t.answers.herd.answer).toBeNull()
   })
 
-  it('starts with no measures chosen, last year\'s included', () => {
+  it('starts with no incentives chosen, last year\'s included', () => {
     expect(play('second_year').answers.measures.chosen).toEqual([])
   })
 })

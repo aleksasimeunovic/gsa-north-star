@@ -1,4 +1,4 @@
-import { en, home } from './copy/en'
+import { en, home, setCurrency } from './copy/en'
 import type { AppState } from './state/actions'
 import { daysLeft } from './logic/readiness'
 import { AdvisorSwitcher } from './components/AdvisorSwitcher'
@@ -22,6 +22,7 @@ import { Note, NotesContext } from './ui/Note'
 
 export function App() {
   const [prefs, setPrefs] = useRecordingPrefs()
+  setCurrency(prefs.amounts)
   // Recording mode: the page holds the frame and the Prototype panel; the app runs inside the frame.
   if (!framed && prefs.size !== 'window') return <RecordingFrame prefs={prefs} setPrefs={setPrefs} />
   return <Product prefs={prefs} setPrefs={setPrefs} />
