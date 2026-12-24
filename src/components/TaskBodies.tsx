@@ -1,20 +1,22 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { draw, en, finish, formatDate, formatDateYear, formatDinars, formatHa, home, map, tasks } from '../copy/en'
+import { draw, en, formatDate, formatDateYear, formatDinars, formatHa, home, map, tasks, settled, upload } from '../copy/en'
 import type { FieldId, Polygon } from '../data/scenarios'
 import { milanCaseState, milanOutcome } from '../logic/advisor'
 import { isMapChange, type Task, type TaskId } from '../logic/application'
 import { riverParts } from '../logic/farm'
 import { roundHa, sameLine, scaledHa } from '../logic/geometry'
-import { impactOf, type Item, type ItemId } from '../logic/status'
+import { impactOf, type Item, type ItemId, correctionOf, UNCHANGED } from '../logic/status'
 import type { Confirmable, YesNo } from '../state/actions'
 import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
-import { FileInput } from '../ui/FileInput'
-import { Compare, Stack, Text, VisuallyHidden } from '../ui/Layout'
+import { Compare, Inline, Stack, Text, VisuallyHidden } from '../ui/Layout'
 import { Icon } from '../ui/Icon'
 import { Problem } from '../ui/Problem'
-import { Answers } from '../ui/Fact'
+import { FilePreview, keepPicture } from '../ui/FilePreview'
+import { Upload } from '../ui/Upload'
+import { trackOf } from '../logic/waiting'
+import { countsText, Settled, SettledCard, WhoNext } from './Settled'
 import { Account, formatAccountInput } from '../ui/Account'
 import { Note } from '../ui/Note'
 import { StageAction } from '../ui/MapStage'
@@ -148,7 +150,7 @@ function HerdBody() {
       {c && (
         <>
           {/* The one exception, said as four plain answers: done, who, anything to do, what next. */}
-          <Answers items={herdSettled(c.record)} />
+          <Settled id="herd" />
           <Note kind="assumption" />
         </>
       )}
@@ -175,23 +177,30 @@ function InheritedBody() {
   const settled = item.detail === 'inherit_settled'
   return (
     <Stack gap="section">
-      {/* Who acts next leads the card once it is sent on, in the words Jelena's desk uses. */}
-      {jelena && <Text variant="strong">{t.next[jelena]}</Text>}
-      <Compare long
-        items={[
-          { label: t.owner, value: t.ownerValue(inh.owner) },
-          { label: t.since, value: formatDateYear(inh.recordDate) },
-        ]}
-      />
+      {/* The record is the evidence for his choice; once Jelena needs a paper from him, the paper is what matters. */}
+      {jelena !== 'waiting_farmer' && (
+        <Compare long
+          items={[
+            { label: t.owner, value: t.ownerValue(inh.owner) },
+            { label: t.since, value: formatDateYear(inh.recordDate) },
+          ]}
+        />
+      )}
       {!jelena && <Text>{t.why}</Text>}
-      {jelena && <Answers items={t.answers(jelena)} />}
-      {!jelena && item.detail === 'inherit_self' && <Answers items={t.answers('self')} />}
+      {/* Who acts next, in every state: before he sends it as the way it goes, after it inside the card. */}
+      {jelena || item.detail === 'inherit_self' ? <Settled id={item.id} /> : <WhoNext track={trackOf(item)} line={t.line.none} />}
       {settled && <Banner tone="success">{t.outcome[milanOutcome(state) ?? 'kept']}</Banner>}
       {(jelena || item.detail === 'inherit_self') && <Note kind="assumption" />}
       {jelena === 'waiting_farmer' && (
-        <StageAction>
-          <FileInput label={t.upload} hint={t.asks} onFile={() => dispatch({ type: 'reply_to_jelena', note: t.file })} />
-        </StageAction>
+        // In the card's own flow, never pinned: the card above it is always whole.
+        <Upload
+          label={t.upload}
+          hint={t.asks}
+          onDone={(f) => {
+            keepPicture(t.file, f)
+            dispatch({ type: 'reply_to_jelena', note: t.file })
+          }}
+        />
       )}
       {!jelena &&
         (asking ? (
@@ -292,14 +301,11 @@ export function RoadDispute() {
           { label: tasks.road.yours, value: whole },
         ]}
       />
-      <Answers items={tasks.settled(tasks.landWho, tasks.landChecks(tasks.road.strip, left), tasks.road.gain(whole, about(impactOf(s, (c ? c.his - c.record : strip), 'road_pending_correction').amountDinars)))} />
+      {c ? <Settled id="field_road" /> : <SettledCard who="land_registry" what={settled.what.field_road} counts={countsText({ kind: 'area', countsHa: roundHa(field.areaHa - strip), backHa: field.areaHa, lessDinars: -impactOf(s, strip, 'road_pending_correction').amountDinars })} />}
       <Note kind="assumption" />
     </>
   )
 }
-
-/** The herd disagreement's four answers, in the same words wherever they appear. */
-export const herdSettled = (reg: number) => tasks.settled(tasks.herd.registryOnly, tasks.herd.waiting(reg))
 
 /** What GSA found, said in one line, with when: a possibility at most, never what it means. */
 export function mapContext(s: Derived['scenario'], id: 'field_river' | 'field_road') {
@@ -347,9 +353,10 @@ function MapChangeCard({ id }: { id: 'field_river' | 'field_road' }) {
       {(unanswered || (id === 'field_road' && item.status === 'complete')) && <MapFacts id={id} />}
       {id === 'field_road' && item.status === 'awaiting_verification' && <RoadDispute />}
       {id !== 'field_road' && item.status === 'awaiting_verification' && (
-        <Text variant="secondary">
-          {finish.submit.awaitingNote} <Note kind="assumption" />
-        </Text>
+        <>
+          <Settled id={id} />
+          <Note kind="assumption" />
+        </>
       )}
     </Stack>
   )
@@ -401,41 +408,55 @@ function ConfirmButton({ id, what }: { id: ItemId; what: Confirmable }) {
 function ReceiptsBody() {
   const { derived, dispatch } = useApp()
   const detail = itemOf(derived, 'receipts').detail
+  const [replacing, setReplacing] = useState(false)
   if (detail === 'receipts_missing') {
     return (
       <Stack gap="section">
         <Text>{tasks.receipts.needed}</Text>
-        <StageAction>
-          <FileInput label={tasks.receipts.upload} onFile={() => dispatch({ type: 'attach_document', documentId: 'input_receipts' })} />
-        </StageAction>
+        <Upload label={tasks.receipts.upload} onDone={() => dispatch({ type: 'attach_document', documentId: 'input_receipts' })} />
       </Stack>
     )
   }
   const doc = derived.scenario.documents.find((d) => d.attached)
   const blurry = detail === 'receipts_unreadable' ? doc?.unreadable : undefined
+  const replaced = blurry ? undefined : doc?.unreadable
+  const send = (f?: File) => {
+    keepPicture(doc!.unreadable!, f)
+    dispatch({ type: 'attach_document', documentId: 'unreadable_receipt' })
+    setReplacing(false)
+  }
   return (
     <Stack gap="section">
-      {/* Each file as what it is: its name, what kind of file, when he added it, and whether GSA could read it. */}
+      {/* Each file as what it is: its picture, its name, when he added it, whether GSA could read it, and a way to look at it or send another. */}
       <ul className="file-list">
         {(doc?.files ?? []).map((f) => {
           const [name, ext] = f.name.split('.')
+          const isNew = f.name === replaced
+          const kind = ext === 'pdf' ? tasks.receipts.pdf : tasks.receipts.photo
           return (
             <li key={f.name} className="file-row" data-error={f.name === blurry || undefined}>
-              <span className="file-icon" aria-hidden="true"><Icon name="documents" /></span>
+              <FilePreview name={f.name} kind="receipt" />
               <span className="have-text">
                 <strong>{name}</strong>
-                <span>{tasks.receipts.file(ext === 'pdf' ? tasks.receipts.pdf : tasks.receipts.photo, formatDate(f.date))}</span>
+                <span>{isNew ? `${kind}, ${upload.today}` : tasks.receipts.file(kind, formatDate(f.date))}</span>
                 {f.name === blurry && <Problem>{tasks.unreadable.context}</Problem>}
               </span>
               {f.name !== blurry && <span className="file-ok"><Icon name="check" size="sm" /> {tasks.receipts.readable}</span>}
+              {isNew && !replacing && (
+                <Inline>
+                  <FilePreview button name={f.name} kind="receipt" />
+                  <Button onClick={() => setReplacing(true)}>
+                    {upload.replace}
+                    <VisuallyHidden>: {name}</VisuallyHidden>
+                  </Button>
+                </Inline>
+              )}
             </li>
           )
         })}
       </ul>
-      {blurry ? (
-        <StageAction>
-          <FileInput label={tasks.unreadable.upload} hint={tasks.unreadable.hint} onFile={() => dispatch({ type: 'attach_document', documentId: 'unreadable_receipt' })} />
-        </StageAction>
+      {blurry || replacing ? (
+        <Upload label={tasks.unreadable.upload} hint={tasks.unreadable.hint} check={upload.checking} onDone={send} />
       ) : (
         <ConfirmButton id="receipts" what="receipts" />
       )}
@@ -494,6 +515,32 @@ function BankBody() {
   )
 }
 
+/** A correction he sent about himself: the old value and his, and who checks it. */
+function DetailsBody() {
+  const { derived, state } = useApp()
+  const g = derived.scenario.generalData
+  const t = tasks.details
+  const now = { holder: g.holder, place: g.place, active: t.activeYes }
+  return (
+    <Stack gap="section">
+      {UNCHANGED.map((w) => ({ w, his: correctionOf(state.answers, 'details', w) }))
+        .filter((x) => x.his !== null)
+        .map(({ w, his }) => (
+          <Compare
+            long
+            key={w}
+            items={[
+              { label: t.onRegister(t[w]), value: now[w] },
+              { label: tasks.road.yours, value: his || t.wrong },
+            ]}
+          />
+        ))}
+      <Settled id="details" />
+      <Note kind="assumption" />
+    </Stack>
+  )
+}
+
 /** The calvings the cow payment is worked out on: the registry's number and what it pays, confirmed in one tap. */
 function CalvingsBody() {
   const { derived, dispatch } = useApp()
@@ -507,7 +554,7 @@ function CalvingsBody() {
       <Text variant="small">{tasks.measures.cows(herd.cowsCalved, formatDinars(rate), formatDinars(Math.round((herd.cowsCalved * rate) / 1000) * 1000))}</Text>
       <ConfirmButton id="calvings" what="calvings" />
       {item.status === 'awaiting_verification' ? (
-        <Text>{tasks.calvings.asked(herd.cowsCalved)}</Text>
+        <Settled id="calvings" />
       ) : (
         item.status === 'action_required' && (
           <div>
@@ -543,6 +590,8 @@ export function TaskBody({ task }: { task: Task }) {
       return <MeasuresBody />
     case 'receipts':
       return <ReceiptsBody />
+    case 'details':
+      return <DetailsBody />
     default:
       return null
   }

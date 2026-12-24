@@ -10,6 +10,7 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { Toast, type ToastKind } from '../ui/Toast'
 import { UNDOABLE } from '../state/store'
 import { useApp } from './AppContext'
+import { Evidence } from './Evidence'
 import { nextActionLabel } from './ReadinessBar'
 import { MapFacts, MapReviewButton, TaskBody, taskSummary } from './TaskBodies'
 import { taskIcon } from './taskIcon'
@@ -44,6 +45,8 @@ function NextAction({ flow }: { flow: Flow }) {
         <div className="next-titles">
           {task.kind === 'change' && <Note kind="ai" />}
           <h3 id="next-title" tabIndex={-1}>{heading}</h3>
+          {/* Where the question comes from, before he answers it: a record, or only what the photo suggests. */}
+          {task.kind === 'change' && <Evidence id={task.id} />}
           {/* A road he gave up has its outcome as facts under the map, so the line isn't said twice. */}
           {isMapTask(task.id) && !(task.id === 'field_road' && task.status === 'complete') && <p className="next-lead">{taskSummary(task.id, derived, state)}</p>}
         </div>

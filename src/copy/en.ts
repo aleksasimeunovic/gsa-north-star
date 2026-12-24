@@ -10,7 +10,7 @@ import type { Severity } from '../logic/readiness'
 import type { EvidenceSource } from '../logic/opening'
 import type { ImpactReason } from '../logic/status'
 import type { Mark } from '../logic/severity'
-import type { Holder } from '../logic/waiting'
+import type { Holder, Stop } from '../logic/waiting'
 import type { DrawProblem } from '../logic/drawing'
 import { toEuros, type Currency } from '../logic/estimate'
 
@@ -363,7 +363,6 @@ export const tasks = {
     countSave: 'Save',
     /** Same words wherever the herd appears. */
     waiting: (reg: number) => `The animal registry checks it, and its ${reg} counts until then`,
-    registryOnly: 'The animal registry',
   },
 
   /** Dedovina, still in his late father's name. Who acts next is said in Jelena's words as she moves it. */
@@ -387,13 +386,15 @@ export const tasks = {
       resolved: 'The land registry has decided',
     } satisfies Record<CaseState, string>,
     self_: 'You take it to the land registry',
-    /** Who acts next: the line every card in the handoff leads with, in the same words on his phone and her desk. */
-    next: {
-      assigned: 'Next: Jelena',
-      waiting_farmer: 'Next: you',
-      waiting_office: 'Next: the land registry',
-      resolved: 'Done',
-    } satisfies Record<CaseState, string>,
+    /** Whose turn it is, in one line, on his phone and her desk. */
+    line: {
+      none: 'You choose who takes it to the land registry',
+      self: 'You take your papers to the land registry',
+      assigned: 'Jelena says who acts next',
+      waiting_farmer: 'Jelena needs your inheritance decision',
+      waiting_office: 'The land registry checks your papers',
+      resolved: 'The land registry has decided',
+    } satisfies Record<CaseState | 'none' | 'self', string>,
     asks: 'Jelena asks for a photo of your inheritance decision',
     upload: 'Add a photo of it',
     file: 'Inheritance decision.jpg',
@@ -401,24 +402,15 @@ export const tasks = {
       changed: `The land registry put ${FIELD_NAMES.upper} in your name`,
       kept: `The land registry kept your father's name on ${FIELD_NAMES.upper}. Ask Jelena what it needs`,
     } satisfies Record<Outcome, string>,
-    /** The four answers, filled for this case. */
-    answers: (state: CaseState | 'self'): [string, string][] => {
-      const counts = `${FIELD_NAMES.upper} still counts, and you can submit`
-      const rows: Record<CaseState | 'self', [string, string, string]> = {
-        self: ['Take your inheritance decision there', 'Yes, go to the land registry', `It changes the owner. ${counts}`],
-        assigned: ['Sent to Jelena', 'No, unless she contacts you', `Jelena says who acts next. ${counts}`],
-        waiting_farmer: ['Send Jelena your inheritance decision', 'Yes, add a photo of it here', `Jelena takes it to the land registry. ${counts}`],
-        waiting_office: ['Done', 'No, unless they contact you', `It checks your papers and changes the owner. ${counts}`],
-        resolved: ['Done', 'No', 'Nothing more'],
-      }
-      const [part, todo, next] = rows[state]
-      return [
-        ['Your part', part],
-        ['Who settles it', 'The land registry'],
-        ['Do you need to do anything?', todo],
-        ['What happens next', next],
-      ]
-    },
+    counts: `${FIELD_NAMES.upper} still counts in full. No change to your estimate`,
+    /** His part, whether he has to do anything, and what happens next, at each step. */
+    answers: {
+      self: ['Take your inheritance decision there', 'Yes, go to the land registry', 'It checks your papers and changes the owner. You can still submit'],
+      assigned: ['Sent to Jelena', 'No, unless she contacts you', 'She takes it to the land registry, or asks you for a paper. You can still submit'],
+      waiting_farmer: ['Send Jelena your inheritance decision', 'Yes, add a photo of it here', 'Jelena takes it to the land registry. You can still submit'],
+      waiting_office: ['Done', 'No, unless they contact you', 'It checks your papers and changes the owner. You can still submit'],
+      resolved: ['Done', 'No', 'Nothing more'],
+    } satisfies Record<CaseState | 'self', [string, string, string]>,
   },
 
   river: {
@@ -438,20 +430,7 @@ export const tasks = {
     split: (a: string, b: string) => `${a} and ${b}`,
     part: (crop: string, area: string) => `${area} · ${crop}`,
     pastLand: (counted: string) => `The land registry checks your edge, and ${counted} counts until then`,
-    edge: 'your edge',
-    counts: (ha: string) => `Your field counts as ${ha}`,
   },
-
-  /** A disagreement with a record, in the same words wherever it appears. */
-  settled: (who: string, next: string, gain?: string): [string, string][] => [
-    ['Your part', 'Done'],
-    ['Who settles it', who],
-    ['Do you need to do anything?', 'No, unless they contact you'],
-    ['What happens next', `${next}. You can still submit, and the result appears here`],
-    ...(gain ? [['If they agree with you', gain] as [string, string]] : []),
-  ],
-  landWho: 'The land registry',
-  landChecks: (what: string, counted: string) => `The land registry checks ${what}, and ${counted} counts until then`,
 
   road: {
     context: (d: string) => `Part of your field last year. Road on the land map since ${d}`,
@@ -467,8 +446,6 @@ export const tasks = {
     correctionAsked: "The land registry checks the strip. The land map's area counts until then",
     landMap: 'On the land map',
     yours: 'You say',
-    strip: 'the strip',
-    gain: (whole: string, about: string) => `Your field goes back to ${whole}, about ${about} more`,
   },
 
   bought: {
@@ -497,6 +474,8 @@ export const tasks = {
     place: 'Address',
     active: 'Active farmer',
     activeYes: 'Yes, this year',
+    onRegister: (what: string) => `${what} on the farm register`,
+    wrong: "It isn't right",
     asked: "Correction asked for. The record's office checks it",
   },
 
@@ -617,6 +596,44 @@ export const tasks = {
     readable: 'Readable',
   },
 
+}
+
+/** Anything someone else settles, in the same words wherever it appears. */
+export const settled = {
+  part: 'Your part',
+  who: 'Who settles it',
+  todo: 'Do you need to do anything?',
+  next: 'What happens next',
+  counts: 'Counts until then',
+  done: 'Done',
+  nothing: 'No, unless they contact you',
+  checks: (who: string, what: string) => `${who[0].toUpperCase()}${who.slice(1)} checks ${what}, and the result appears here. You can still submit`,
+  what: { herd: 'the number', calvings: 'the number', field_road: 'the strip', field_river: 'your edge', details: 'your correction', added: 'both fields', other: 'it' } as Record<string, string>,
+  none: 'No change to your estimate',
+  value: (v: string) => `${v}. No change to your estimate`,
+  area: (now: string, less: string, back: string) => `${now}, about ${less} less. If they agree with you: back to ${back}`,
+  leftOut: (ha: string, more: string) => `Your ${ha} doesn't count. If they agree with you: about ${more} more`,
+  until: (v: string) => `Counts until then: ${v}`,
+  line: (who: string) => `${who[0].toUpperCase()}${who.slice(1)} acts next`,
+  stops: {
+    farmer: 'You',
+    jelena: 'Jelena',
+    animal_registry: 'Animal registry',
+    land_registry: 'Land registry',
+    paying_agency: 'Paying agency',
+    farm_register: 'Farm register',
+  } satisfies Record<Stop, string>,
+}
+
+/** Sending a photo or a file, and looking at it again. */
+export const upload = {
+  sending: 'Uploading…',
+  checking: 'Checking the photo…',
+  view: (name: string) => `View ${name}`,
+  viewShort: 'View',
+  replace: 'Replace',
+  today: 'added today',
+  close: 'Close',
 }
 
 export const map = {
@@ -768,6 +785,17 @@ export const finish = {
     declaration: 'I confirm under full criminal and material liability that the information in this application is true.',
     button: 'Submit',
     signFirst: 'Tick the declaration to submit',
+    /** The sheet before he submits with something still waiting. */
+    before: { title: 'Before you submit', lead: 'You can submit now. Nothing here blocks you', review: 'Review' },
+  },
+  /** A submitted application he opened again. */
+  amend: {
+    banner: (ref: string) => `You are changing a submitted application (${ref}). It stays as submitted until you send your changes`,
+    send: 'Send changes',
+    discard: 'Discard changes',
+    discardAsk: 'Discard your changes?',
+    discardNote: 'Your application stays as you submitted it',
+    keep: 'Keep changing',
   },
   receipt: {
     title: 'Your application is submitted.',
@@ -776,6 +804,8 @@ export const finish = {
     referenceNote: 'Keep this number',
     copy: 'Copy the reference number',
     copied: 'Copied',
+    print: 'Download or print',
+    recapTitle: 'What you applied for',
     nextTitle: 'What happens next',
     next: [
       'The state checks your application against its records',
@@ -852,8 +882,6 @@ export const fieldEdit = {
   confirmYes: "Yes, that's right",
   confirmNo: 'No, I need to change it',
   neighbourLine: (ha: string) => `Overlaps your neighbour's field by ${ha}. The paying agency checks it`,
-  neighbourWho: 'The paying agency',
-  neighbourNext: 'The paying agency checks both fields, and neither counts in your estimate until then',
   edges: 'Change its edges',
   line: (name: string, ha: string, crop: string) => `${name}, ${ha} · ${crop}`,
   sizeCrop: (ha: string, crop: string) => `${ha} · ${crop}`,
@@ -988,6 +1016,8 @@ export const proto = {
     overlap_neighbour: "An overlap with a neighbour's field",
     incentives: "Last year's first, then the recommended",
     ready: 'Ready to submit, one thing waiting on others',
+    receipt: 'The receipt',
+    amend: 'Changing a submitted application',
     service_milan: `Milan: ${FIELD_NAMES.upper} is in his late father's name`,
     service_jelena: `Jelena: ${FIELD_NAMES.upper} arrives`,
     service_upload: 'Milan: Jelena asks for his papers',

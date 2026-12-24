@@ -3,7 +3,7 @@ import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 
 /** Upload from computer or phone (the phone offers its camera), as a drop area. */
-export function FileInput({ label, hint, invalid, onFile }: { label: string; hint?: string; invalid?: boolean; onFile: (name: string) => void }) {
+export function FileInput({ label, hint, invalid, onFile }: { label: string; hint?: string; invalid?: boolean; onFile: (name: string, file: File) => void }) {
   const id = useId()
   return (
     <label
@@ -27,7 +27,7 @@ export function FileInput({ label, hint, invalid, onFile }: { label: string; hin
         aria-invalid={invalid || undefined}
         onChange={(e) => {
           const f = e.target.files?.[0]
-          if (f) onFile(f.name)
+          if (f) onFile(f.name, f)
         }}
       />
     </label>

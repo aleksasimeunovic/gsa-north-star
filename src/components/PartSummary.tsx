@@ -5,6 +5,7 @@ import { Icon } from '../ui/Icon'
 import { StatusBadge } from '../ui/StatusBadge'
 import { useApp } from './AppContext'
 import { Row } from './ReadinessDrawer'
+import { WaitingLines } from './Settled'
 import { taskSummary } from './TaskBodies'
 import { stepIcon } from './taskIcon'
 import { taskTitle } from './useApplicationFlow'
@@ -56,10 +57,12 @@ function Part({ step, onPick }: { step: Step; onPick: (id: TaskId) => void }) {
               key={t.id}
               mark={t.mark}
               title={title(t)}
-              hint={taskSummary(t.id, derived, state)}
+              hint={t.mark === 'waiting' ? undefined : taskSummary(t.id, derived, state)}
               // What isn't done leads to where he finishes it; what's done leads to where he can change it.
               onClick={() => onPick(t.id)}
-            />
+            >
+              {t.mark === 'waiting' && <WaitingLines item={derived.items.find((i) => i.id === t.id)!} />}
+            </Row>
           )
         })}
       </ul>

@@ -1,4 +1,5 @@
 import type { Scenario } from '../data/scenarios'
+import type { CaseState } from './advisor'
 import type { Item } from './status'
 
 /** Who has a thing that waits: the one place every screen asks. */
@@ -10,6 +11,33 @@ export function holderOf(item: Pick<Item, 'id' | 'detail'>): Holder {
   if (item.detail === 'details_correction') return 'farm_register'
   if (item.detail === 'added_neighbour') return 'paying_agency'
   return 'land_registry'
+}
+
+/** Everyone a problem passes through, in order, and who has it now. `null`: it is settled. */
+export type Stop = 'farmer' | Holder
+export interface Track {
+  stops: Stop[]
+  now: Stop | null
+}
+
+/** Who has the next step on a problem sent to Jelena. The same rule draws Milan's card and her desk. */
+export const NOW_OF: Record<CaseState, (owner: Holder) => Stop | null> = {
+  assigned: () => 'jelena',
+  waiting_farmer: () => 'farmer',
+  waiting_office: (owner) => owner,
+  resolved: () => null,
+}
+export const caseTrack = (state: CaseState, owner: Holder): Track => ({ stops: ['farmer', 'jelena', owner], now: NOW_OF[state](owner) })
+
+/** Who acts next on something that waits. Jelena is on the way only when he sent it to her, or still can. */
+export function trackOf(item: Pick<Item, 'id' | 'detail'>, jelena: CaseState | null = null): Track {
+  if (item.detail.startsWith('inherit_')) {
+    if (jelena) return caseTrack(jelena, 'land_registry')
+    if (item.detail === 'inherit_self') return { stops: ['farmer', 'land_registry'], now: 'farmer' }
+    return { stops: ['farmer', 'jelena', 'land_registry'], now: 'farmer' }
+  }
+  const who = holderOf(item)
+  return { stops: ['farmer', who], now: who }
 }
 
 /** Only an overlap he chose to keep is his to change while he waits; everything else is with its office. */

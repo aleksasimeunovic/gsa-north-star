@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { en, finish, formatDate, formatTime } from '../copy/en'
+import { en, finish, formatDate, formatDinars, formatTime } from '../copy/en'
 import { useApp } from '../components/AppContext'
-import { taskSummary } from '../components/TaskBodies'
-import { taskTitle } from '../components/useApplicationFlow'
+import { SaveStatus } from '../components/SaveStatus'
+import { WaitingList } from '../components/Settled'
 import { referenceNumber } from '../logic/submit'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Note } from '../ui/Note'
-import { StatusBadge } from '../ui/StatusBadge'
-import { markOf } from '../logic/severity'
 
 // Date follows the prototype clock; the time is real.
 /** Never ambiguous: submitted, when, which number, what next. */
@@ -16,7 +14,7 @@ export function Receipt() {
   const { derived, state, dispatch, go } = useApp()
   const at = state.answers.submittedAt!
   const awaiting = derived.readiness.awaiting
-  const ref = referenceNumber(at)
+  const ref = state.reference ?? referenceNumber(at)
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
@@ -34,6 +32,7 @@ export function Receipt() {
 
   return (
     <div className="receipt">
+      <div className="receipt-saved"><SaveStatus /></div>
       <section className="receipt-card" aria-labelledby="receipt-title">
         <span className="receipt-mark"><Icon name="complete" size="lg" /></span>
         <h1 tabIndex={-1} id="receipt-title">{finish.receipt.title}</h1>
@@ -48,6 +47,28 @@ export function Receipt() {
           </dd>
         </dl>
         <p className="hint" aria-live="polite">{copied ? finish.receipt.copied : finish.receipt.referenceNote}</p>
+        <div className="receipt-print">
+          <Button onClick={() => window.print()}>
+            <Icon name="print" size="sm" /> {finish.receipt.print}
+          </Button>
+        </div>
+      </section>
+
+      <section className="receipt-section" aria-labelledby="recap-title">
+        <h2 id="recap-title">{finish.receipt.recapTitle}</h2>
+        <ul className="recap">
+          {state.answers.measures.chosen.map((id) => (
+            <li key={id}>
+              <Icon name="check" size="sm" /> {en.measures[id]}
+            </li>
+          ))}
+        </ul>
+        {derived.estimate.totalDinars > 0 && (
+          <dl className="recap-sum">
+            <dt>{en.estimate.title}</dt>
+            <dd>{en.estimate.about(formatDinars(derived.estimate.aboutDinars))}</dd>
+          </dl>
+        )}
       </section>
 
       <section className="receipt-section" aria-labelledby="next-title">
@@ -64,17 +85,7 @@ export function Receipt() {
       {awaiting.length > 0 && (
         <section className="receipt-section" aria-labelledby="still-title">
           <h2 id="still-title">{en.mark.waiting}</h2>
-          <ul className="status-list">
-            {awaiting.map((i) => (
-              <li key={i.id}>
-                <StatusBadge mark={markOf(i)} iconOnly />
-                <span>
-                  <strong>{taskTitle(i.id)}</strong>
-                  <span className="hint">{taskSummary(i.id, derived, state)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <WaitingList items={awaiting} />
         </section>
       )}
 
@@ -87,7 +98,7 @@ export function Receipt() {
           <Button
             onClick={() => {
               dispatch({ type: 'amend' })
-              go('apply')
+              go('apply', 'step-submit')
             }}
           >
             {finish.receipt.amend}

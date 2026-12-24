@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { bar, en, finish } from '../copy/en'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
@@ -12,7 +12,10 @@ import { STATE_CHECKS, submitCheck } from '../logic/submit'
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
 import { Checkbox } from '../ui/Checkbox'
-import { Stack, Text } from '../ui/Layout'
+import { Button } from '../ui/Button'
+import { Drawer } from '../ui/Drawer'
+import { Inline, Stack, Text } from '../ui/Layout'
+import { WaitingList } from '../components/Settled'
 
 /**
  * The last part: his application part by part, with what is left to do inside each part, the estimate and
@@ -25,6 +28,16 @@ export function SubmitStep({ flow }: { flow: Flow }) {
   const check = submitCheck(readiness, signed)
   const left = derived.list.todo.map((t) => t.id)
   const [unsigned, setUnsigned] = useState(false)
+  /** A submitted application he opened again: he sends changes, not a new application. */
+  const amending = !!state.sent
+  // Things that wait or that he may look at: shown once before he submits, never as a block.
+  const open = [...derived.report.look, ...derived.report.waiting].flatMap((id) => derived.items.filter((i) => i.id === id))
+  const [asking, setAsking] = useState(false)
+  const button = useRef<HTMLElement | null>(null)
+  const send = () => {
+    dispatch({ type: 'submit' })
+    go('receipt')
+  }
   const goTo = (id: (typeof left)[number]) => {
     setFromSummary(true)
     if (id === 'renewal') go('renewal')
@@ -87,7 +100,7 @@ export function SubmitStep({ flow }: { flow: Flow }) {
           left.length > 0
             ? { label: finish.submit.goTo(flow.title(left[0])), onClick: () => goTo(left[0]) }
             : {
-                label: finish.submit.button,
+                label: amending ? finish.amend.send : finish.submit.button,
                 // Never a grey button with no reason: unsigned, it takes him to the declaration and says why.
                 onClick: () => {
                   if (!check.canSubmit) {
@@ -97,14 +110,30 @@ export function SubmitStep({ flow }: { flow: Flow }) {
                     box?.focus({ preventScroll: true })
                     return
                   }
-                  dispatch({ type: 'submit' })
-                  go('receipt')
+                  button.current = document.activeElement as HTMLElement
+                  if (open.length > 0) setAsking(true)
+                  else send()
                 },
               }
         }
         forwardIsPrimary
         onPick={goTo}
       />
+      <Drawer open={asking} title={finish.submit.before.title} onClose={() => setAsking(false)} returnFocusTo={button}>
+        <Text>{finish.submit.before.lead}</Text>
+        <WaitingList items={open} />
+        <Inline>
+          <Button variant="primary" onClick={send}>{amending ? finish.amend.send : finish.submit.button}</Button>
+          <Button
+            onClick={() => {
+              setAsking(false)
+              goTo(open[0].id as (typeof left)[number])
+            }}
+          >
+            {finish.submit.before.review}
+          </Button>
+        </Inline>
+      </Drawer>
     </Stack>
   )
 }

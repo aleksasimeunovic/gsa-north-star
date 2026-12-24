@@ -18,7 +18,8 @@ import { ActionBar } from './ActionBar'
 import { useApp } from './AppContext'
 import { FarmMap, MapFallback, MapLink } from './TaskBodies'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
-import { Answers } from '../ui/Fact'
+import { Settled } from './Settled'
+import type { ItemId } from '../logic/status'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { useYardDraft, YardIsland } from './YardTool'
 import type { Flow } from './useApplicationFlow'
@@ -102,7 +103,7 @@ export function AddedBody({ id }: { id: string }) {
       {/* Its name is the heading, so the line under it is only its size and crop. */}
       <Text>{copy.sizeCrop(formatHa(field.areaHa), en.crops[field.crop])}</Text>
       {/* He kept his boundary over a neighbour's field: the standard four answers, the paying agency settles it. */}
-      {field.neighbourHa ? <Answers items={tasks.settled(copy.neighbourWho, copy.neighbourNext)} /> : null}
+      {field.neighbourHa ? <Settled id={id as ItemId} /> : null}
       <figure className="map-figure">
         <Suspense fallback={<MapFallback mode="preview" />}>
           <FarmMap scenario={derived.scenario} mode="preview" skip={field.id} spot={{ polygon: field.polygon, label: field.name }} label={`${map.title}: ${field.name}`} neighbour={field.neighbourHa ? (derived.scenario.neighbour ?? undefined) : undefined} />

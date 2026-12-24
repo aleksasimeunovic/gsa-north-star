@@ -13,6 +13,8 @@ export type MomentId =
   | 'road_no'
   | 'incentives'
   | 'ready'
+  | 'receipt'
+  | 'amend'
   | 'review'
   | 'precision'
   | 'recovery'
@@ -40,7 +42,7 @@ export const MOMENT_GROUPS = [
   { id: 'line', moments: ['review', 'precision', 'recovery', 'consequences'] },
   { id: 'draw', moments: ['add_field', 'take_farmland', 'draw_live', 'draw_outside', 'draw_finish', 'draw_lost', 'overlap_neighbour'] },
   { id: 'incentives', moments: ['incentives'] },
-  { id: 'submit', moments: ['ready'] },
+  { id: 'submit', moments: ['ready', 'receipt', 'amend'] },
   { id: 'handoff', moments: ['service_milan', 'service_jelena', 'service_upload', 'service_refer', 'service_outcome'] },
 ] as const satisfies { id: string; moments: MomentId[] }[]
 export type MomentGroupId = (typeof MOMENT_GROUPS)[number]['id']
@@ -104,6 +106,8 @@ const allAnswered: Action[] = [
   { type: 'confirm', what: 'receipts' },
 ]
 
+const submitted: Action[] = [...allAnswered, { type: 'answer_road', answer: 'no' }, { type: 'sign_declarations', signed: true }, { type: 'submit' }]
+
 const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart; field?: FieldStart }> = {
   // What this year asks him about, before the first question.
   opening: { actions: [], route: 'welcome' },
@@ -114,6 +118,9 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   // Land done: last year's incentives first, then the ones GSA recommends with why.
   incentives: { actions: [...landBefore, sentDedovina], route: 'apply/step-measures' },
   ready: { actions: allAnswered, route: 'apply/step-submit' },
+  // Sent with Dedovina and the road strip still waiting on others, then opened again to change something.
+  receipt: { actions: submitted, route: 'receipt' },
+  amend: { actions: [...submitted, { type: 'amend' }], route: 'apply/step-submit' },
   // Velika njiva: "Is this where the crop changes?", GSA's line drawing itself in.
   review: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river' },
   // The same line, in the editor: handles, snapping, the loupe and live areas.

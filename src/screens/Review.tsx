@@ -51,7 +51,8 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
     <header className="review-head">
       <h2 id="review-title" tabIndex={-1}>{title}</h2>
       <Evidence id={id} />
-      <Text>{taskSummary(id, derived, state)}</Text>
+      {/* Waiting: the card under it says it all, so the line isn't said twice. */}
+      {item.status !== 'awaiting_verification' && <Text>{taskSummary(id, derived, state)}</Text>}
     </header>
   )
 

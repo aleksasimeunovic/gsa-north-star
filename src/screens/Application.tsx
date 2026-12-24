@@ -1,5 +1,6 @@
 import { bar, home, steps } from '../copy/en'
 import { isMapTask } from '../logic/application'
+import { AmendBanner } from '../components/AmendBanner'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
 import { EstimateBlock } from '../components/EstimateBlock'
@@ -61,6 +62,7 @@ export function Application({ target, review, field }: { target: string | null; 
       <section id="step" className="step" aria-labelledby="step-title">
         {/* The stepper already names the part on screen; the heading stays for screen readers. */}
         <h1 id="step-title" tabIndex={-1} className="sr-only">{steps.name[step.id]}</h1>
+        <AmendBanner />
         {reviewing ? (
           <>
             {/* On the map too, an answer that adds work says what and why. */}

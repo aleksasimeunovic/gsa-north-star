@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { en, formatDinars, formatHa, split as copy, steps, tasks } from '../copy/en'
+import { en, formatDinars, formatHa, split as copy, steps, tasks, settled } from '../copy/en'
 import { PART_CROPS, type Field, type PartCrop, type Point, type Polygon } from '../data/scenarios'
 import { fieldWith, gsaSplit, splitEffects } from '../logic/farm'
 import {
@@ -29,7 +29,8 @@ import type { Split } from '../state/actions'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
-import { Answers } from '../ui/Fact'
+import { countsText, SettledCard } from './Settled'
+import { meanwhile } from '../logic/waiting'
 import { Compare, Inline, Stack, Text, VisuallyHidden } from '../ui/Layout'
 import { PanelHead, StageAction } from '../ui/MapStage'
 import { EditTools, MapStatus, RemoveHint, SnapStatus } from '../ui/MapTools'
@@ -559,7 +560,7 @@ export function EffectsStep({ d, title, onConfirm }: { d: SplitDraft; title: str
 
 /** His edge goes past the registered farmland: both areas kept, who settles it and what happens next. */
 export function PastLandDispute({ counted, claimed }: { counted: number; claimed: number }) {
-  const t = tasks.river
+  const { derived } = useApp()
   return (
     <div aria-live="polite">
       <Stack gap="group">
@@ -569,7 +570,7 @@ export function PastLandDispute({ counted, claimed }: { counted: number; claimed
             { label: tasks.road.yours, value: formatHa(claimed) },
           ]}
         />
-        <Answers items={tasks.settled(tasks.landWho, tasks.landChecks(t.edge, formatHa(counted)), t.counts(formatHa(claimed)))} />
+        <SettledCard who="land_registry" what={settled.what.field_river} counts={countsText(meanwhile(derived.scenario, { id: 'field_river', status: 'awaiting_verification', detail: 'river_past_land', conflict: { record: counted, his: claimed, owner: 'land_map' } }))} />
         <Note kind="assumption" />
       </Stack>
     </div>

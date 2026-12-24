@@ -28,6 +28,19 @@ describe('submit', () => {
     expect(s.history[s.history.length - 1].action).toBe('amend')
   })
 
+  it('a submitted application stands while he changes it: discarding brings it back, sending keeps its number', () => {
+    const amended = [...ready, { type: 'sign_declarations', signed: true }, { type: 'submit' }, { type: 'amend' }, { type: 'answer_herd', answer: 'no' }] as const
+    const open = play('second_year', ...amended)
+    expect(open.sent?.herd.answer).toBe('yes')
+    const back = play('second_year', ...amended, { type: 'discard_changes' })
+    expect(back.answers.submittedAt).not.toBeNull()
+    expect(back.answers.herd.answer).toBe('yes')
+    expect(back.sent).toBeUndefined()
+    const resent = play('second_year', ...amended, { type: 'answer_herd', answer: 'yes' }, { type: 'sign_declarations', signed: true }, { type: 'submit' })
+    expect(resent.reference).toBe(open.reference)
+    expect(resent.sent).toBeUndefined()
+  })
+
   it('reference number is stable', () => {
     expect(referenceNumber('2026-04-28T10:00:00Z')).toBe(referenceNumber('2026-04-28T10:00:00Z'))
     expect(referenceNumber('2026-04-28T10:00:00Z')).toMatch(/^GSA-2026-\d{6}$/)

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Baby, Beef, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, CircleAlert, CircleHelp, Inbox, UserRound, CircleCheck,
+  ArrowLeft, ArrowRight, BadgeCheck, Baby, Beef, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Printer, CircleAlert, CircleHelp, Inbox, UserRound, CircleCheck,
   CircleX, CircleDot, Clock, FileText, FlaskConical, HandCoins, IdCard, Info, Landmark, ListChecks, LocateFixed, Magnet, Map, Minus, Trash2,
   PencilLine, PiggyBank, Plus, Receipt, Redo2, RotateCcw, Satellite, Save, Send, Slash, Sprout, Undo2, Upload, Wheat, X, type LucideIcon,
 } from 'lucide-react'
@@ -47,6 +47,7 @@ const ICONS = {
   disclose: ChevronRight,
   close: X,
   copy: Copy,
+  print: Printer,
   prototype: FlaskConical,
   deadline: Calendar,
   // Parts of the application and what they're about

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RefObject } from 'react'
 import { en } from '../copy/en'
 import type { TaskId } from '../logic/application'
@@ -58,7 +59,7 @@ export function ReadinessDrawer({ open, onClose, onPick, returnFocusTo }: { open
 }
 
 /** One thing in a list that leads to its place: one button with one hover, edge to edge. */
-export function Row({ mark, title, hint, onClick }: { mark: Mark; title: string; hint?: string; onClick?: () => void }) {
+export function Row({ mark, title, hint, children, onClick }: { mark: Mark; title: string; hint?: string; children?: ReactNode; onClick?: () => void }) {
   const body = (
     <>
       <span className="drawer-mark">
@@ -67,6 +68,7 @@ export function Row({ mark, title, hint, onClick }: { mark: Mark; title: string;
       <span className="drawer-text">
         <strong>{title}</strong>
         {hint && <span className="hint">{hint}</span>}
+        {children}
       </span>
       {onClick && <Icon name="disclose" />}
     </>

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { en, formatDate, formatHa, records as copy, tasks } from '../copy/en'
+import { en, formatDate, formatHa, records as copy, settled, tasks, upload } from '../copy/en'
 import type { StepId, TaskId } from '../logic/application'
 import { riverParts, type Source } from '../logic/farm'
 import { roundHa } from '../logic/geometry'
-import { correctionOf, UNCHANGED, type Unchanged } from '../logic/status'
+import { correctionOf, UNCHANGED, type ItemId, type Unchanged } from '../logic/status'
 import { Account } from '../ui/Account'
 import { Button } from '../ui/Button'
 import { Drawer } from '../ui/Drawer'
@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon'
 import { VisuallyHidden } from '../ui/Layout'
 import { SourceTag } from '../ui/SourceTag'
 import { useApp, type AppCtx } from './AppContext'
+import { Settled } from './Settled'
 
 /**
  * How he changes a line: open the task that asks about it, or type the right value, which goes to the
@@ -32,7 +33,7 @@ export interface RecordRow {
   /** Something wrong with it, said in red. */
   problem?: string
   /** Where the line stands. Nothing for what GSA reuses without asking: there's nothing to confirm. */
-  source?: Source
+  source?: Source | 'fix'
   edit?: Edit
 }
 
@@ -62,21 +63,21 @@ export function Records({ step, onOpen }: { step: StepId; onOpen: (id: TaskId) =
   if (!rows || !kind) return null
   return (
     <section className="records" aria-labelledby={`records-${step}`}>
-      <h3 id={`records-${step}`} className="records-title">{copy.titles[kind]}</h3>
+      <div className="records-top">
+        <h3 id={`records-${step}`} className="records-title">{copy.titles[kind]}</h3>
+        {step === 'land' && (
+          <Button onClick={() => go('field', 'new')}>
+            <Icon name="added" size="sm" /> {copy.addField}
+          </Button>
+        )}
+      </div>
       {/* Beside the task this is a summary: the part's outline is the one way to a question, so a line that a task asks about has no Change here. */}
       <RecordList rows={rows} onOpen={onOpen} summary />
-      {(step === 'land' || full) && (
+      {full && (
         <div className="records-foot">
-          {step === 'land' && (
-            <Button className="w-full" onClick={() => go('field', 'new')}>
-              <Icon name="added" size="sm" /> {copy.addField}
-            </Button>
-          )}
-          {full && (
-            <Button ref={opener} className="w-full" onClick={() => setAll(true)}>
-              {copy.more[kind]} <Icon name="disclose" size="sm" />
-            </Button>
-          )}
+          <Button ref={opener} className="w-full" onClick={() => setAll(true)}>
+            {copy.more[kind]} <Icon name="disclose" size="sm" />
+          </Button>
         </div>
       )}
       {full && (
@@ -112,6 +113,8 @@ export function RecordList({ rows, onOpen, summary }: { rows: RecordRow[]; onOpe
 function Row({ row, onOpen }: { row: RecordRow; onOpen: (id: TaskId) => void }) {
   const { dispatch, go } = useApp()
   const [editing, setEditing] = useState(false)
+  // Just sent: the full answer to "what now?", where he sent it. Later, the line says it is being checked.
+  const [sent, setSent] = useState(false)
   const e = row.edit
   if (editing && e && 'correct' in e) {
     return (
@@ -124,6 +127,7 @@ function Row({ row, onOpen }: { row: RecordRow; onOpen: (id: TaskId) => void }) 
           onSave={(value) => {
             dispatch({ type: 'ask_record_check', itemId: e.correct.itemId, what: e.correct.what, value })
             setEditing(false)
+            setSent(true)
           }}
         />
       </div>
@@ -137,7 +141,7 @@ function Row({ row, onOpen }: { row: RecordRow; onOpen: (id: TaskId) => void }) 
         <dt>{row.label}</dt>
         {row.source && (
           <dd>
-            <SourceTag source={row.source}>{copy.state[row.source]}</SourceTag>
+            <SourceTag source={row.source}>{row.source === 'fix' ? en.mark.error : copy.state[row.source]}</SourceTag>
           </dd>
         )}
       </div>
@@ -163,6 +167,11 @@ function Row({ row, onOpen }: { row: RecordRow; onOpen: (id: TaskId) => void }) 
         </dd>
       )}
       {row.sub && <dd className="records-sub">{row.sub}</dd>}
+      {sent && row.source === 'checking' && e && 'correct' in e && (
+        <dd className="records-sent">
+          <Settled id={e.correct.itemId as ItemId} counts={settled.value(row.value)} />
+        </dd>
+      )}
       {row.problem && (
         <dd className="records-problem">
           <Icon name="error" size="sm" /> {row.problem}
@@ -268,7 +277,8 @@ function animalRows(d: Derived, state: State, full: boolean): RecordRow[] | null
     value: String(s.herd.cowsCalved),
     lines: full ? [{ label: period }] : undefined,
     sub: asked ? copy.youSaid(asked) : full ? undefined : period,
-    source: asked ? 'checking' : src('calvings'),
+    // The registry's own number, reused without asking: nothing to answer unless he asked for a check.
+    source: asked ? 'checking' : undefined,
     edit: { correct: { itemId: 'calvings', numeric: true, value: asked ?? String(s.herd.cowsCalved) } },
   })
   return rows
@@ -336,12 +346,13 @@ function documentRows(d: Derived, state: State, full: boolean): RecordRow[] | nu
   const source = done ? ('confirmed' as const) : ('records' as const)
   const edit = { open: 'receipts' as TaskId }
   const blurry = (name?: string) => (name && !sent ? tasks.unreadable.context : undefined)
-  if (!full) return docs.map((doc) => ({ key: doc.id, label: tasks.title.receipts, value: copy.files(doc.files.length), lines: [], problem: blurry(doc.unreadable) && `${doc.unreadable}: ${tasks.unreadable.context.toLowerCase()}`, source: blurry(doc.unreadable) ? undefined : source, edit }))
-  // A file with something wrong says only that: red is the one state that matters until it's fixed.
+  if (!full) return docs.map((doc) => ({ key: doc.id, label: tasks.title.receipts, value: copy.files(doc.files.length), lines: [], problem: blurry(doc.unreadable) && `${doc.unreadable}: ${tasks.unreadable.context.toLowerCase()}`, source: blurry(doc.unreadable) ? 'fix' : source, edit }))
+  // Every file says where it stands, in the same four states as everything else.
   return docs.flatMap((doc) =>
     doc.files.map((f) => {
       const problem = f.name === doc.unreadable ? blurry(f.name) : undefined
-      return { key: f.name, label: f.name, value: formatDate(f.date), lines: [], problem, source: problem ? undefined : source, edit }
+      const isNew = f.name === doc.unreadable && sent
+      return { key: f.name, label: f.name, value: isNew ? upload.today[0].toUpperCase() + upload.today.slice(1) : formatDate(f.date), lines: [], problem, source: problem ? 'fix' : source, edit }
     }),
   )
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { Action, Actor, Answers, AppState } from './actions'
 import { derive } from '../logic/derive'
 import { caseState } from '../logic/advisor'
-import { submitCheck } from '../logic/submit'
+import { referenceNumber, submitCheck } from '../logic/submit'
 import { loadSavedAt, loadState, saveSavedAt, saveState } from './persist'
 import { MILAN_CASE, type ScenarioId } from '../data/scenarios'
 
@@ -127,8 +127,12 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
   if (action.type === 'advisor_act') {
     // Resolved needs the record owner's decision, and only after the case was referred to that owner.
     if (action.act === 'owner_decided' && (!action.outcome || caseState(state.advisor.log, action.caseId) !== 'waiting_office')) return state
-    const entry = { caseId: action.caseId, act: action.act, at, ...(action.outcome ? { outcome: action.outcome } : {}) }
+    const entry = { caseId: action.caseId, act: action.act, at, ...(action.outcome ? { outcome: action.outcome } : {}), ...(action.note ? { note: action.note } : {}) }
     return { ...state, advisor: { log: [...state.advisor.log, entry] } }
+  }
+  if (action.type === 'undo_advisor') {
+    const last = state.advisor.log.map((l) => l.caseId === action.caseId && l.act !== 'opened').lastIndexOf(true)
+    return last < 0 ? state : { ...state, advisor: { log: state.advisor.log.filter((_, i) => i !== last) } }
   }
   // His reply goes back to Jelena: the next action is hers again.
   if (action.type === 'reply_to_jelena') {
@@ -153,6 +157,11 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
     const d = derive(state)
     if (!submitCheck(d.readiness, state.answers.declarationsSigned).canSubmit) return state
   }
+  // His submitted application stands while he changes it, and comes back whole if he discards the changes.
+  if (action.type === 'discard_changes') {
+    if (!state.sent) return state
+    return { ...state, answers: state.sent, sent: undefined, past: [], history: [...state.history, { at, actor: 'Milan', action: action.type }] }
+  }
   const actor: Actor = state.role === 'advisor' ? 'Jelena' : 'Milan'
   const answers = reduceAnswers(state.answers, action, at)
   return {
@@ -160,6 +169,8 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
     answers,
     past: UNDOABLE.has(action.type) && answers !== state.answers ? [...state.past, state.answers].slice(-PAST_LIMIT) : state.past,
     history: [...state.history, { at, actor, action: action.type }],
+    ...(action.type === 'submit' ? { reference: state.reference ?? referenceNumber(at), sent: undefined } : {}),
+    ...(action.type === 'amend' ? { sent: state.answers, past: [] } : {}),
   }
 }
 

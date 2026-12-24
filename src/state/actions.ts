@@ -105,12 +105,19 @@ export interface AppState {
   /** Earlier answers, newest last, so his last answer can be undone. */
   past: Answers[]
   history: HistoryEntry[]
+  /** The number on his receipt, given when he first submits and kept when he sends changes. */
+  reference?: string
+  /** What he submitted, while he is changing it: it stands until he sends his changes, and discarding them brings it back. */
+  sent?: Answers
 }
 
 export type Action =
   | { type: 'set_scenario'; scenarioId: ScenarioId }
   | { type: 'set_role'; role: Role }
-  | { type: 'advisor_act'; caseId: string; act: AdvisorAct; outcome?: Outcome }
+  /** `note`: what she asks the farmer for. */
+  | { type: 'advisor_act'; caseId: string; act: AdvisorAct; outcome?: Outcome; note?: string }
+  /** Takes back her last act on a case. */
+  | { type: 'undo_advisor'; caseId: string }
   | { type: 'answer_herd'; answer: YesNo }
   | { type: 'set_herd_count'; count: number | null }
   | { type: 'send_to_jelena'; itemId: string; note: string }
@@ -142,4 +149,5 @@ export type Action =
   | { type: 'sign_declarations'; signed: boolean }
   | { type: 'submit' }
   | { type: 'amend' }
+  | { type: 'discard_changes' }
   | { type: 'reset' }
