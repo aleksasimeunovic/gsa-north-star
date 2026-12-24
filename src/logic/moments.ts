@@ -133,11 +133,11 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   animals: { actions: [{ type: 'answer_bank', answer: 'yes' }], route: 'apply/step-animals' },
   // Dedovina, still in his late father's name, with the rest of Land done.
   service_milan: { actions: landBefore, route: 'apply/task-field_upper' },
-  service_jelena: { actions: [...landBefore, sentDedovina], route: 'queue', role: 'advisor' },
+  service_jelena: { actions: [...landBefore, sentDedovina], route: 'queue/milan_dedovina', role: 'advisor' },
   // Jelena asked for his inheritance decision: he adds the photo on his phone.
   service_upload: { actions: asked, route: 'apply/task-field_upper' },
   // His papers are in: she refers it, then records the land registry's decision.
-  service_refer: { actions: papersIn, route: 'queue', role: 'advisor' },
+  service_refer: { actions: papersIn, route: 'queue/milan_dedovina', role: 'advisor' },
   // The land registry put Dedovina in his name: he sees it on his phone.
   service_outcome: {
     actions: [...papersIn, jelena('referred'), { type: 'advisor_act', caseId: 'milan_dedovina', act: 'owner_decided', outcome: 'changed' }],

@@ -1,6 +1,6 @@
 // All UI text. British spelling, plain language, short sentences, no em dashes.
 import { FIELD_NAMES } from '../data/scenarios'
-import type { FieldId, PartCrop, MeasureId, Office, ScenarioId } from '../data/scenarios'
+import type { FieldId, PartCrop, MeasureId, CaseKind, ScenarioId } from '../data/scenarios'
 import type { StepId, WorkId } from '../logic/application'
 import type { CaseState } from '../logic/advisor'
 import type { Outcome } from '../state/actions'
@@ -113,8 +113,6 @@ export const en = {
     milk: 'Milk premium',
     fattening: 'Fattening cattle',
   } satisfies Record<MeasureId, string>,
-  offices: { animal_registry: 'the animal registry', land_registry: 'the land registry' } satisfies Record<Office, string>,
-
   impact: {
     river_unsown: (ha: string, about: string) => `Nothing is sown on ${ha} of ${FIELD_NAMES.river}, about ${about} less`,
     road_took_area: (ha: string, about: string) => `The road took ${ha}, about ${about} less`,
@@ -247,6 +245,24 @@ export const after = {
   undo: 'Undo',
   undoLabel: 'Undo your last answer',
 }
+
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
+/** A problem with Jelena, as the farmer reads it at each step: his part, whether he has to do anything, what happens next. */
+const handoff = (office: string, paper: string, blocks = false): Record<CaseState, [string, string, string]> => {
+  const submit = blocks ? 'You can submit once this is done' : 'You can still submit'
+  return {
+    assigned: ['Sent to Jelena', 'No, unless she contacts you', `She takes it to ${office}, or asks you for a paper. ${submit}`],
+    waiting_farmer: [`Send Jelena your ${paper}`, 'Yes, add a photo of it', `Jelena takes it to ${office}. ${submit}`],
+    waiting_office: ['Done', 'No, unless they contact you', `${capital(office)} checks it, and the result appears here. ${submit}`],
+    resolved: ['Done', 'No', 'Nothing more'],
+  }
+}
+const handoffLine = (office: string, paper: string): Record<CaseState, string> => ({
+  assigned: 'Jelena says who acts next',
+  waiting_farmer: `Jelena needs your ${paper}`,
+  waiting_office: `${capital(office)} checks it`,
+  resolved: `${capital(office)} has decided`,
+})
 
 export const tasks = {
   title: {
@@ -390,11 +406,8 @@ export const tasks = {
     line: {
       none: 'You choose who takes it to the land registry',
       self: 'You take your papers to the land registry',
-      assigned: 'Jelena says who acts next',
-      waiting_farmer: 'Jelena needs your inheritance decision',
-      waiting_office: 'The land registry checks your papers',
-      resolved: 'The land registry has decided',
-    } satisfies Record<CaseState | 'none' | 'self', string>,
+      ...handoffLine('the land registry', 'inheritance decision'),
+    } as Record<CaseState | 'none' | 'self', string>,
     asks: 'Jelena asks for a photo of your inheritance decision',
     upload: 'Add a photo of it',
     file: 'Inheritance decision.jpg',
@@ -403,14 +416,11 @@ export const tasks = {
       kept: `The land registry kept your father's name on ${FIELD_NAMES.upper}. Ask Jelena what it needs`,
     } satisfies Record<Outcome, string>,
     counts: `${FIELD_NAMES.upper} still counts in full. No change to your estimate`,
-    /** His part, whether he has to do anything, and what happens next, at each step. */
+    /** Taking it there himself; with Jelena, the same words as any problem she has. */
     answers: {
       self: ['Take your inheritance decision there', 'Yes, go to the land registry', 'It checks your papers and changes the owner. You can still submit'],
-      assigned: ['Sent to Jelena', 'No, unless she contacts you', 'She takes it to the land registry, or asks you for a paper. You can still submit'],
-      waiting_farmer: ['Send Jelena your inheritance decision', 'Yes, add a photo of it here', 'Jelena takes it to the land registry. You can still submit'],
-      waiting_office: ['Done', 'No, unless they contact you', 'It checks your papers and changes the owner. You can still submit'],
-      resolved: ['Done', 'No', 'Nothing more'],
-    } satisfies Record<CaseState | 'self', [string, string, string]>,
+      ...handoff('the land registry', 'inheritance decision'),
+    } as Record<CaseState | 'self', [string, string, string]>,
   },
 
   river: {
@@ -600,6 +610,8 @@ export const tasks = {
 
 /** Anything someone else settles, in the same words wherever it appears. */
 export const settled = {
+  handoff,
+  handoffLine,
   part: 'Your part',
   who: 'Who settles it',
   todo: 'Do you need to do anything?',
@@ -1050,46 +1062,112 @@ export const advisor = {
   tabs: { label: 'Your work', cases: 'Cases', farmers: 'Farmers' },
   view: 'Advisor view',
   title: 'Problems sent to you',
-  shortcuts: 'J next, K previous, O open',
+  shortcuts: [['J', 'next'], ['K', 'previous'], ['O', 'open']],
   listLabel: 'Cases',
   /** Each state names who acts next. */
   state: {
     assigned: 'Needs you',
-    waiting_office: 'Referred, awaiting a response',
     waiting_farmer: 'Needs the farmer',
+    waiting_office: 'Referred',
     resolved: 'Resolved',
   } satisfies Record<CaseState, string>,
-  /** The same words as on Milan's phone, so the handoff reads as one line of who acts next. */
+  /** `name` is the farmer's: on her desk he is never "you". */
   next: {
-    assigned: () => 'Next: Jelena',
-    waiting_office: (office: string) => `Next: ${office}`,
-    waiting_farmer: () => 'Next: Milan',
-    resolved: () => 'Done',
-  } satisfies Record<CaseState, (office: string) => string>,
-  reply: "Farmer's reply",
+    assigned: () => 'Next: you',
+    waiting_office: (_: string, office: string) => `Next: ${office}`,
+    waiting_farmer: (name: string) => `Next: ${name}`,
+    resolved: () => 'Resolved',
+  } satisfies Record<CaseState, (name: string, office: string) => string>,
   blocks: 'Blocks submission',
   deadline: (d: string) => `Application deadline ${d}`,
   followUp: (d: string) => `Follow up on ${d} if there's no answer`,
-  kind: { inherited_parcel: `${FIELD_NAMES.upper}, still in his late father's name` },
-  note: "Farmer's explanation",
-  noNote: 'No explanation',
-  record: 'Land registry',
+  followUpShort: (d: string) => `Follow up ${d}`,
+  /** Each kind of problem: what it is in one line, the record's side, the paper she may ask for, how it can end, what counts meanwhile. */
+  kind: {
+    inherited_parcel: {
+      problem: `${FIELD_NAMES.upper}, still in his late father's name`,
+      record: 'Land registry',
+      paper: 'inheritance decision',
+      outcome: { changed: 'Now in his name', kept: "Stays in his late father's name" },
+      counts: '',
+    },
+    ownership: {
+      problem: 'A bought parcel still in the name of the seller',
+      record: 'Land registry',
+      paper: 'sale contract',
+      outcome: { changed: 'Now in the name of the farmer', kept: 'Stays in the name of the seller' },
+      counts: "The parcel still counts. No change to your estimate",
+    },
+    bank_account: {
+      problem: 'The bank closed the account for payments',
+      record: 'The bank',
+      paper: 'bank statement with the new account',
+      outcome: { changed: 'The new account is on the register', kept: 'The old account stays on the register' },
+      counts: 'No change to your estimate',
+    },
+    herd_count: {
+      problem: 'The herd count differs from the animal registry',
+      record: 'Animal registry',
+      paper: 'movement papers for the animals',
+      outcome: { changed: 'The registry changed its count', kept: 'The registry keeps its count' },
+      counts: "The registry's number. No change to your estimate",
+    },
+    neighbour_overlap: {
+      problem: 'A strip of land declared by two farmers',
+      record: 'Land map',
+      paper: 'contract for the land',
+      outcome: { changed: 'The strip is with this farmer', kept: 'The strip is with the neighbour' },
+      counts: 'The strip counts for neither farmer',
+    },
+    unreadable_receipt: {
+      problem: "A receipt GSA can't read",
+      record: 'Document',
+      paper: 'clearer photo of the receipt',
+      outcome: { changed: 'The receipt was accepted', kept: 'The receipt was not accepted' },
+      counts: "The receipt doesn't count",
+    },
+  } satisfies Record<CaseKind, { problem: string; record: string; paper: string; outcome: Record<Outcome, string>; counts: string }>,
+  says: (name: string) => `${name} says`,
+  note: (name: string) => `From ${name}`,
+  noNote: (name: string) => `${name} added no note`,
   parcelRecord: (owner: string, ha: string) => `${ha}, in the name of ${owner}, his late father`,
-  inApp: "In Milan's application",
-  outcome: { changed: 'Now in his name', kept: "Stays in his late father's name" } satisfies Record<Outcome, string>,
+  parcelNow: (farmer: string, ha: string) => `${ha}, in the name of ${farmer}`,
+  sees: (name: string) => `What ${name} sees`,
+  willSee: (name: string) => `What ${name} will see`,
+  goesTo: (who: string) => `The case goes to ${who}`,
+  sentTo: (who: string) => `Sent to ${who}`,
+  decisionSaved: 'Decision recorded',
+  nothingLeft: 'Nothing left to do',
+  undo: 'Undo',
+  undoHint: 'Take back what you just did',
   empty: 'Nothing has been sent to you yet',
   act: {
-    referred: (office: string) => `Refer to ${office}`,
-    asked_farmer: 'Ask the farmer',
+    refer: (office: string) => `Refer to ${office}`,
+    ask: (name: string) => `Ask ${name} for a document`,
     decided: (office: string) => `Record the decision of ${office}`,
-    openApp: 'Open his application',
+    decidedAsk: (office: string) => `What did ${office} decide?`,
+    openApp: (name: string) => `Open ${name}'s application`,
+    send: 'Send',
+    cancel: 'Cancel',
   },
-  historyTitle: 'Action history',
+  historyTitle: 'What happened',
+  activityTitle: 'All activity on the application',
+  activityMore: 'Show all activity',
+  activityLess: 'Show only this case',
   historyHead: { when: 'When', who: 'Who', what: 'What' },
+  otherChange: 'Changed something in the application',
+  /** On this case, with who and where. */
+  events: {
+    send_to_jelena: () => 'Sent the problem to Jelena',
+    opened: () => 'Opened the case',
+    asked_farmer: (name: string) => `Asked ${name} for a document`,
+    farmer_replied: () => 'Sent the document',
+    referred: (_: string, office: string) => `Referred it to ${office}`,
+    owner_decided: (_: string, office: string) => `Recorded the decision of ${office}`,
+  } as Record<string, (name: string, office: string) => string>,
   history: {
     answer_herd: 'Answered: herd',
     set_herd_count: 'Gave his cattle count',
-    send_to_jelena: 'Sent the problem to Jelena',
     ask_record_check: 'Asked for a correction',
     answer_river: `Answered: ${FIELD_NAMES.river}`,
     set_split: `Split ${FIELD_NAMES.river}`,
@@ -1097,9 +1175,7 @@ export const advisor = {
     answer_pigs: 'Answered: pigs',
     choose_measures: 'Chose incentives',
     save_measure: 'Added what an incentive needs',
-    reply_to_jelena: 'Replied to Jelena',
     undo: 'Undid his last answer',
-    farmer_replied: 'Farmer sent what she asked for',
     confirm: 'Confirmed a part',
     answer_bank: 'Answered: account',
     set_bank_account: 'Gave his account',
@@ -1108,10 +1184,11 @@ export const advisor = {
     sign_declarations: 'Signed the declaration',
     submit: 'Submitted the application',
     amend: 'Reopened to amend',
-    opened: 'Opened the case',
-    referred: 'Referred to the record owner',
-    asked_farmer: 'Asked the farmer',
-    owner_decided: "Recorded the owner's decision",
+    discard_changes: 'Discarded his changes',
+    answer_bought: 'Answered: the parcel he bought',
+    answer_inherited: `Takes ${FIELD_NAMES.upper} to the land registry himself`,
+    save_field: 'Added a field',
+    remove_field: 'Deleted a field',
   } as Record<string, string>,
 }
 

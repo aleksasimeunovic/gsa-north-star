@@ -1,7 +1,8 @@
 import { en, formatDinars, formatHa, settled as copy, tasks } from '../copy/en'
-import { milanCaseState } from '../logic/advisor'
+import { milanCaseState, milanOutcome } from '../logic/advisor'
 import { correctionOf, UNCHANGED, type Item, type ItemId } from '../logic/status'
 import { caseTrack, holderOf, meanwhile, meanwhileAdded, trackOf, type Holder, type Meanwhile, type Track as TrackData } from '../logic/waiting'
+import { Banner } from '../ui/Banner'
 import { Answers } from '../ui/Fact'
 import { Track } from '../ui/Track'
 import { useApp, type AppCtx } from './AppContext'
@@ -64,8 +65,16 @@ export function nextLine(item: Item, state: AppCtx['state']) {
  * The one card for anything someone else settles, the same for the herd, the road, his name, a neighbour's field
  * and Dedovina: who acts next, whether he has to do anything, what happens next and what counts until then.
  */
-export function SettledCard({ who, what, counts, track, line, rows }: { who: Holder; what: string; counts: string; track?: TrackData; line?: string; rows?: [part: string, todo: string, next: string] }) {
+export function SettledCard({ who, what, counts, track, line, rows, outcome }: { who: Holder; what: string; counts: string; track?: TrackData; line?: string; rows?: [part: string, todo: string, next: string]; outcome?: string }) {
   const name = en.holders[who]
+  // Settled: what the record's owner decided is all that is left to say.
+  if (outcome)
+    return (
+      <div className="settled">
+        <WhoNext track={track!} />
+        <Banner tone="success">{outcome}</Banner>
+      </div>
+    )
   const [part, todo, next] = rows ?? [copy.done, copy.nothing, copy.checks(name, what)]
   return (
     <div className="settled">
@@ -99,6 +108,7 @@ export function Settled({ id, counts }: { id: ItemId; counts?: string }) {
       track={trackOf(item, jelena)}
       line={nextLine(item, state)}
       rows={inherited ? tasks.inherit.answers[jelena ?? 'self'] : undefined}
+      outcome={item.detail === 'inherit_settled' ? tasks.inherit.outcome[milanOutcome(state) ?? 'kept'] : undefined}
     />
   )
 }

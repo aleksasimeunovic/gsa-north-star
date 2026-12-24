@@ -131,8 +131,9 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
     return { ...state, advisor: { log: [...state.advisor.log, entry] } }
   }
   if (action.type === 'undo_advisor') {
+    // Only her own last act: once the farmer has answered it, there is nothing to take back.
     const last = state.advisor.log.map((l) => l.caseId === action.caseId && l.act !== 'opened').lastIndexOf(true)
-    return last < 0 ? state : { ...state, advisor: { log: state.advisor.log.filter((_, i) => i !== last) } }
+    return last < 0 || state.advisor.log[last].act === 'farmer_replied' ? state : { ...state, advisor: { log: state.advisor.log.filter((_, i) => i !== last) } }
   }
   // His reply goes back to Jelena: the next action is hers again.
   if (action.type === 'reply_to_jelena') {

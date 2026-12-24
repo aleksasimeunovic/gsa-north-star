@@ -1,8 +1,11 @@
-import { MILAN_CASE, type AdvisorCaseSeed } from '../data/scenarios'
+import { SEED_CASES } from '../data/advisorCases'
+import { MILAN_CASE, SCENARIOS, type CaseKind, type Office, type Polygon } from '../data/scenarios'
 import type { AdvisorAct, AdvisorLogEntry, AppState, Outcome } from '../state/actions'
+import type { EvidenceSource } from './opening'
 
 export interface HistoryLine {
   at: string
+  /** The farmer, or Jelena. */
   actor: string
   action: string // action type or advisor act, turned into words by copy
 }
@@ -13,16 +16,35 @@ export interface HistoryLine {
  */
 export type CaseState = 'assigned' | 'waiting_office' | 'waiting_farmer' | 'resolved'
 
-export interface AdvisorCase extends AdvisorCaseSeed {
+export interface AdvisorCase {
+  id: string
+  farmer: string
+  kind: CaseKind
+  owner: Office
+  sentAt: string
+  note: string
+  /** The farmer can't submit until this is sorted. */
+  blocksSubmission: boolean
+  deadline: string
   state: CaseState
-  history: HistoryLine[]
-  /** The farmer's latest reply to her question. */
+  /** What happened on this case, and nothing else. */
+  events: HistoryLine[]
+  /** Everything on the application, this case included. */
+  activity: HistoryLine[]
+  /** What the farmer sent when she asked: a file, by name. */
   reply?: string
   /** The record owner's decision, once there is one. */
   outcome?: Outcome
   /** When she should chase the office, once referred. */
   followUp?: string
+  /** For an invented case: where the record comes from, and both sides of it. Milan's comes from his application. */
+  facts?: { evidence: { source: EvidenceSource; on?: string }; record: string; says: string }
+  /** The parcel, for the map. */
+  parcel?: Polygon
 }
+
+/** The name on her desk: "Ask Milan for a document". */
+export const firstName = (farmer: string) => farmer.split(' ')[0]
 
 const STATE_OF: Partial<Record<AdvisorAct, CaseState>> = {
   referred: 'waiting_office',
@@ -42,9 +64,12 @@ export function followUpDate(referredOn: string, deadline: string): string {
   return new Date(from + Math.floor((to - from) / DAY_MS / 2) * DAY_MS).toISOString().slice(0, 10)
 }
 
+/** Everything done on one case: what an invented one arrives with, then what she did here. */
+const caseLog = (log: AdvisorLogEntry[], caseId: string) => [...(SEED_CASES.find((c) => c.id === caseId)?.log ?? []), ...log.filter((l) => l.caseId === caseId)]
+
 /** A case is Jelena's until an act hands the next step to someone else. Opening it changes nothing. */
 export function caseState(log: AdvisorLogEntry[], caseId: string): CaseState {
-  const acts = log.filter((l) => l.caseId === caseId && STATE_OF[l.act])
+  const acts = caseLog(log, caseId).filter((l) => STATE_OF[l.act])
   return acts.length ? STATE_OF[acts[acts.length - 1].act]! : 'assigned'
 }
 
@@ -74,35 +99,47 @@ export function byPriority(x: AdvisorCase, y: AdvisorCase): number {
   )
 }
 
+/** The same line twice in a row is one thing that happened, said once, with its last time. */
+export function withoutRepeats(lines: HistoryLine[]): HistoryLine[] {
+  return lines.filter((l, i) => {
+    const next = lines[i + 1]
+    return !next || next.action !== l.action || next.actor !== l.actor
+  })
+}
+
+const byTime = (x: HistoryLine, y: HistoryLine) => x.at.localeCompare(y.at)
+
 /**
  * Jelena's queue: only problems a farmer sent her, each with its context.
- * Milan's case appears once he has sent it, with his own values, note and history.
+ * Milan's case appears once he has sent it, with his own values, note and history; the rest are invented.
  */
 export function advisorQueue(state: AppState): AdvisorCase[] {
+  const { today, window: w } = SCENARIOS[state.scenarioId]
   const sent = [...state.answers.requests].reverse().find((r) => r.kind === 'jelena' && r.itemId === SENT_ITEM)
-  const seeds: AdvisorCaseSeed[] = []
-  if (sent) {
-    seeds.push({
-      ...MILAN_CASE,
-      sentAt: sent.at,
-      note: sent.note,
-      history: state.history.map((h) => ({ at: h.at, actor: h.actor, action: h.action })),
-    })
-  }
-
-  return seeds
-    .map((c): AdvisorCase => {
-      const log = state.advisor.log.filter((l) => l.caseId === c.id)
+  const cases = [
+    ...(sent ? [{ ...MILAN_CASE, sentAt: sent.at, note: sent.note, facts: undefined, before: state.history.map((h) => ({ at: h.at, actor: h.actor as string, action: h.action as string })) }] : []),
+    ...SEED_CASES.map(({ evidence, record, says, log: _, ...c }) => ({ ...c, facts: { evidence, record, says }, before: [] as HistoryLine[], parcel: undefined })),
+  ]
+  return cases
+    .map(({ before, ...c }): AdvisorCase => {
+      const log = caseLog(state.advisor.log, c.id)
+      const last = (act: AdvisorAct) => [...log].reverse().find((l) => l.act === act)
       const st = caseState(state.advisor.log, c.id)
-      const referred = [...log].reverse().find((l) => l.act === 'referred')
+      const referred = last('referred')
+      const farmer = firstName(c.farmer)
+      const acts = log.map((l) => ({ at: l.at, actor: l.act === 'farmer_replied' ? farmer : 'Jelena', action: l.act as string }))
+      const arrived = { at: c.sentAt, actor: farmer, action: 'send_to_jelena' }
+      // Dates follow the prototype clock: a referral made today counts from the scenario's today.
+      const on = referred && (referred.at.slice(0, 10) > today ? today : referred.at.slice(0, 10))
       return {
         ...c,
+        deadline: w.closes,
         state: st,
-        reply: [...log].reverse().find((l) => l.act === 'farmer_replied')?.note,
-        outcome: [...log].reverse().find((l) => l.act === 'owner_decided')?.outcome,
-        // Dates follow the prototype clock: a referral made today counts from the scenario's today.
-        ...(st === 'waiting_office' && referred ? { followUp: followUpDate(c.today, c.deadline) } : {}),
-        history: [...c.history, ...log.filter((l) => l.act !== 'farmer_replied').map((l) => ({ at: l.at, actor: 'Jelena', action: l.act }))].sort((x, y) => x.at.localeCompare(y.at)),
+        reply: last('farmer_replied')?.note,
+        outcome: last('owner_decided')?.outcome,
+        ...(st === 'waiting_office' && on ? { followUp: followUpDate(on, w.closes) } : {}),
+        events: withoutRepeats([arrived, ...acts.filter((l) => l.action !== 'opened')].sort(byTime)),
+        activity: withoutRepeats([...(before.length ? before.filter((h) => h.action !== 'reply_to_jelena') : [arrived]), ...acts].sort(byTime)),
       }
     })
     .sort(byPriority)

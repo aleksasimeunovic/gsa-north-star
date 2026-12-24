@@ -40,9 +40,11 @@ describe('recording moments', () => {
 
   it("the service clips: Dedovina to send, then in Jelena's queue", () => {
     expect(item('service_milan', 'field_upper')?.detail).toBe('inherit_unanswered')
-    expect(advisorQueue(moment('service_jelena').state).map((c) => [c.id, c.state])).toEqual([['milan_dedovina', 'assigned']])
+    const milan = (id: 'service_jelena' | 'service_refer') => advisorQueue(moment(id).state).find((c) => c.id === 'milan_dedovina')
+    expect(milan('service_jelena')?.state).toBe('assigned')
+    expect(moment('service_jelena').route).toBe('queue/milan_dedovina')
     expect(item('service_upload', 'field_upper')?.detail).toBe('inherit_jelena_asks')
-    expect(advisorQueue(moment('service_refer').state)[0]).toMatchObject({ state: 'assigned', reply: 'Inheritance decision.jpg' })
+    expect(milan('service_refer')).toMatchObject({ state: 'assigned', reply: 'Inheritance decision.jpg' })
     expect(item('service_outcome', 'field_upper')?.detail).toBe('inherit_settled')
   })
 

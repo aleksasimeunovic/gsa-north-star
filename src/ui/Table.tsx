@@ -4,7 +4,7 @@ export function Table({ caption, head, rows }: { caption: string; head: string[]
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full border-collapse text-sm">
-        <caption className="px-4 pt-3 pb-2 text-left font-semibold">{caption}</caption>
+        <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b bg-muted/60">{head.map((h) => <th key={h} scope="col" className="px-4 py-2 text-left font-medium text-muted-foreground">{h}</th>)}</tr>
         </thead>

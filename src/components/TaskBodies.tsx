@@ -7,7 +7,6 @@ import { riverParts } from '../logic/farm'
 import { roundHa, sameLine, scaledHa } from '../logic/geometry'
 import { impactOf, type Item, type ItemId, correctionOf, UNCHANGED } from '../logic/status'
 import type { Confirmable, YesNo } from '../state/actions'
-import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { Compare, Inline, Stack, Text, VisuallyHidden } from '../ui/Layout'
@@ -174,11 +173,10 @@ function InheritedBody() {
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
   const send = () => dispatch({ type: 'send_to_jelena', itemId: `field_${inh.fieldId}`, note: note.trim() })
-  const settled = item.detail === 'inherit_settled'
   return (
     <Stack gap="section">
       {/* The record is the evidence for his choice; once Jelena needs a paper from him, the paper is what matters. */}
-      {jelena !== 'waiting_farmer' && (
+      {jelena !== 'waiting_farmer' && jelena !== 'resolved' && (
         <Compare long
           items={[
             { label: t.owner, value: t.ownerValue(inh.owner) },
@@ -189,7 +187,6 @@ function InheritedBody() {
       {!jelena && <Text>{t.why}</Text>}
       {/* Who acts next, in every state: before he sends it as the way it goes, after it inside the card. */}
       {jelena || item.detail === 'inherit_self' ? <Settled id={item.id} /> : <WhoNext track={trackOf(item)} line={t.line.none} />}
-      {settled && <Banner tone="success">{t.outcome[milanOutcome(state) ?? 'kept']}</Banner>}
       {(jelena || item.detail === 'inherit_self') && <Note kind="assumption" />}
       {jelena === 'waiting_farmer' && (
         // In the card's own flow, never pinned: the card above it is always whole.

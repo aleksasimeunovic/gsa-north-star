@@ -350,28 +350,10 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
 }
 
 
-// Advisor mode: only escalated problems reach Jelena.
-export type CaseKind = 'inherited_parcel'
+// Advisor mode: only escalated problems reach Jelena. The invented ones that fill her queue are in advisorCases.ts.
+export type CaseKind = 'inherited_parcel' | 'ownership' | 'bank_account' | 'herd_count' | 'neighbour_overlap' | 'unreadable_receipt'
 
-export type Office = 'animal_registry' | 'land_registry'
-
-export interface AdvisorCaseSeed {
-  id: string
-  farmer: string
-  kind: CaseKind
-  sentAt: string
-  note: string
-  /** The farmer can't submit until this is sorted. */
-  blocksSubmission: boolean
-  deadline: string
-  owner: Office
-  /** The prototype clock (assumption), so follow-up dates mean something. */
-  today: string
-  /** The parcel, for a small map preview. */
-  parcel?: Polygon
-  /** Earlier history on the application before it reached Jelena. */
-  history: { at: string; actor: string; action: string }[]
-}
+export type Office = 'animal_registry' | 'land_registry' | 'paying_agency' | 'farm_register'
 
 export const ADVISOR = {
   name: 'Jelena',
@@ -382,16 +364,11 @@ export const ADVISOR = {
  * Milan's Dedovina, still in his late father's name: filled in from his own request once he sends it.
  * It doesn't block his application; only the owner on the record waits for the land registry.
  */
-export const MILAN_CASE: AdvisorCaseSeed = {
+export const MILAN_CASE = {
   id: 'milan_dedovina',
-  farmer: 'Milan Dragović',
-  kind: 'inherited_parcel',
-  sentAt: '2026-04-28T09:12:00Z',
-  note: '',
+  farmer: BASE.generalData.holder,
+  kind: 'inherited_parcel' as CaseKind,
+  owner: 'land_registry' as Office,
   blocksSubmission: false,
-  deadline: '2026-05-26',
-  owner: 'land_registry',
-  today: '2026-04-28',
   parcel: FIELDS.find((f) => f.id === 'upper')!.polygon,
-  history: [],
 }

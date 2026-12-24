@@ -116,7 +116,8 @@
 .evidence-tag[data-kind='suspect'] { border: 1px dashed var(--warning); background: var(--warning-surface); color: var(--warning-text); }
 
 .farmer-list { list-style: none; margin: 0 calc(-1 * var(--space-3)); padding: 0; display: flex; flex-direction: column; gap: var(--gap-row); }
-.farmer-row { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: var(--gap-list); align-items: start; padding: var(--space-3); border: 0; border-radius: 12px; background: none; font: inherit; color: var(--foreground); text-align: left; cursor: pointer; transition: background-color 0.15s; }
+.farmer-row { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--gap-list); align-items: start; padding: var(--space-3); border: 0; border-radius: 12px; background: none; font: inherit; color: var(--foreground); text-align: left; cursor: pointer; transition: background-color 0.15s; }
+@media (max-width: 639px) { .farmer-row { grid-template-columns: auto 1fr auto; } }
 .farmer-row:hover { background: var(--hover); }
 .farmer-row[aria-current] { background: var(--muted); box-shadow: inset 0 0 0 1px var(--hover-border); }
 .farmer-row > svg { margin-top: 2px; color: var(--muted-foreground); }
@@ -231,7 +232,7 @@
 .drawer-list { list-style: none; padding: 0; margin: 0 calc(-1 * var(--space-3)); display: flex; flex-direction: column; gap: var(--gap-row); }
 /* Rows reach out to the card's edge on every side, the foot too, so the last row's hover is as far from the bottom as from the sides */
 :is(.part-summary, .card, .drawer-section) > .drawer-list:last-child { margin-bottom: calc(-1 * var(--space-3)); }
-.drawer-row { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: var(--gap-list); align-items: start; padding: var(--space-3); border: 0; border-radius: 12px; background: none; font: inherit; color: var(--foreground); text-align: left; cursor: pointer; transition: background-color 0.15s; }
+.drawer-row { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--gap-list); align-items: start; padding: var(--space-3); border: 0; border-radius: 12px; background: none; font: inherit; color: var(--foreground); text-align: left; cursor: pointer; transition: background-color 0.15s; }
 .drawer-row[data-static] { cursor: default; grid-template-columns: auto 1fr; }
 button.drawer-row:hover { background: var(--hover); }
 .drawer-row > svg:last-child { align-self: center; color: var(--muted-foreground); }
@@ -543,16 +544,6 @@ button.drawer-row:hover { background: var(--hover); }
 }
 
 /* Advisor mode: Jelena at a desk */
-.queue-layout { display: flex; flex-direction: column; gap: var(--gap-object); padding-top: var(--space-4); }
-@media (min-width: 960px) { .queue-layout { flex-direction: row; align-items: flex-start; } .queue-list { flex: 2; } .queue-detail { flex: 3; } }
-.queue-group + .queue-group { margin-top: var(--space-6); }
-.queue-row { display: flex; gap: var(--gap-inline); align-items: flex-start; padding: var(--space-1) var(--space-3); border-radius: 12px; }
-.queue-row[data-current] { background: var(--card); box-shadow: var(--shadow-card); border: 1px solid var(--border); }
-.queue-open { font: inherit; text-align: left; background: none; border: 0; padding: var(--space-2) 0; cursor: pointer; color: var(--foreground); display: flex; flex-direction: column; gap: var(--gap-row); }
-.queue-who { font-weight: 600; }
-.queue-meta { font-size: 0.875rem; color: var(--muted-foreground); }
-.queue-state { font-weight: 500; font-size: 0.875rem; }
-.queue-row[data-state='resolved'] .queue-open { color: var(--muted-foreground); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .next-top { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--gap-list) var(--gap-group); }
 .next-titles { display: flex; flex-direction: column; gap: var(--gap-heading); min-width: min(100%, 16rem); flex: 1; }
@@ -635,7 +626,7 @@ button.drawer-row:hover { background: var(--hover); }
 /* On a computer the application is exactly the window: header, stepper, the part filling the rest, the action bar.
    Nothing scrolls the page; a map task's map takes all the room its card has. */
 @media (min-width: 1024px) and (min-height: 600px) {
-  .page[data-screen='apply'] { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(var(--bar-h) + var(--space-4)); }
+  .page[data-screen='apply'] { height: 100dvh; display: flex; flex-direction: column; overflow: clip; padding-bottom: calc(var(--bar-h) + var(--space-4)); }
   .page[data-screen='apply'] .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .page[data-screen='apply'] .step { flex: 1; min-height: 0; }
   .page[data-screen='apply'] .app-layout { flex: 1; min-height: 0; align-items: stretch; }
@@ -951,3 +942,48 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
   .page, body { background: none; }
   .receipt-card, .receipt-section { box-shadow: none; break-inside: avoid; }
 }
+
+/* Jelena's desk: her cases on the left, the open one on the right, each scrolling on its own (round 31). */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-object); padding-top: var(--space-4); }
+.desk-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-list); }
+.desk-head h1 { font-size: 1.5rem; }
+.desk-list, .case { background: var(--card); border: 1px solid var(--border); border-radius: var(--panel-radius); min-width: 0; }
+.desk-list { display: flex; flex-direction: column; }
+.desk-rows { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--gap-group); }
+.queue-group h2 { display: flex; align-items: center; gap: var(--gap-inline); padding: var(--space-1) var(--space-3); font-size: 0.9375rem; }
+.queue-count { min-width: 22px; padding: 0 6px; border-radius: 1000px; background: var(--muted); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; line-height: 22px; text-align: center; }
+.queue-group ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-row); }
+.queue-row { width: 100%; padding: var(--space-3); border: 1px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 0.9375rem; line-height: 1.4; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: var(--gap-snug); }
+.queue-row:hover { background: var(--hover); }
+.queue-row[aria-current] { background: var(--muted); border-color: var(--foreground); }
+.queue-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.queue-meta { font-size: 0.8125rem; color: var(--muted-foreground); }
+.desk-keys { display: flex; flex-wrap: wrap; gap: var(--gap-list); margin: 0; padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--muted-foreground); }
+.desk-keys kbd { display: inline-block; min-width: 22px; padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--muted); font: inherit; font-weight: 600; text-align: center; color: var(--foreground); }
+.case { display: flex; flex-direction: column; scroll-margin-top: var(--topbar-h); }
+.case:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.case-body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); }
+.case-head { display: flex; flex-direction: column; gap: var(--gap-snug); }
+.case-head h2 { font-size: 1.25rem; }
+.case-next { display: flex; flex-direction: column; gap: var(--gap-heading); }
+.case-map { height: 260px; }
+.case-map :is(.map-frame, .farm-map) { height: 100%; }
+.case-block { display: flex; flex-direction: column; gap: var(--gap-heading); }
+.case-block h3, .case-step h3 { font-size: 1rem; }
+/* What the farmer sees, shown on her desk: a window onto his screen, read only. */
+.case-view { display: flex; flex-direction: column; gap: var(--gap-list); padding: var(--space-4); border-radius: var(--row-radius); background: var(--background); }
+.case-view .answers { background: var(--card); }
+.case-foot { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); background: var(--card); border-radius: 0 0 var(--panel-radius) var(--panel-radius); }
+.case-step { display: flex; flex-direction: column; gap: var(--gap-list); }
+.page[data-screen='queue'] .toast { bottom: var(--space-4); }
+@media (min-width: 960px) {
+  .page[data-screen='queue'] { height: 100dvh; display: flex; flex-direction: column; overflow: clip; padding-bottom: var(--space-4); }
+  .page[data-screen='queue'] .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .desk { flex: 1; min-height: 0; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .desk-head { grid-column: 1 / -1; }
+  .desk-list, .case { min-height: 0; overflow: hidden; }
+  .desk-rows, .case-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .case-foot { max-height: 75%; overflow-y: auto; }
+  .page[data-screen='queue'] .toast { bottom: calc(var(--space-4) * 2 + 72px); }
+}
+@media (max-width: 959px) { .case-foot { position: sticky; bottom: 0; } }

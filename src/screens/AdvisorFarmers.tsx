@@ -1,7 +1,7 @@
 import { advisor, en } from '../copy/en'
 import { useApp } from '../components/AppContext'
 import { readinessCount } from '../components/ReadinessBar'
-import { advisorFarmers, type AdvisorFarmer } from '../logic/advisor'
+import { advisorFarmers, firstName, type AdvisorFarmer } from '../logic/advisor'
 import { Icon } from '../ui/Icon'
 
 const f = advisor.farmers
@@ -26,7 +26,7 @@ export function AdvisorFarmers() {
                 <span>{workLine(x)}</span>
                 {x.cases.map((c) => (
                   <span key={c.id} className="farmer-case">
-                    {advisor.kind[c.kind]}: {advisor.next[c.state](en.offices[c.owner])}
+                    {advisor.kind[c.kind].problem}. {advisor.next[c.state](firstName(c.farmer), en.holders[c.owner])}
                   </span>
                 ))}
               </span>
