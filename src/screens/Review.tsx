@@ -31,7 +31,7 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
   const item = derived.items.find((i) => i.id === id)
   const answered = useRef(false)
   const title = id === 'field_bought' ? tasks.title.field_bought : en.fields[id.slice(6) as FieldId]
-  const back = () => go('welcome')
+  const back = () => go('apply')
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -39,7 +39,7 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
   }, [id])
 
   useEffect(() => {
-    if (answered.current && item && item.status !== 'action_required') go('welcome')
+    if (answered.current && item && item.status !== 'action_required') go('apply')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.answers])
 
@@ -61,7 +61,7 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
         forwardIsPrimary={false}
         next={item.status === 'action_required' ? id : null}
         onPick={(task) => {
-          go('welcome', `task-${task}`)
+          go('apply', `task-${task}`)
           flow.show(task)
         }}
       />

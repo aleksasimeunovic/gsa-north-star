@@ -99,7 +99,7 @@ function CaseDetail({ c }: { c: AdvisorCase }) {
           )
         )}
         <div>
-          <Button variant="link" onClick={() => go('welcome', `task-${itemId}`)}>{advisor.act.openApp}</Button>
+          <Button variant="link" onClick={() => go('apply', `task-${itemId}`)}>{advisor.act.openApp}</Button>
         </div>
         <Table
           caption={advisor.historyTitle}

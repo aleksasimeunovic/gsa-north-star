@@ -18,7 +18,7 @@ export function Renewal() {
           <Text variant="strong">{finish.renewal.doneNext}</Text>
         </Banner>
         <div>
-          <Button variant="primary" onClick={() => go('welcome')}>{finish.renewal.continue}</Button>
+          <Button variant="primary" onClick={() => go('apply')}>{finish.renewal.continue}</Button>
         </div>
       </Stack>
     )

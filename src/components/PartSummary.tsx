@@ -1,6 +1,6 @@
 import { steps, tasks } from '../copy/en'
 import type { Step, Task, TaskId } from '../logic/application'
-import { severityOf } from '../logic/severity'
+import { stepMark } from '../logic/application'
 import { Icon } from '../ui/Icon'
 import { StatusBadge } from '../ui/StatusBadge'
 import { useApp } from './AppContext'
@@ -10,7 +10,7 @@ import { stepIcon } from './taskIcon'
 import { taskTitle } from './useApplicationFlow'
 
 // What needs him first: what's wrong, then what's left, then what to look at; what's done comes after.
-const ORDER = { error: 0, todo: 1, waiting: 2, payment: 2, done: 3 } as const
+const ORDER = { error: 0, todo: 1, waiting: 2, done: 3 } as const
 
 /**
  * His application part by part, as he is about to declare it. Each part says where it stands, then what he
@@ -51,11 +51,10 @@ function Part({ step, onPick }: { step: Step; onPick: (id: TaskId) => void }) {
       </header>
       <ul className="drawer-list">
         {sorted.map((t) => {
-          const severity = severityOf(t.mark)
           return (
             <Row
               key={t.id}
-              severity={severity ?? 'done'}
+              mark={t.mark}
               title={title(t)}
               hint={taskSummary(t.id, derived, state)}
               // What isn't done leads to where he finishes it; what's done leads to where he can change it.
@@ -70,9 +69,7 @@ function Part({ step, onPick }: { step: Step; onPick: (id: TaskId) => void }) {
 
 /** Where the part stands, in the same words and marks as the stepper. */
 function PartState({ step }: { step: Step }) {
-  if (step.errors) return <StatusBadge mark="error" />
-  if (step.left) return <span className="part-summary-left">{steps.left(step.id, step.left)}</span>
-  if (step.look) return <StatusBadge mark="waiting" />
-  return <StatusBadge mark="done" />
+  const mark = stepMark(step)
+  return <StatusBadge mark={mark}>{steps.status(mark, step.left)}</StatusBadge>
 }
 

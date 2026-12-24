@@ -5,9 +5,8 @@ import { Icon } from '../ui/Icon'
 import { useApp } from './AppContext'
 
 /**
- * Answers "Can I submit?" on every screen, in one pill: the verdict, then only what matters most. Errors, if
- * there are any, and nothing else; then what is left to do; once he can submit, what to look at. It opens the
- * drawer with all of it.
+ * Answers "Can I submit?" on every screen, in one pill: the verdict, then how much is left, to fix and to answer;
+ * once he can submit, what he may look at and what others have. It opens the drawer with all of it.
  */
 export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; expanded: boolean; next?: string | null }>(function ReadinessBar({ onOpen, expanded }, ref) {
   const { derived } = useApp()
@@ -18,7 +17,7 @@ export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; 
   return (
     <div className="readiness" data-tone={tone} aria-live="polite" aria-atomic="true">
       <button ref={ref} type="button" className="readiness-link" aria-haspopup="dialog" aria-expanded={expanded} onClick={onOpen}>
-        <Icon name={tone} />
+        <Icon name={tone === 'warning' ? 'todo' : tone} />
         {/* Keyed by its words, so a new count arrives in place with a short transition (none under reduced motion). */}
         <span className="readiness-text" key={text}>{text}</span>
       </button>
@@ -26,7 +25,7 @@ export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; 
   )
 })
 
-const readinessTone = (r: Report) => (r.errors.length ? 'error' : r.verdict === 'ready' ? 'complete' : 'warning')
+export const readinessTone = (r: Report) => (r.errors.length ? 'error' : r.verdict === 'ready' ? 'complete' : 'warning')
 
 /** The next thing to do, said as an action. */
 export function nextActionLabel(id: string, items: { id: string; detail: string }[]) {
@@ -36,21 +35,22 @@ export function nextActionLabel(id: string, items: { id: string; detail: string 
   return tasks.action[id] ?? tasks.title[id]
 }
 
-/** What stands between him and submitting, or what to look at once he can: errors first and alone. */
+/** What stands between him and submitting, or what is still open once he can. */
 export function readinessDetail(r: Report): string | null {
   const h = en.readiness.headline
-  if (r.errors.length) return h.fix(r.errors.length)
   if (r.verdict === 'renewal') return h.renew
-  if (r.todo.length) return h.todo(r.todo.length)
-  if (r.warnings.length && r.verdict === 'ready_with_warnings') return h.look(r.warnings.length)
-  return null
+  const parts =
+    r.verdict === 'ready'
+      ? [r.look.length && h.look(r.look.length), r.waiting.length && h.waiting(r.waiting.length)]
+      : [r.errors.length && h.fix(r.errors.length), r.todo.length && h.todo(r.todo.length)]
+  return parts.filter(Boolean).join(', ') || null
 }
 
 /** The verdict and what matters most, the same in the bar, the drawer's title and Jelena's switcher. */
 export function readinessCount(r: Report) {
   const h = en.readiness.headline
   if (r.verdict === 'submitted') return h.submitted
-  const verdict = r.verdict === 'ready' || r.verdict === 'ready_with_warnings' ? h.ready : h.notReady
+  const verdict = r.verdict === 'ready' ? h.ready : h.notReady
   const detail = readinessDetail(r)
   return detail ? `${verdict} · ${detail}` : verdict
 }

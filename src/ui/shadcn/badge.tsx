@@ -11,6 +11,8 @@ export const badgeVariants = cva(
         default: 'border-transparent bg-primary text-primary-foreground',
         outline: 'border-border text-foreground bg-card',
         success: 'border-transparent bg-success-surface text-success',
+        todo: 'border-border bg-card text-foreground [&_svg]:text-warning',
+        waiting: 'border-warning-border bg-card text-warning-text',
         warning: 'border-warning-border bg-warning-surface text-warning-text [&_svg]:text-warning',
         info: 'border-info-border bg-info-surface text-info',
         error: 'border-transparent bg-error-surface text-error',

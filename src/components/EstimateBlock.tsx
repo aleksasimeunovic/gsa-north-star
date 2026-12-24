@@ -43,7 +43,7 @@ export function EstimateBlock() {
           <div>
             <Button ref={opener} variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
               {en.estimate.how}
-              <Icon name="details_open" size="sm" />
+              <Icon name="disclose" size="sm" />
             </Button>
           </div>
         )}
@@ -68,11 +68,17 @@ export function EstimateBlock() {
               )}
             </PanelSection>
           ))}
+          {/* Every incentive he applies for is here, the ones without an amount too, so nothing seems forgotten. */}
+          {e.unpriced.map((id) => (
+            <PanelSection key={id} title={en.measures[id]}>
+              <Text variant="strong">{en.estimate.notYet}</Text>
+              <Text>{en.estimate.notYetWhy}</Text>
+            </PanelSection>
+          ))}
           <PanelSection title={en.estimate.title}>
             <Text variant="strong">
               {formatDinars(e.totalDinars, true) === formatDinars(e.aboutDinars) ? en.estimate.sum(formatDinars(e.totalDinars, true)) : en.estimate.total(formatDinars(e.totalDinars, true), formatDinars(e.aboutDinars))}
             </Text>
-            {e.unpriced.length > 0 && <Text>{en.estimate.unpriced(e.unpriced.length)}</Text>}
             <Text variant="small">{en.estimate.caveat}</Text>
           </PanelSection>
         </div>

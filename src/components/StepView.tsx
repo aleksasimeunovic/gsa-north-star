@@ -4,8 +4,7 @@ import type { TaskId } from '../logic/application'
 import { isMapTask, stepOf } from '../logic/application'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { Inline, Text, VisuallyHidden } from '../ui/Layout'
-import { StageAction } from '../ui/MapStage'
+import { Text, VisuallyHidden } from '../ui/Layout'
 import { Note } from '../ui/Note'
 import { StatusBadge } from '../ui/StatusBadge'
 import { Toast, type ToastKind } from '../ui/Toast'
@@ -69,11 +68,11 @@ const actionTitle = (id: TaskId, items: { id: string; detail: string }[]) => nex
 
 /**
  * A part with nothing left: every decision he made in it, one by one, each with its outcome and a way to
- * change it, so a wrong tap is never final. Then what waits for a check, and the way on to the next part.
+ * change it, so a wrong tap is never final. The way on is the bar's one primary button.
  */
 function StepDone({ flow }: { flow: Flow }) {
   const { derived, state } = useApp()
-  const { step, nextStep } = flow
+  const { step } = flow
   return (
     <section id="next" className="next" data-done aria-labelledby="next-title">
       <h3 id="next-title" tabIndex={-1}>{home.stepDone(steps.name[step.id])}</h3>
@@ -107,13 +106,6 @@ function StepDone({ flow }: { flow: Flow }) {
           )
         })}
       </ul>
-      {nextStep && (
-        <StageAction>
-          <Inline>
-            <Button variant="primary" onClick={() => flow.goStep(nextStep.id)}>{home.continueTo(steps.name[nextStep.id])}<Icon name="forward" size="sm" /></Button>
-          </Inline>
-        </StageAction>
-      )}
     </section>
   )
 }

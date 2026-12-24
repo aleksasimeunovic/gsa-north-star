@@ -10,6 +10,8 @@ interface Common {
   /** An example of a good answer, shown in the empty field. */
   example?: string
   error?: string
+  /** What the number counts, said after it: kg, cattle. */
+  unit?: string
   /** short: a few digits. long: a whole account number. Text fields take the full width. */
   width?: 'short' | 'long'
   /** false where the error appears because he moved on: focus stays where he went. */
@@ -42,20 +44,23 @@ export function Field(props: InputProps | TextareaProps) {
       {props.multiline ? (
         <Textarea {...strip(props)} placeholder={props.example} id={id} aria-describedby={describedBy} aria-invalid={!!error || undefined} />
       ) : (
+        <span className={cn('relative', props.unit && 'w-full max-w-48')}>
         <Input
           {...strip(props)}
           placeholder={props.example}
           id={id}
           aria-describedby={describedBy}
           aria-invalid={!!error || undefined}
-          className={cn((props.width ?? (props.inputMode === 'numeric' ? 'short' : undefined)) === 'short' && 'max-w-48', props.width === 'long' && 'max-w-sm')}
+          className={cn((props.width ?? (props.inputMode === 'numeric' ? 'short' : undefined)) === 'short' && 'max-w-48', props.width === 'long' && 'max-w-sm', props.unit && 'pr-20')}
         />
+          {props.unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground">{props.unit}</span>}
+        </span>
       )}
     </div>
   )
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function strip({ label: _l, hint: _h, example: _x, error: _e, multiline: _m, width: _w, focusOnError: _f, ...rest }: any) {
+function strip({ label: _l, hint: _h, example: _x, error: _e, multiline: _m, width: _w, focusOnError: _f, unit: _u, ...rest }: any) {
   return rest
 }

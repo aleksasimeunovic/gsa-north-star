@@ -8,6 +8,11 @@ import { gsaSplit } from './farm'
  * scenario afresh, plays the answers that lead there, and names the screen to open. Pure, so it is tested.
  */
 export type MomentId =
+  | 'opening'
+  | 'herd_no'
+  | 'road_no'
+  | 'incentives'
+  | 'ready'
   | 'review'
   | 'precision'
   | 'recovery'
@@ -28,28 +33,18 @@ export type MomentId =
   | 'take_farmland'
   | 'overlap_neighbour'
 
-/** In the deck's order (REC 01 to REC 13), then the rest. */
-export const MOMENTS: MomentId[] = [
-  'animals',
-  'review',
-  'precision',
-  'add_field',
-  'draw_outside',
-  'draw_live',
-  'draw_finish',
-  'draw_lost',
-  'take_farmland',
-  'overlap_neighbour',
-  'readiness',
-  'service_milan',
-  'service_jelena',
-  'service_refer',
-  'service_outcome',
-  'recovery',
-  'changes',
-  'consequences',
-  'service_upload',
-]
+/** The Prototype drawer's groups, in the order the story is told. */
+export const MOMENT_GROUPS = [
+  { id: 'asks', moments: ['opening', 'readiness', 'animals', 'changes'] },
+  { id: 'no', moments: ['herd_no', 'road_no'] },
+  { id: 'line', moments: ['review', 'precision', 'recovery', 'consequences'] },
+  { id: 'draw', moments: ['add_field', 'take_farmland', 'draw_live', 'draw_outside', 'draw_finish', 'draw_lost', 'overlap_neighbour'] },
+  { id: 'incentives', moments: ['incentives'] },
+  { id: 'submit', moments: ['ready'] },
+  { id: 'handoff', moments: ['service_milan', 'service_jelena', 'service_upload', 'service_refer', 'service_outcome'] },
+] as const satisfies { id: string; moments: MomentId[] }[]
+export type MomentGroupId = (typeof MOMENT_GROUPS)[number]['id']
+export const MOMENTS: MomentId[] = MOMENT_GROUPS.flatMap((g) => [...g.moments])
 
 /** Where adding a field opens: its step, and a drawing under way with the cross where the next corner goes. */
 export interface FieldStart {
@@ -100,7 +95,25 @@ const corners = [P(290, 228), P(372, 240), P(396, 268), P(388, 283), P(313, 288)
 const overNeighbour = [P(290, 228), P(372, 240), P(414, 243), P(411, 284), P(313, 288), P(280, 282)]
 const drawing = (field: FieldStart) => ({ actions: landBefore, route: 'field/new', field })
 
+/** Everything answered, with Dedovina on Jelena's desk: he can submit, and one thing waits on others. */
+const allAnswered: Action[] = [
+  ...landBefore,
+  sentDedovina,
+  { type: 'choose_measures', chosen: ['plant_production', 'cows_raising_calves'] },
+  { type: 'attach_document', documentId: 'unreadable_receipt' },
+  { type: 'confirm', what: 'receipts' },
+]
+
 const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart; field?: FieldStart }> = {
+  // What this year asks him about, before the first question.
+  opening: { actions: [], route: 'welcome' },
+  // 38 in the registry, 41 on his farm: both kept, and who settles it.
+  herd_no: { actions: [{ type: 'answer_bank', answer: 'yes' }, { type: 'answer_herd', answer: 'no' }, { type: 'set_herd_count', count: 41 }], route: 'apply/task-herd' },
+  // The road strip he says is still his field: both areas kept, and what counts until then.
+  road_no: { actions: [...detailsAndAnimals, ...riverSplit, { type: 'answer_road', answer: 'no' }], route: 'review/field_road' },
+  // Land done: last year's incentives first, then the ones GSA recommends with why.
+  incentives: { actions: [...landBefore, sentDedovina], route: 'apply/step-measures' },
+  ready: { actions: allAnswered, route: 'apply/step-submit' },
   // Velika njiva: "Is this where the crop changes?", GSA's line drawing itself in.
   review: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river' },
   // The same line, in the editor: handles, snapping, the loupe and live areas.
@@ -110,21 +123,21 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   changes: { actions: [...detailsAndAnimals, ...riverSplit], route: 'review/field_road' },
   // Crops chosen, at "What this changes", one tap from Confirm.
   consequences: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river', split: 'effects' },
-  animals: { actions: [{ type: 'answer_bank', answer: 'yes' }], route: 'welcome/step-animals' },
+  animals: { actions: [{ type: 'answer_bank', answer: 'yes' }], route: 'apply/step-animals' },
   // Dedovina, still in his late father's name, with the rest of Land done.
-  service_milan: { actions: landBefore, route: 'welcome/task-field_upper' },
+  service_milan: { actions: landBefore, route: 'apply/task-field_upper' },
   service_jelena: { actions: [...landBefore, sentDedovina], route: 'queue', role: 'advisor' },
   // Jelena asked for his inheritance decision: he adds the photo on his phone.
-  service_upload: { actions: asked, route: 'welcome/task-field_upper' },
+  service_upload: { actions: asked, route: 'apply/task-field_upper' },
   // His papers are in: she refers it, then records the land registry's decision.
   service_refer: { actions: papersIn, route: 'queue', role: 'advisor' },
   // The land registry put Dedovina in his name: he sees it on his phone.
   service_outcome: {
     actions: [...papersIn, jelena('referred'), { type: 'advisor_act', caseId: 'milan_dedovina', act: 'owner_decided', outcome: 'changed' }],
-    route: 'welcome/task-field_upper',
+    route: 'apply/task-field_upper',
   },
   // Nothing answered yet: the bar counts down from the start.
-  readiness: { actions: [], route: 'welcome' },
+  readiness: { actions: [], route: 'apply' },
   // Add a field: where is it, his fields named around the free farmland.
   add_field: drawing({ stage: 'place' }),
   // Three corners down, the cross just south of the farmland: the red edge and why.

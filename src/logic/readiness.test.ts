@@ -49,10 +49,10 @@ describe('application state', () => {
     expect(run('second_year', ...ready, { type: 'sign_declarations', signed: true }, { type: 'submit' }).readiness.state).toBe('submitted')
   })
 
-  it('days left counts the closing day', () => {
-    expect(daysLeft('2026-04-28', '2026-05-26')).toBe(29)
-    expect(daysLeft('2026-05-26', '2026-05-26')).toBe(1)
-    expect(daysLeft('2026-06-01', '2026-05-26')).toBe(0)
+  it('days left is the difference between two dates: 0 on the last day, below 0 after it', () => {
+    expect(daysLeft('2026-04-28', '2026-05-26')).toBe(28)
+    expect(daysLeft('2026-05-26', '2026-05-26')).toBe(0)
+    expect(daysLeft('2026-06-01', '2026-05-26')).toBe(-6)
   })
 })
 
@@ -72,10 +72,10 @@ describe('readiness verdict', () => {
   it('the road lowers the payment: a fact, not something to look at', () => {
     const r = run('second_year', ...ready).report
     expect(r.verdict).toBe('ready')
-    expect(r.warnings).toEqual([])
+    expect([...r.look, ...r.waiting]).toEqual([])
   })
 
-  it('warnings never stop him submitting: a check', () => {
+  it('a check never stops him submitting, and is not something to look at', () => {
     const r = run(
       'second_year',
       ...ready,
@@ -83,9 +83,10 @@ describe('readiness verdict', () => {
       { type: 'set_herd_count', count: 41 },
       { type: 'answer_road', answer: 'yes' },
     ).report
-    expect(r.verdict).toBe('ready_with_warnings')
+    expect(r.verdict).toBe('ready')
     expect(r.errors).toEqual([])
-    expect(r.warnings).toEqual(expect.arrayContaining([{ id: 'herd', why: 'waiting' }]))
+    expect(r.look).toEqual([])
+    expect(r.waiting).toEqual(['herd'])
   })
 
   it('an incentive without a rate is good to know, not a warning', () => {
@@ -102,7 +103,9 @@ describe("a field that overlaps a neighbour's", () => {
     const d = run('second_year', ...ready, kept)
     expect(d.items.find((i) => i.id === 'added_f1')?.status).toBe('awaiting_verification')
     expect(d.report.errors).toEqual([])
-    expect(d.report.verdict).toBe('ready_with_warnings')
+    expect(d.report.verdict).toBe('ready')
+    expect(d.report.look).toEqual(['added_f1'])
+    expect(d.report.waiting).toEqual([])
     expect(d.readiness.canSubmit).toBe(true)
   })
 

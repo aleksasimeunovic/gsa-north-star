@@ -87,7 +87,7 @@ export function Receipt() {
           <Button
             onClick={() => {
               dispatch({ type: 'amend' })
-              go('welcome')
+              go('apply')
             }}
           >
             {finish.receipt.amend}

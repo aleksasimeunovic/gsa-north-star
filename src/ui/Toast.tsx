@@ -8,9 +8,9 @@ import { Icon } from './Icon'
  * Undo stays reachable. Announced politely.
  */
 export type ToastKind = 'done' | 'waiting' | 'added' | 'removed'
-const ICON = { done: 'complete', waiting: 'warning', added: 'added', removed: 'removed' } as const
+const ICON = { done: 'complete', waiting: 'waiting', added: 'added', removed: 'removed' } as const
 
-export function Toast({ id, kind = 'done', title, undo, onClose, seconds = 4 }: { id: number; kind?: ToastKind; title: string; undo?: { label: string; hint: string; onClick: () => void }; onClose: () => void; seconds?: number }) {
+export function Toast({ id, kind = 'done', title, undo, onClose, seconds = 6 }: { id: number; kind?: ToastKind; title: string; undo?: { label: string; hint: string; onClick: () => void }; onClose: () => void; seconds?: number }) {
   const [paused, setPaused] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const close = useRef(onClose)

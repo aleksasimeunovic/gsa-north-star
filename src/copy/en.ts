@@ -4,11 +4,13 @@ import type { FieldId, PartCrop, MeasureId, Office, ScenarioId } from '../data/s
 import type { StepId, WorkId } from '../logic/application'
 import type { CaseState } from '../logic/advisor'
 import type { Outcome } from '../state/actions'
-import type { MomentId } from '../logic/moments'
+import type { MomentGroupId, MomentId } from '../logic/moments'
 import type { Source } from '../logic/farm'
 import type { Severity } from '../logic/readiness'
+import type { EvidenceSource } from '../logic/opening'
 import type { ImpactReason } from '../logic/status'
 import type { Mark } from '../logic/severity'
+import type { Holder } from '../logic/waiting'
 import type { DrawProblem } from '../logic/drawing'
 import { toEuros, type Currency } from '../logic/estimate'
 
@@ -27,30 +29,30 @@ const dateYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'l
 const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 export const formatDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00Z`))
 export const formatDateYear = (iso: string) => dateYearFmt.format(new Date(`${iso}T00:00:00Z`))
+/** The last four digits of an account as the bank writes them: 2291 is 22-91. */
+export const formatEnding = (digits: string) => `${digits.slice(-4, -2)}-${digits.slice(-2)}`
 export const formatTime = (iso: string) => timeFmt.format(new Date(iso))
 
 export const en = {
   appName: 'GSA',
-  appSub: 'Subsidies',
-  saved: 'Saved',
-  /** The Save button in the header. Autosave already keeps everything; this lets him see it. */
-  saveButton: {
-    save: 'Save',
-    saved: 'Saved',
-    at: (time: string) => `at ${time}`,
-    announce: (time: string) => `Everything you have done is saved, at ${time}.`,
-    failed: 'Not saved',
-    failedHint: 'This browser is not keeping your answers. Keep this page open until you submit.',
+  appSub: 'Subsidies 2026',
+  /** Every answer is kept as he goes. */
+  save: {
+    saving: 'Saving…',
+    saved: (time: string) => `Saved ${time}`,
+    failed: 'Not saved. Trying again',
+    retry: 'Retry',
   },
   yes: 'Yes',
   no: 'No',
   change: 'Change',
   close: 'Close',
+  details: 'Details',
 
   /** The one status signal, worded the same on every screen. */
   mark: {
     done: 'Done',
-    todo: 'To do',
+    todo: 'To answer',
     waiting: 'Waiting for a check',
     error: 'Needs fixing',
   } satisfies Record<Mark, string>,
@@ -60,20 +62,31 @@ export const en = {
       renewal: 'Renew your status before you can submit',
       blocked: 'Not ready to submit yet',
       notReady: 'Not ready',
-      fix: (n: number) => (n === 1 ? '1 error to fix' : `${n} errors to fix`),
-      todo: (n: number) => (n === 1 ? '1 thing to do' : `${n} things to do`),
+      fix: (n: number) => `${n} to fix`,
+      todo: (n: number) => `${n} to answer`,
       renew: 'Renew your status first',
-      look: (n: number) => (n === 1 ? '1 thing to look at' : `${n} things to look at`),
+      look: (n: number) => `${n} to look at`,
+      waiting: (n: number) => `${n} waiting on others`,
       ready: 'Ready to submit',
       submitted: 'Submitted',
     },
     group: {
       error: 'Needs fixing',
-      todo: 'To do',
-      look: 'You can submit, but look at these',
-      info: 'Good to know',
+      todo: 'To answer',
+      look: 'To look at',
+      waiting: 'Waiting on others',
     } satisfies Record<Severity, string>,
   },
+
+  /** Who has a thing that waits. */
+  holders: {
+    jelena: 'Jelena',
+    animal_registry: 'the animal registry',
+    land_registry: 'the land registry',
+    paying_agency: 'the paying agency',
+    farm_register: 'the farm register',
+  } satisfies Record<Holder, string>,
+  with: (who: string) => `With ${who}`,
 
   fields: FIELD_NAMES satisfies Record<FieldId, string>,
   crops: {
@@ -110,12 +123,13 @@ export const en = {
 
   estimate: {
     title: 'Estimated subsidy',
+    notYet: 'Not in your estimate yet',
+    notYetWhy: 'The amount is worked out after the state checks it',
     none: 'Your estimate appears once you choose your incentives',
     afterChecks: 'Your incentives are worked out after checks',
     provisional: (what: string) => `Provisional until you've checked ${what}`,
     pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the parcel you bought', measures: 'your incentives', receipts: 'your input receipts' } as Record<string, string>,
     about: (d: string) => `About ${d}`,
-    unpriced: (n: number) => (n === 1 ? 'Plus 1 more incentive, worked out after checks' : `Plus ${n} more incentives, worked out after checks`),
     caveat: 'The payment still depends on inspection and final eligibility.',
     how: 'How is this worked out?',
     land: (ha: string) => `Your fields add up to ${ha}`,
@@ -130,14 +144,84 @@ export const en = {
   } satisfies Record<ScenarioId, string>,
 }
 
+/** The header, the same for both of them. */
+export const header = {
+  deadline: (n: number, closes: string) => (n < 0 ? `Closed on ${closes}` : n === 0 ? `Last day · closes today` : `${n === 1 ? '1 day' : `${n} days`} left · until ${closes}`),
+  days: (n: number) => (n < 0 ? 'Closed' : n === 0 ? 'Last day' : n === 1 ? '1 day' : `${n} days`),
+  help: 'Help',
+  farmerHelp: [
+    ['Answer only what changed', 'GSA filled in the rest from last year and the registries. The bar at the bottom always says what is left.'],
+    ['Nothing gets lost', 'Every answer is saved as you give it. Close GSA whenever you like and carry on later.'],
+    ['You can change your mind', 'Every answer has a Change button until you submit, and you can still send changes until the deadline.'],
+    ['When a record is wrong', 'Say what is right. GSA keeps both, and the office that owns the record checks it while you carry on.'],
+  ],
+  advisorHelp: [
+    ['Cases', 'Only problems a farmer sent you, the ones that need you first. Each says who acts next.'],
+    ['Referring a case', 'It moves to the office that owns the record. You record their decision when it comes.'],
+    ['Farmers', "Open a farmer's application to see exactly what they see."],
+  ],
+  advisorTitle: (name: string, office: string) => `${name}, your advisor at ${office}`,
+  advisorText: `Send her one problem you can't solve yourself, like who owns ${FIELD_NAMES.upper}. She sees your answers and your note.`,
+  advisorAsk: `Ask about ${FIELD_NAMES.upper}`,
+  advisorHasIt: `She has ${FIELD_NAMES.upper}. You can see where it is.`,
+  advisorSee: `See ${FIELD_NAMES.upper}`,
+  account: (name: string) => `Account: ${name}`,
+  farm: (n: string) => `Farm ${n}`,
+  jelena: (name: string) => `${name}, Advisor`,
+  advisorSub: 'Advisor',
+  language: 'Language',
+  serbian: 'Srpski prevod je u pripremi.',
+  signOut: 'Sign out',
+  allSaved: 'Everything is saved',
+  signedOut: 'You are signed out',
+  signedOutText: 'Everything is saved, and it will be here when you come back.',
+  signIn: 'Sign in again',
+  context: (name: string, farm: string) => `${name} · Farm ${farm}`,
+}
+
+/** Where a question comes from: a record is a fact, the photo only suggests. */
+export const evidence = {
+  record: (source: string, date?: string) => `On record · ${source}${date ? `, ${date}` : ''}`,
+  suspect: (source: string, date?: string) => `GSA suspects · ${source}${date ? `, ${date}` : ''}`,
+  source: {
+    bank: 'your bank',
+    animal_registry: 'animal registry',
+    land_map: 'land map',
+    land_registry: 'land registry',
+    photo: 'satellite photo',
+    documents: 'your documents',
+  } satisfies Record<EvidenceSource, string>,
+}
+
+/** The opening screen: how little this year asks. */
+export const opening = {
+  title: (name: string, n: number) => `Welcome back, ${name}. This year GSA asks you about ${n} things`,
+  progress: (done: number, n: number) => `${done} of ${n} answered`,
+  ask: {
+    renewal: 'Your active farmer status',
+    bank: 'Your account for payments',
+    herd: 'Your animals',
+    field_river: `Part of ${FIELD_NAMES.river}`,
+    field_road: `The road strip on ${FIELD_NAMES.road}`,
+    field_bought: 'The parcel you bought',
+    field_upper: `Who owns ${FIELD_NAMES.upper}`,
+    receipts: 'A clearer diesel receipt',
+  } as Record<string, string>,
+  questions: (n: number) => `${n} questions`,
+  kept: 'Carried over from last year, nothing to do',
+  and: 'and',
+  fields: (n: number) => `${n} unchanged fields:`,
+  details: 'Your name and address:',
+  incentives: (n: number) => `Last year's ${n} incentives:`,
+  incentivesReady: 'ready to apply for again',
+  start: 'Start: your account for payments',
+  continue: (step: string) => `Continue: ${step}`,
+}
+
 export const home = {
-  deadline: (n: number, closes: string) =>
-    `${n === 1 ? '1 day' : `${n} days`} left to apply for subsidies (closes ${formatDate(closes)})`,
-  daysLeft: (n: number) => (n === 1 ? '1 day left' : `${n} days left`),
-  toApply: 'to apply',
   activeFarmer: "You're an active farmer for this year",
   stepDone: (step: string) => `Nothing left to do in ${step.toLowerCase()}`,
-  stepWaiting: (n: number) => (n === 1 ? '1 thing waits for a check. You can still submit' : `${n} things wait for a check. You can still submit`),
+  stepWaiting: (n: number) => (n === 1 ? '1 is waiting for a check. You can still submit' : `${n} are waiting for a check. You can still submit`),
   continueTo: (step: string) => `Continue: ${step}`,
   backToList: 'Back to the list',
   now: 'Now',
@@ -213,18 +297,19 @@ export const tasks = {
     context: (date: string) => `Your bank closed the account payments went to on ${date}`,
     registered: 'In the farm register',
     fromBank: 'New account from your bank',
-    ending: (n: string) => `•••• ${n}`,
+    /** The last four digits as the bank writes them: 22-91. */
+    ending: (n: string) => `Account ending ${formatEnding(n)}`,
     show: 'Show the whole number',
     hide: 'Hide the number',
-    question: (n: string) => `Should your subsidy be paid into the account ending ${n}?`,
+    question: (n: string) => `Should your subsidy be paid into the account ending ${formatEnding(n)}?`,
     answerYes: 'Yes, the new account',
     answerNo: 'No, another account',
     label: 'Account number for payments',
     hint: '18 digits',
     example: '160-0000000123456-78',
-    error: 'Enter the 18 digits of the account number',
+    error: 'Enter all 18 digits, like 160-0000000452922-91',
     save: 'Save',
-    paidTo: (n: string) => `Paid into the account ending ${n}`,
+    paidTo: (n: string) => `Paid into the account ending ${formatEnding(n)}`,
   },
 
   calvings: {
@@ -247,7 +332,7 @@ export const tasks = {
       green_cover: 'That the fields stay covered until spring',
       insemination: "Your vet's certificate",
     } as Partial<Record<MeasureId, string>>,
-    useFields: 'Use these fields',
+    useFields: (n: number) => `Use the ${n} fields that stayed green`,
     riverPart: (part: string) => `${FIELD_NAMES.river} (${part.toLowerCase()})`,
   },
 
@@ -274,6 +359,7 @@ export const tasks = {
     countLabel: 'How many cattle do you have today?',
     countHint: 'Include calves',
     countError: 'Enter a whole number, like 41',
+    countUnit: 'cattle',
     countSave: 'Save',
     /** Same words wherever the herd appears. */
     waiting: (reg: number) => `The animal registry checks it, and its ${reg} counts until then`,
@@ -446,7 +532,6 @@ export const tasks = {
       why: 'Why it may fit your farm',
       pays: 'What it could pay you',
       noRate: 'The amount is worked out after checks',
-      give: "What you'd give",
     },
     pays: {
       fertiliser: 'Part of the cost of mineral fertiliser',
@@ -497,7 +582,7 @@ export const tasks = {
     who_works: { label: 'Who works your land?', short: 'who works your land', options: { own: 'I do, with my own tractor', contractor: 'A contractor does' } },
     contract: { label: 'Your contract with the contractor', short: 'contract' },
     seed_label: { label: 'The label from the seed bag', hint: 'A photo is enough', short: 'seed label' },
-    seed_kg: { label: 'How many kilograms of certified seed did you buy?', short: 'kilograms of seed' },
+    seed_kg: { label: 'How much certified seed did you buy?', unit: 'kg', short: 'kilograms of seed' },
     insurer: { label: 'Insurance company', short: 'insurance company' },
     policy: { label: 'Your insurance policy', short: 'policy' },
     herd_book: {
@@ -511,7 +596,7 @@ export const tasks = {
     cover_promise: { label: "I'll keep them covered from autumn to spring", short: 'your promise' },
     water_permit: { label: 'Your permit to take water', hint: 'From the water authority, a photo is enough', short: 'water permit' },
     how_water: { label: 'How do you water your fields?', example: 'A pump from a well', short: 'how you water' },
-  } as Record<string, { label: string; short: string; hint?: string; example?: string; options?: Record<string, string>; ruledOut?: string }>,
+  } as Record<string, { label: string; short: string; hint?: string; example?: string; unit?: string; options?: Record<string, string>; ruledOut?: string }>,
 
   auto: {
     land: (ha: string, n: number) => `${ha} in ${n} fields`,
@@ -702,7 +787,7 @@ export const records = {
   textError: 'Enter the right value',
   youSaid: (v: string) => `You said ${v}`,
   youSay: (v: string) => `You say ${v}`,
-  state: { records: 'Unconfirmed', confirmed: 'Confirmed', checking: 'Waiting for a check' } satisfies Record<Source, string>,
+  state: { records: 'To answer', confirmed: 'Done', checking: 'Waiting for a check' } satisfies Record<Source, string>,
   cattle: 'Cattle',
   pigs: 'Pigs',
   calvings: 'Cows that calved',
@@ -844,48 +929,70 @@ export const proto = {
   signInAs: 'Persona',
   milan: 'Milan (farmer)',
   jelena: 'Jelena (advisor)',
-  reset: 'Reset this scenario',
+  milanShort: 'Milan',
+  jelenaShort: 'Jelena',
+  reset: 'Restart from the beginning',
   jump: 'Jump to a moment',
+  groups: {
+    asks: 'Ask only what changed',
+    no: 'When he says no',
+    line: 'The line on the map',
+    draw: 'Adding and drawing a field',
+    incentives: 'Choosing incentives',
+    submit: 'Can he submit',
+    handoff: 'The handoff',
+  } satisfies Record<MomentGroupId, string>,
   moments: {
-    review: `Review: GSA's line on ${FIELD_NAMES.river}`,
-    precision: 'Precision: the line editor',
-    recovery: 'Recovery: the line editor',
-    changes: `Recognise changes: ${FIELD_NAMES.road}, then the parcel he bought`,
-    consequences: 'One line updates the application: what this changes',
-    animals: 'Animals: the herd',
-    service_milan: `Service flow, Milan: ${FIELD_NAMES.upper}`,
-    service_jelena: `Service flow, Jelena: ${FIELD_NAMES.upper} arrives`,
-    service_upload: 'Service flow, Milan: Jelena asks for his papers',
-    service_refer: 'Service flow, Jelena: refer it, then the decision',
-    service_outcome: 'Service flow, Milan: the land registry decided',
-    readiness: 'Readiness: from the start',
-    add_field: 'Add a field: from the plots he owns',
-    draw_outside: 'Drawing: red outside the farmland',
+    opening: 'The opening screen',
+    readiness: 'The first question, nothing answered yet',
+    animals: 'The herd: 41 last year, 38 today',
+    changes: `The road strip on ${FIELD_NAMES.road}`,
+    herd_no: 'He says 41, the registry says 38',
+    road_no: 'He says the strip is still his field',
+    review: `GSA's line on ${FIELD_NAMES.river}`,
+    precision: 'Moving the line',
+    recovery: 'A wrong move, undone',
+    consequences: 'What the line changes',
+    add_field: 'Where is the new field?',
+    take_farmland: 'Taking the farmland outline in one tap',
     draw_live: 'Drawing: sides and area',
-    draw_finish: 'Drawing: finish on the first corner',
+    draw_outside: 'Drawing: past the farmland',
+    draw_finish: 'Drawing: closing on the first corner',
     draw_lost: 'Drawing: back to my drawing',
-    take_farmland: 'One tap takes the farmland outline',
-    overlap_neighbour: "Drawing: an overlap with a neighbour's field",
+    overlap_neighbour: "An overlap with a neighbour's field",
+    incentives: "Last year's first, then the recommended",
+    ready: 'Ready to submit, one thing waiting on others',
+    service_milan: `Milan: ${FIELD_NAMES.upper} is in his late father's name`,
+    service_jelena: `Jelena: ${FIELD_NAMES.upper} arrives`,
+    service_upload: 'Milan: Jelena asks for his papers',
+    service_refer: 'Jelena: refer it, then the decision',
+    service_outcome: 'Milan: the land registry decided',
   } satisfies Record<MomentId, string>,
+  recording: 'Recording',
   taps: 'Show taps',
   size: 'Recording size',
   sizes: { window: 'Fill the window', phone: 'Phone, 390 × 844', desk: 'Desk, 1280 × 800' },
+  sizesShort: { phone: 'Phone 390 × 844', desk: 'Desk 1280 × 800' },
+  ownSize: "Use each moment's own size",
   frameTitle: 'GSA',
   amounts: 'Amounts in',
   currencies: { eur: 'Euros', rsd: 'Dinars' },
+  hide: 'Hide this button',
+  hideHint: 'Shift + Alt + H brings it back, Shift + Alt + P opens this panel',
 }
 
 export const advisor = {
   farmers: {
     title: 'Your farmers',
     none: 'Sent you nothing',
-    needsYou: (n: number) => `${n} needs you`,
+    needsYou: (n: number) => (n === 1 ? '1 needs you' : `${n} need you`),
     waiting: (n: number) => `${n} waiting on others`,
     resolved: (n: number) => `${n} resolved`,
-    nothingOnYou: 'Nothing waits on you',
     application: 'Application',
-    current: 'Open now',
+    openCase: 'Open the case',
   },
+  tabs: { label: 'Your work', cases: 'Cases', farmers: 'Farmers' },
+  view: 'Advisor view',
   title: 'Problems sent to you',
   shortcuts: 'J next, K previous, O open',
   listLabel: 'Cases',
@@ -964,11 +1071,14 @@ export const steps = {
     submit: 'Summary',
   } satisfies Record<StepId, string>,
   of: (i: number, n: number) => `Step ${i} of ${n}`,
+  /** Under each part's name in the stepper, the open one included. */
+  status: (mark: Mark, n: number) => (mark === 'todo' ? `${n} to answer` : en.mark[mark]),
+  ready: 'Ready',
+  notReady: 'Not ready',
   left: (id: StepId, n: number) => {
     if (n === 0) return 'Done'
-    if (id === 'measures') return 'Choose yours'
-    if (id === 'land') return n === 1 ? '1 parcel to resolve' : `${n} parcels to resolve`
-    return `${n} thing${n === 1 ? '' : 's'} to ${{ details: 'confirm', documents: 'sort out' }[id as string] ?? 'answer'}`
+    if (id === 'land') return n === 1 ? '1 field to check' : `${n} fields to check`
+    return `${n} to answer`
   },
 }
 

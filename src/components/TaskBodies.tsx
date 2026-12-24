@@ -15,7 +15,7 @@ import { Compare, Stack, Text, VisuallyHidden } from '../ui/Layout'
 import { Icon } from '../ui/Icon'
 import { Problem } from '../ui/Problem'
 import { Answers } from '../ui/Fact'
-import { Account } from '../ui/Account'
+import { Account, formatAccountInput } from '../ui/Account'
 import { Note } from '../ui/Note'
 import { StageAction } from '../ui/MapStage'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
@@ -138,7 +138,7 @@ function HerdBody() {
         >
           {/* The button right under the field, never pinned over it, so the field is never cut off. */}
           <Stack gap="group">
-            <Field label={tasks.herd.countLabel} hint={tasks.herd.countHint} error={error} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
+            <Field label={tasks.herd.countLabel} hint={tasks.herd.countHint} error={error} inputMode="numeric" unit={tasks.herd.countUnit} value={count} onChange={(e) => setCount(e.target.value)} />
             <div>
               <Button type="submit" variant="primary">{tasks.herd.countSave}</Button>
             </div>
@@ -470,7 +470,10 @@ function BankBody() {
         >
           {/* Wide enough for the whole number, and the button right under it, never floating over it. */}
           <Stack gap="group">
-            <Field label={b.label} hint={b.hint} example={b.example} error={error} inputMode="numeric" width="long" value={value} onChange={(e) => setValue(e.target.value)} />
+            <Field label={b.label} hint={b.hint} example={b.example} error={error} inputMode="numeric" width="long" value={value} onChange={(e) => {
+                setValue(formatAccountInput(e.target.value))
+                setError(undefined)
+              }} />
             <div>
               <Button type="submit" variant="primary">{b.save}</Button>
             </div>

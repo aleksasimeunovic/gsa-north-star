@@ -94,7 +94,7 @@ export function useApplicationFlow(target: string | null) {
   const back = prevStep ? () => goStep(prevStep.id) : undefined
   /** Straight back to the Summary, from a part or from the map. */
   const toSummary = () => {
-    go('welcome')
+    go('apply')
     goStep('submit')
   }
   // Back at the Summary, the trip from it is over.
@@ -104,8 +104,8 @@ export function useApplicationFlow(target: string | null) {
 
   const nextInStep = todoAfter(focus)
   const forward: Forward = current.id === 'submit' ? null : nextInStep ? { task: nextInStep.id } : nextStep ? { step: nextStep.id } : null
-  // Primary only when nothing in the top slot is waiting for his answer (a held task); a finished part has its own button.
-  const forwardIsPrimary = !!focusTask && focusTask.status !== 'action_required'
+  // Primary only when nothing in the top slot is waiting for his answer: a held task, or a finished part.
+  const forwardIsPrimary = !focusTask || focusTask.status !== 'action_required'
 
   // React to each answer: what finished, what is no longer needed, what's new, what's next.
   useEffect(() => {
@@ -146,12 +146,9 @@ export function useApplicationFlow(target: string | null) {
       // Measures complete as he fills in the last answer: he stays, and Continue becomes the primary action.
       if (prevFocus === 'measures' && now === 'complete') setHeld(prevFocus)
       else if (now === 'complete' || now === undefined) {
-        // On to the next task in this part; once the part is finished, straight on to the next part that needs him.
+        // On to the next task in this part. A finished part stays, with what he decided in it, until he moves on.
         const next = todoAfter(prevFocus)
-        const onward = next ? null : stepAfter(index)
-        if (next) words.push(home.announce.next(title(next.id)))
-        else if (onward) words.push(home.announce.next(steps.name[onward.id]))
-        if (onward) setStep(onward.id)
+        words.push(next ? home.announce.next(title(next.id)) : `${home.stepDone(steps.name[current.id])}.`)
         setOpen(next?.id ?? null)
         setHeld(null)
         setBring((n) => n + 1)

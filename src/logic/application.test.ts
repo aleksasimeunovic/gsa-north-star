@@ -160,19 +160,11 @@ describe('parts and kinds of work', () => {
 })
 
 describe('step marks', () => {
-  const step = (id: Step['id'], left: number, o: { waiting?: number; errors?: number; look?: number } = {}): Step => ({ id, tasks: [], left, waiting: o.waiting ?? 0, errors: o.errors ?? 0, look: o.look ?? 0 })
-  it('keeps the part icon for the open part, for check and submit and for work not done yet, opened or not', () => {
-    expect(stepMark(step('land', 3), 'land')).toBe('part')
-    expect(stepMark(step('submit', 0), 'land')).toBe('part')
-    expect(stepMark(step('animals', 2), 'land')).toBe('part')
-    // Red never marks work he simply hasn't done, even on check and submit.
-    expect(stepMark(step('animals', 2), 'submit')).toBe('part')
-  })
-  it('marks a part red only when something in it is wrong', () => {
-    expect(stepMark(step('documents', 1, { errors: 1 }), 'land')).toBe('error')
-  })
-  it('ticks a done part; orange when something waits for a check or lowers the payment', () => {
-    expect(stepMark(step('details', 0), 'land')).toBe('done')
-    expect(stepMark(step('animals', 0, { waiting: 1, look: 1 }), 'land')).toBe('look')
+  const step = (id: Step['id'], left: number, o: { waiting?: number; errors?: number } = {}): Step => ({ id, tasks: [], left, waiting: o.waiting ?? 0, errors: o.errors ?? 0 })
+  it('says where a part stands whether or not it is open: the worst thing in it', () => {
+    expect(stepMark(step('land', 3))).toBe('todo')
+    expect(stepMark(step('documents', 2, { errors: 1, waiting: 1 }))).toBe('error')
+    expect(stepMark(step('animals', 0, { waiting: 1 }))).toBe('waiting')
+    expect(stepMark(step('details', 0))).toBe('done')
   })
 })

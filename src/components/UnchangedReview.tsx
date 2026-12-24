@@ -12,7 +12,7 @@ export function UnchangedReview() {
   const rows = detailRows(derived, state.answers).filter((r) => r.key !== 'bank')
   return (
     <Card id="unchanged" title={tasks.details.title} headingLevel={3} emphasis="low">
-      <RecordList rows={rows} onOpen={() => go('welcome')} />
+      <RecordList rows={rows} onOpen={() => go('apply')} />
     </Card>
   )
 }

@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { StickyBar } from '../ui/StickyBar'
 import { ReadinessBar } from './ReadinessBar'
+import { SaveStatus } from './SaveStatus'
 import { ReadinessDrawer } from './ReadinessDrawer'
 import { useFromSummary } from './fromSummary'
 
@@ -31,6 +32,7 @@ export function ActionBar({ back: backStep, forward, forwardIsPrimary, onPick, n
         label={bar.label}
         start={back && <Button onClick={back.onClick} className={forward && !toSummary ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
         middle={<ReadinessBar ref={opener} expanded={open} onOpen={() => setOpen(true)} next={next} />}
+        status={<SaveStatus />}
         end={forward && <Button variant={forwardIsPrimary ? 'primary' : 'secondary'} onClick={forward.onClick} disabled={forward.disabled}>{forward.label}<Icon name="forward" size="sm" /></Button>}
       />
       <ReadinessDrawer

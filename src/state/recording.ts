@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { moment, type FieldStart, type MomentId, type SplitStart } from '../logic/moments'
-import { saveState } from './persist'
+import { saveSavedAt, saveState } from './persist'
 
 // Recording mode: prototype controls only, never product UI. Kept apart from his answers.
 const PREFS = 'gsa-north-star/recording'
@@ -20,9 +20,13 @@ export interface RecordingPrefs {
   size: RecordingSize
   /** Amounts in euros (the deck's audience) or dinars. */
   amounts: 'eur' | 'rsd'
+  /** Nothing of the prototype on screen: for clean recordings and usability tests. */
+  hidden: boolean
+  /** A jump switches to the size its clip was planned for, instead of keeping the one he picked. */
+  ownSize: boolean
 }
 
-const DEFAULTS: RecordingPrefs = { taps: false, size: 'window', amounts: 'eur' }
+const DEFAULTS: RecordingPrefs = { taps: false, size: 'window', amounts: 'eur', hidden: false, ownSize: false }
 const params = (() => {
   try {
     return new URLSearchParams(window.location.search)
@@ -32,13 +36,13 @@ const params = (() => {
 })()
 /** This page is the app inside the recording frame. */
 export const framed = params.has('frame') && window.parent !== window
-/** `?proto` shows the Prototype button for a reviewer who has no keyboard shortcut. */
-export const protoInUrl = params.has('proto')
+/** `?clean` starts with the Prototype button hidden. */
+const clean = params.has('clean')
 
 export function loadPrefs(): RecordingPrefs {
   try {
     const p = { ...DEFAULTS, ...JSON.parse(window.localStorage.getItem(PREFS) ?? '{}') }
-    return { taps: !!p.taps, size: p.size in FRAME ? p.size : 'window', amounts: p.amounts === 'rsd' ? 'rsd' : 'eur' }
+    return { taps: !!p.taps, size: p.size in FRAME ? p.size : 'window', amounts: p.amounts === 'rsd' ? 'rsd' : 'eur', hidden: !!p.hidden, ownSize: !!p.ownSize }
   } catch {
     return DEFAULTS
   }
@@ -51,6 +55,8 @@ export function savePrefs(p: RecordingPrefs) {
     // The toggles still work for this visit.
   }
 }
+
+if (clean && !framed) savePrefs({ ...loadPrefs(), hidden: true })
 
 /** The prefs, kept in step between the page and the app in its frame (a storage event reaches the other). */
 export function useRecordingPrefs() {
@@ -71,7 +77,7 @@ export function useRecordingPrefs() {
 }
 
 /** Messages between the recording page and the app in its frame. Same origin only. */
-export type ProtoMessage = { gsa: 'toggle' } | { gsa: 'role'; role: 'farmer' | 'advisor' } | { gsa: 'reset' } | { gsa: 'hash'; hash: string }
+export type ProtoMessage = { gsa: 'toggle' } | { gsa: 'hide' } | { gsa: 'role'; role: 'farmer' | 'advisor' } | { gsa: 'reset' } | { gsa: 'hash'; hash: string }
 export const fromSameOrigin = (e: MessageEvent) => e.origin === window.location.origin && typeof e.data === 'object' && e.data !== null && 'gsa' in e.data
 
 /** Open or close the Prototype panel: from the app in a frame, the panel lives on the page around it. */
@@ -83,11 +89,13 @@ export function toggleProtoPanel() {
 /** Jelena's moments are recorded on a desk, Milan's on a phone. */
 export const momentSize = (id: MomentId): RecordingSize => (moment(id).state.role === 'advisor' ? 'desk' : 'phone')
 
-/** Reset, play the answers that lead to a moment, and open its screen at its size, from a fresh page. */
+/** Reset, play the answers that lead to a moment, and open its screen, from a fresh page, at the size he picked. */
 export function jumpTo(id: MomentId) {
   const m = moment(id)
   saveState(m.state)
-  savePrefs({ ...loadPrefs(), size: momentSize(id) })
+  saveSavedAt(new Date().toISOString())
+  const prefs = loadPrefs()
+  if (prefs.ownSize) savePrefs({ ...prefs, size: momentSize(id) })
   try {
     if (m.split) window.sessionStorage.setItem(SPLIT, m.split)
     else window.sessionStorage.removeItem(SPLIT)

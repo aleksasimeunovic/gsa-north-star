@@ -51,7 +51,7 @@ export function Application({ target, review, field }: { target: string | null; 
           onStep={
             onMap
               ? (id) => {
-                  go('welcome')
+                  go('apply')
                   flow.goStep(id)
                 }
               : undefined

@@ -34,7 +34,7 @@ describe('recording moments', () => {
   })
 
   it('the herd clip opens on Animals with the herd unanswered', () => {
-    expect(moment('animals').route).toBe('welcome/step-animals')
+    expect(moment('animals').route).toBe('apply/step-animals')
     expect(item('animals', 'herd')?.detail).toBe('herd_unanswered')
   })
 

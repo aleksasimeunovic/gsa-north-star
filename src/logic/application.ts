@@ -56,8 +56,6 @@ export interface Step {
   waiting: number
   /** Something in this part is wrong and must be fixed. */
   errors: number
-  /** Something in this part to look at: a check he waits for, or a lower payment. */
-  look: number
 }
 
 export interface ApplicationList {
@@ -152,7 +150,6 @@ export function applicationList(s: Scenario, a: Answers, items: Item[]): Applica
       left: tasks.filter((t) => t.status === 'action_required').length,
       waiting: tasks.filter((t) => t.status === 'awaiting_verification').length,
       errors: tasks.filter((t) => t.mark === 'error').length,
-      look: tasks.filter((t) => t.mark === 'waiting').length,
     }
   }).filter((st) => st.tasks.length > 0 || st.id === 'submit')
   return {
@@ -166,17 +163,11 @@ export function applicationList(s: Scenario, a: Answers, items: Item[]): Applica
 
 export const allTasks = (l: ApplicationList) => [...l.todo, ...l.waiting, ...l.done]
 
-/**
- * The mark on a part in the stepper, from the same status signal as every other screen. Red only when
- * something in it is wrong; work not done yet keeps the part's own icon (neutral), whether or not he has
- * opened it. Done with something to look at (a check, a lower payment) is orange; done is a tick.
- */
-export type StepMark = 'part' | 'done' | 'look' | 'error'
-export function stepMark(s: Step, at: StepId): StepMark {
-  if (s.id === 'submit' || s.id === at) return 'part'
+/** Where a part stands, in the same four states as everything else, whether or not it is open: the worst one in it. */
+export function stepMark(s: Step): Mark {
   if (s.errors > 0) return 'error'
-  if (s.left > 0) return 'part'
-  return s.look > 0 ? 'look' : 'done'
+  if (s.left > 0) return 'todo'
+  return s.waiting > 0 ? 'waiting' : 'done'
 }
 
 /** Work his last answer added: said with its reason, so the finish line never moves silently. */

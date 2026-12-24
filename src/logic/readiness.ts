@@ -1,7 +1,8 @@
 import type { Scenario } from '../data/scenarios'
 import type { Answers } from '../state/actions'
 import type { Task, TaskId } from './application'
-import type { Item, ItemId, Status } from './status'
+import type { Item, Status } from './status'
+import { canActOn } from './waiting'
 
 export type ApplicationState = 'waiting_for_renewal' | 'action_required' | 'ready_to_submit' | 'submitted'
 
@@ -43,18 +44,14 @@ export function readiness(s: Scenario, a: Answers, items: Item[]): Readiness {
 
 /**
  * How sure he can be about submitting, said as one verdict, from the same marks every screen shows:
- * - error: something wrong he must fix (red). Stops him submitting.
- * - todo: work he hasn't done (neutral). Stops him submitting, but is not an error.
- * - look: he can submit, but something waits for a check or lowers his payment (orange).
- * - info: good to know, nothing to do (what the state still checks).
- * So three things to look at still mean "ready to submit", and a single thing to do means he can't.
+ * - error: something wrong he must fix. Stops him submitting.
+ * - todo: a question he hasn't answered. Stops him submitting, but is not an error.
+ * - look: he can submit, but this is his to change, like an overlap he kept.
+ * - waiting: with someone else. Nothing for him to do, and it never stops him.
+ * So four things waiting on others still mean "ready to submit", and a single one to answer means he can't.
  */
-export type Severity = 'error' | 'todo' | 'look' | 'info'
-export type Verdict = 'renewal' | 'blocked' | 'ready_with_warnings' | 'ready' | 'submitted'
-export interface Warning {
-  id: ItemId
-  why: 'waiting'
-}
+export type Severity = 'error' | 'todo' | 'look' | 'waiting'
+export type Verdict = 'renewal' | 'blocked' | 'ready' | 'submitted'
 export type Info = 'state_checks' | 'unpriced'
 export interface Report {
   verdict: Verdict
@@ -62,16 +59,17 @@ export interface Report {
   errors: TaskId[]
   /** Work not done yet, in the list's order. */
   todo: TaskId[]
-  warnings: Warning[]
+  look: TaskId[]
+  waiting: TaskId[]
   info: Info[]
 }
 
-export function readinessReport(s: Scenario, a: Answers, tasks: Task[]): Report {
+export function readinessReport(s: Scenario, a: Answers, tasks: Task[], items: Item[]): Report {
   const errors = tasks.filter((t) => t.mark === 'error').map((t) => t.id)
   const todo = tasks.filter((t) => t.mark === 'todo').map((t) => t.id)
-  const warnings: Warning[] = tasks.flatMap((t): Warning[] =>
-    t.id !== 'renewal' && t.mark === 'waiting' ? [{ id: t.id, why: t.mark }] : [],
-  )
+  const pending = tasks.filter((t) => t.mark === 'waiting').map((t) => t.id)
+  const look = pending.filter((id) => items.some((i) => i.id === id && canActOn(i)))
+  const waiting = pending.filter((id) => !look.includes(id))
   const unpriced = s.measures.some((m) => m.fits && !m.rateDinars && a.measures.chosen.includes(m.id))
   const info: Info[] = ['state_checks', ...(unpriced ? (['unpriced'] as const) : [])]
   const verdict: Verdict = a.submittedAt
@@ -80,10 +78,8 @@ export function readinessReport(s: Scenario, a: Answers, tasks: Task[]): Report 
       ? 'renewal'
       : todo.length || errors.length
         ? 'blocked'
-        : warnings.length
-          ? 'ready_with_warnings'
-          : 'ready'
-  return { verdict, errors, todo, warnings, info }
+        : 'ready'
+  return { verdict, errors, todo, look, waiting, info }
 }
 
 /**
@@ -95,8 +91,8 @@ export const outstanding = (r: Report) => ({ left: r.errors.length + r.todo.leng
 
 const DAY_MS = 86_400_000
 
-/** Days left in the window, counting the closing day. 0 once it has closed. */
+/** Days from today to the closing day, the one count every screen shows: 0 on the last day, below 0 once it has closed. */
 export function daysLeft(today: string, closes: string): number {
   const diff = Date.parse(`${closes}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)
-  return Math.max(0, Math.round(diff / DAY_MS) + 1)
+  return Math.round(diff / DAY_MS)
 }

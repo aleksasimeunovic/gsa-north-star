@@ -4,6 +4,7 @@ import { en } from '../copy/en'
 import { cn } from '../lib/utils'
 import { Button } from './Button'
 import { Icon } from './Icon'
+import { useDialogOpen } from './useDialogOpen'
 
 interface Props {
   open: boolean
@@ -22,6 +23,7 @@ export function Drawer({ open, title, onClose, returnFocusTo, children, variant 
   const titleId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const wasOpen = useRef(false)
+  useDialogOpen(open && variant === 'default')
 
   useEffect(() => {
     if (open) headingRef.current?.focus()

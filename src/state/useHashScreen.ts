@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 // The optional target is the id of the element to bring into view and focus.
 const read = () => {
   const [screen = '', ...rest] = window.location.hash.replace(/^#\/?/, '').split('/')
-  return { screen: screen || 'welcome', target: rest.join('/') || null }
+  const target = rest.join('/') || null
+  // The opening screen is #/welcome. An older link into the application (#/welcome/task-…) still opens it.
+  return { screen: !screen ? 'welcome' : screen === 'welcome' && target ? 'apply' : screen, target }
 }
 
 export function useHashScreen() {

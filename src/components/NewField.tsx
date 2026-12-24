@@ -171,7 +171,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   const of = 3
   const step = stage === 'place' ? 1 : stage === 'draw' || stage === 'confirm' ? 2 : 3
   const title = existing?.name ?? (isBought ? tasks.title.field_bought : copy.yourField)
-  const back = () => go('welcome')
+  const back = () => go('apply')
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -208,7 +208,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
     }
     dispatch({ type: 'save_field', field })
     const task: TaskId = isBought ? 'field_bought' : `added_${field.id}`
-    go('welcome')
+    go('apply')
     flow.show(task)
   }
 

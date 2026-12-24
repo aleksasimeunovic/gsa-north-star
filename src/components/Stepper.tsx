@@ -1,54 +1,60 @@
 import { setFromSummary } from './fromSummary'
-import { en, steps as copy } from '../copy/en'
+import { steps as copy } from '../copy/en'
 import { Icon } from '../ui/Icon'
+import { MARK_ICON } from '../ui/StatusBadge'
 import { Progress } from '../ui/Progress'
 import { useApp } from './AppContext'
+import { SaveStatus } from './SaveStatus'
 import { stepIcon } from './taskIcon'
-import { stepMark, type StepId } from '../logic/application'
+import { stepMark, type Step, type StepId } from '../logic/application'
 import type { Flow } from './useApplicationFlow'
-
-const ICON = { done: 'complete', look: 'warning', error: 'error' } as const
 
 /**
  * The parts of his application, generated around his farm: a part with nothing for his farm is left out.
- * Any part can be opened; what's left in the open part is said once, in the panel beside it. On a phone it shrinks to where he is
- * and a bar. A part's mark comes from the same status signal as every screen: a tick when done, orange for
- * something to look at, red only for something wrong. Work not done yet stays neutral.
+ * Any part can be opened, and each always says where it stands, the open one too, in the same four states as
+ * everything else. On a phone it shrinks to where he is, how that part stands and a bar.
  */
 export function Stepper({ flow, onStep = flow.goStep }: { flow: Flow; onStep?: (id: StepId) => void }) {
   const { derived } = useApp()
   const list = derived.list.steps
   const at = flow.index + 1
   const part = flow.step
+  const ready = derived.report.verdict === 'ready'
+  // The Summary has no work of its own: it says whether he can submit.
+  const stateOf = (s: Step) => {
+    if (s.id === 'submit') return { mark: ready ? ('done' as const) : null, text: ready ? copy.ready : copy.notReady }
+    const mark = stepMark(s)
+    return { mark, text: copy.status(mark, s.left) }
+  }
   return (
     <nav aria-label={copy.label} className="stepper">
       {/* On a phone: the part he is in and how far along it he is. */}
-      <p className="stepper-compact" aria-hidden="true">
-        <strong>{copy.name[part.id]}</strong> <span>{copy.of(at, list.length)}</span>
-      </p>
+      <div className="stepper-compact">
+        <p aria-hidden="true">
+          <strong>{copy.name[part.id]}</strong> <span>· {copy.of(at, list.length)}</span> <span className="step-status" data-mark={stateOf(part).mark ?? undefined}>{stateOf(part).text}</span>
+        </p>
+        <SaveStatus />
+      </div>
       <div className="stepper-bar">
         <Progress value={at} max={list.length} />
       </div>
       <ol>
         {list.map((s, i) => {
           const current = s.id === flow.step.id
-          const mark = stepMark(s, flow.step.id)
-          // What's left in the open part lives in the panel beside it; here only what to fix or look at.
-          const status = current ? '' : mark === 'error' ? en.mark.error : mark === 'look' ? en.mark.waiting : ''
+          const { mark, text } = stateOf(s)
           return (
-            <li key={s.id} data-state={current ? 'current' : 'todo'} data-mark={mark}>
+            <li key={s.id} data-state={current ? 'current' : 'todo'} data-mark={mark ?? undefined}>
               <button type="button" aria-current={current ? 'step' : undefined} onClick={() => {
                 setFromSummary(false)
                 onStep(s.id)
               }}>
                 <span className="step-mark" aria-hidden="true">
-                  <Icon name={mark === 'part' ? stepIcon(s.id) : ICON[mark]} />
+                  <Icon name={mark && mark !== 'todo' ? MARK_ICON[mark] : stepIcon(s.id)} />
                   <span className="sr-only">{i + 1}</span>
                 </span>
                 <span className="step-text">
                   <span className="step-name">{copy.name[s.id]}</span>
-                  {status && <span className="step-status">{status}</span>}
-                  {mark === 'done' && <span className="sr-only">{en.mark.done}</span>}
+                  <span className="step-status">{text}</span>
                 </span>
               </button>
             </li>

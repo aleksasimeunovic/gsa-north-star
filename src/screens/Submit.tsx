@@ -4,7 +4,7 @@ import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
 import { EstimateBlock } from '../components/EstimateBlock'
 import { PartSummary } from '../components/PartSummary'
-import { readinessDetail } from '../components/ReadinessBar'
+import { readinessDetail, readinessTone } from '../components/ReadinessBar'
 import { UnchangedReview } from '../components/UnchangedReview'
 import { setFromSummary } from '../components/fromSummary'
 import type { Flow } from '../components/useApplicationFlow'
@@ -34,8 +34,8 @@ export function SubmitStep({ flow }: { flow: Flow }) {
   return (
     <Stack gap="lg">
       {/* The verdict first in every state, the same sign and words as the bar: what's left, or ready (round 30). */}
-      <div className="submit-verdict" data-tone={derived.report.errors.length ? 'error' : left.length || derived.report.warnings.length ? 'warning' : 'complete'}>
-        <Icon name={derived.report.errors.length ? 'error' : left.length || derived.report.warnings.length ? 'warning' : 'check'} />
+      <div className="submit-verdict" data-tone={readinessTone(derived.report)}>
+        <Icon name={left.length === 0 ? 'complete' : derived.report.errors.length ? 'error' : 'todo'} />
         <div>
           <h2>{left.length > 0 ? en.readiness.headline.blocked : en.readiness.headline.ready}</h2>
           {left.length > 0 ? (

@@ -3,7 +3,7 @@ import type { Action, Actor, Answers, AppState } from './actions'
 import { derive } from '../logic/derive'
 import { caseState } from '../logic/advisor'
 import { submitCheck } from '../logic/submit'
-import { loadState, saveState } from './persist'
+import { loadSavedAt, loadState, saveSavedAt, saveState } from './persist'
 import { MILAN_CASE, type ScenarioId } from '../data/scenarios'
 
 export const emptyAnswers = (): Answers => ({
@@ -163,35 +163,51 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
   }
 }
 
+/** What the quiet save line says: nothing yet, working, saved (when), or not saved. */
+export interface SaveState {
+  status: 'idle' | 'saving' | 'saved' | 'failed'
+  at: string | null
+  retry: () => void
+}
+
+/** How long "Saving…" stays, so he sees it happen. */
+const SAVING_MS = 450
+/** How often a failed save tries again by itself. */
+const RETRY_MS = 8000
+
 export function useStore() {
   const [stored] = useState(loadState)
   const [state, rawDispatch] = useReducer(reducer, undefined, () => stored ?? fresh('second_year'))
-  const [savedAt, setSavedAt] = useState<string | null>(null)
-  const [saveFailed, setSaveFailed] = useState(false)
-  // Bumped on every tap of Save, so the confirmation shows again even within the same minute.
-  const [saveTap, setSaveTap] = useState(0)
-
+  const [at, setAt] = useState<string | null>(() => (stored ? loadSavedAt() : null))
+  const [status, setStatus] = useState<SaveState['status']>(() => (stored && loadSavedAt() ? 'saved' : 'idle'))
   const arrived = useRef(state)
   const latest = useRef(state)
   latest.current = state
 
-  useEffect(() => {
-    const saved = saveState(state)
-    setSaveFailed(!saved)
-    // "Saved" appears once he has changed something, not on arrival.
-    if (saved && state !== arrived.current) setSavedAt(new Date().toISOString())
-  }, [state])
-
-  /** His Save button: the same save autosave does, run now, so he sees it happen. */
-  const saveNow = useCallback(() => {
-    const saved = saveState(latest.current)
-    setSaveFailed(!saved)
-    if (saved) setSavedAt(new Date().toISOString())
-    setSaveTap((n) => n + 1)
-    return saved
+  const save = useCallback((quiet: boolean) => {
+    const ok = saveState(latest.current)
+    if (!ok) return setStatus('failed')
+    // On arrival nothing changed, so nothing is said.
+    if (quiet) return
+    const now = new Date().toISOString()
+    saveSavedAt(now)
+    setAt(now)
+    setStatus('saving')
   }, [])
 
+  useEffect(() => save(state === arrived.current), [state, save])
+  useEffect(() => {
+    if (status === 'saving') {
+      const t = window.setTimeout(() => setStatus('saved'), SAVING_MS)
+      return () => window.clearTimeout(t)
+    }
+    if (status === 'failed') {
+      const t = window.setInterval(() => save(false), RETRY_MS)
+      return () => window.clearInterval(t)
+    }
+  }, [status, at, save])
+
   const dispatch = useCallback((action: Action) => rawDispatch({ action, at: new Date().toISOString() }), [])
-  // He came back to answers kept from an earlier visit, so they are already saved.
-  return { state, dispatch, savedAt, saveFailed, saveTap, saveNow, restored: stored !== null }
+  const saving: SaveState = { status, at, retry: () => save(false) }
+  return { state, dispatch, saving }
 }

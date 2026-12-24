@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
 import { Icon } from './Icon'
+import { useDialogOpen } from './useDialogOpen'
 
 interface Props {
   open: boolean
@@ -19,6 +20,7 @@ interface Props {
 export function ConfirmDialog({ open, title, children, confirm, cancel, onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  useDialogOpen(open)
   useEffect(() => {
     const el = ref.current
     if (!el) return

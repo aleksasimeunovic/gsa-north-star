@@ -1,6 +1,6 @@
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Baby, Beef, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, CircleAlert, Inbox, UserRound, CircleCheck,
-  CircleX, Clock, History, FileText, FlaskConical, HandCoins, IdCard, Info, Landmark, ListChecks, LocateFixed, Magnet, Map, Minus, Trash2,
+  ArrowLeft, ArrowRight, BadgeCheck, Baby, Beef, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, CircleAlert, CircleHelp, Inbox, UserRound, CircleCheck,
+  CircleX, CircleDot, Clock, FileText, FlaskConical, HandCoins, IdCard, Info, Landmark, ListChecks, LocateFixed, Magnet, Map, Minus, Trash2,
   PencilLine, PiggyBank, Plus, Receipt, Redo2, RotateCcw, Satellite, Save, Send, Slash, Sprout, Undo2, Upload, Wheat, X, type LucideIcon,
 } from 'lucide-react'
 import { useDensity } from './Density'
@@ -10,11 +10,10 @@ import { useDensity } from './Density'
  * Always decorative: the meaning is said in text next to it.
  */
 const ICONS = {
-  // Status
+  // Status: an orange dot to answer, a clock while someone else checks, a cross to fix, a tick when done
+  todo: CircleDot,
+  waiting: Clock,
   complete: CheckCircle2,
-  action_required: CircleAlert,
-  awaiting_verification: Clock,
-  kept: History,
   error: CircleX,
   warning: CircleAlert,
   info: Info,
@@ -34,6 +33,7 @@ const ICONS = {
   edit: PencilLine,
   removed: Minus,
   delete: Trash2,
+  help: CircleHelp,
   undo: Undo2,
   redo: Redo2,
   reset: RotateCcw,
@@ -59,7 +59,6 @@ const ICONS = {
   meadow: Sprout,
   map: Map,
   measures: HandCoins,
-  details_open: ArrowUpRight,
   documents: FileText,
   receipt: Receipt,
   submit: Send,
@@ -70,7 +69,6 @@ export type IconName = keyof typeof ICONS
 // Success and warning are filled, so they read as a state at a glance; the mark inside stays white.
 const FILLED: Partial<Record<IconName, string>> = {
   complete: 'm8.5 12.5 2.5 2.5 4.5-5',
-  action_required: 'M12 7.5v5.5M12 16.5h.01',
   // Readiness severities: a cross stops him, a mark asks him to look, an i is good to know.
   error: 'm9 9 6 6M15 9l-6 6',
   warning: 'M12 7.5v5.5M12 16.5h.01',
@@ -80,6 +78,12 @@ const FILLED: Partial<Record<IconName, string>> = {
 export function Icon({ name, size, className }: { name: IconName; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const density = useDensity()
   const px = { sm: 16, md: density === 'compact' ? 16 : 20, lg: 24 }[size ?? 'md']
+  if (name === 'todo')
+    return (
+      <svg className={className} data-icon={name} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="6" fill="currentColor" />
+      </svg>
+    )
   const mark = FILLED[name]
   if (mark) {
     return (

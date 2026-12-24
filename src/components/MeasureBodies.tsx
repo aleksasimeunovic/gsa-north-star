@@ -137,26 +137,28 @@ export function MeasuresBody() {
       >
         <div className="measure-head">
           <label htmlFor={box} className="measure-check">
-            <CheckboxBase id={box} checked={on} mark={toFix || invalid ? 'x' : 'check'} aria-invalid={invalid || undefined} onCheckedChange={(v) => toggle(m, v === true)} />
+            <CheckboxBase id={box} checked={on} onCheckedChange={(v) => toggle(m, v === true)} />
             <span className="measure-text">
-              <span className="measure-name">{en.measures[m.id]}</span>
-              {/* Ticked, the line under the name is where it stands; unticked, why it fits. */}
+              {/* Ticked, where it stands sits beside its name; unticked, why it fits is under it. */}
+              <span className="measure-title">
+                <span className="measure-name">{en.measures[m.id]}</span>
+                {on && ready && !toFix && (
+                  <span className="measure-state" data-ready>
+                    <Icon name="complete" size="sm" /> {t.applied}
+                  </span>
+                )}
+                {on && !ready && (
+                  <span className="measure-state" data-open>
+                    <Icon name="todo" size="sm" /> {t.body.left(measureGaps(m, inputs).missing.length)}
+                  </span>
+                )}
+                {toFix && (
+                  <span className="measure-state" data-fix>
+                    <Icon name="error" size="sm" /> {t.toFix}
+                  </span>
+                )}
+              </span>
               {!on && <span className="measure-line">{shortLine(m, g, fresh)}</span>}
-              {on && ready && !toFix && (
-                <span className="measure-state" data-ready>
-                  <Icon name="complete" size="sm" /> {t.applied}
-                </span>
-              )}
-              {on && !ready && (
-                <span className="measure-state" data-open>
-                  <Icon name="warning" size="sm" /> {t.body.left(measureGaps(m, inputs).missing.length)}
-                </span>
-              )}
-              {toFix && (
-                <span className="measure-state" data-fix>
-                  <Icon name="error" size="sm" /> {t.toFix}
-                </span>
-              )}
               {!on && <span className="measure-basis">{basisLine(m, derived)}</span>}
             </span>
           </label>
@@ -171,7 +173,7 @@ export function MeasuresBody() {
               setAbout(m)
             }}
           >
-            <Icon name="details_open" />
+            {en.details} <Icon name="disclose" size="sm" />
           </button>
         </div>
         {on && (
@@ -264,6 +266,7 @@ function MeasurePanel({ m, g, recommended }: { m: Measure; g?: Suggestion; recom
   const p = t.panel
   const fresh = newCrops(derived.scenario, state.answers)[0]
   const own = userReqs(m)
+  const fix = receiptProblem(m, derived)
   const checks = tasks.suggest.checks[m.id]
   return (
     <div className="panel-sections">
@@ -274,11 +277,17 @@ function MeasurePanel({ m, g, recommended }: { m: Measure; g?: Suggestion; recom
         <Text>{m.rateDinars ? amountLine(m, derived) : t.pays[m.id]}</Text>
         {!m.rateDinars && <Text variant="small">{p.noRate}</Text>}
       </PanelSection>
-      {own.length > 0 && (
-        <PanelSection title={p.give}>
-          <ul className="panel-list">{own.map((r) => <li key={r.id}>{req(r).label}</li>)}</ul>
-        </PanelSection>
-      )}
+      {/* Always said, so nothing needed reads as an answer, not as something left out. */}
+      <PanelSection title={t.body.add}>
+        {own.length > 0 || fix ? (
+          <ul className="panel-list">
+            {own.map((r) => <li key={r.id}>{req(r).label}</li>)}
+            {fix && <li>{tasks.unreadable.action}</li>}
+          </ul>
+        ) : (
+          <Text>{t.basis.records}</Text>
+        )}
+      </PanelSection>
       {checks && (
         <PanelSection title={t.body.checks}>
           <Text>{checks}</Text>
@@ -335,7 +344,7 @@ function MeasureFields({ m, inputs, g, showErrors, onChange }: { m: Measure; inp
                     {r.kind === 'fields' && suggestedFields && !(inputs[`${m.id}.${r.id}`] as string[] | undefined)?.length && (
                       <div>
                         <Button onClick={() => onChange(`${m.id}.${r.id}`, suggestedFields)}>
-                          {tasks.suggest.useFields}
+                          {tasks.suggest.useFields(suggestedFields.length)}
                           <VisuallyHidden>: {suggestedFields.map((f) => fieldName(f)).join(', ')}</VisuallyHidden>
                         </Button>
                       </div>
@@ -469,7 +478,7 @@ function RequirementInput({ r, value, error, onChange }: { r: Requirement; value
         </Stack>
       )
     case 'number':
-      return <Field label={c.label} hint={c.hint} example={c.example} error={error} focusOnError={false} inputMode="numeric" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+      return <Field label={c.label} hint={c.hint} example={c.example} error={error} focusOnError={false} inputMode="numeric" unit={c.unit} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
     case 'text':
       return <Field label={c.label} hint={c.hint} example={c.example} error={error} focusOnError={false} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
     case 'longtext':
