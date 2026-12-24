@@ -75,7 +75,7 @@ export function Opening() {
         </ul>
       </section>
       <ActionBar
-        forward={{ label: started ? copy.continue(steps.name[nextStep]) : copy.start, onClick: () => (next === 'submit' ? go('apply', 'step-submit') : go('apply', `task-${next}`)) }}
+        forward={{ label: started ? copy.continue(steps.name[nextStep]) : copy.start(copy.ask[next ?? ''] ?? copy.ask.bank), onClick: () => (next === 'submit' ? go('apply', 'step-submit') : go('apply', `task-${next}`)) }}
         forwardIsPrimary
         onPick={(id) => (id === 'renewal' ? go('renewal') : go('apply', `task-${id}`))}
       />

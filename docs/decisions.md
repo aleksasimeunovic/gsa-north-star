@@ -627,3 +627,35 @@ Research behind it: GIS editors for phones put a magnifier above the finger, bec
 524. **Every screen names itself in the browser tab** ("Land · GSA"), read from the screen's one heading as it changes, rather than one title for the whole app, so a screen reader and a recording both say where Milan is (WCAG 2.4.2).
 525. **"Change" keeps its look as an underlined word but gets a 24 px target under a mouse** (44 px under a finger, as before), rather than growing a box, to meet WCAG 2.2 target size without adding visual weight.
 526. **Phase 4 pass at 360, 390, 768 and 1280 px**: no horizontal page scroll on any screen, one h1 per screen, every input labelled, lang en-GB; Milan's application still fills the window on a computer without a page scroll.
+
+## Round 31 (redesign brief, 24 Dec): production quality, every screen holds as a still
+
+527. **The year is back on the campaign** ("Subsidies 2026" in the header), which reverses 508's rule for the header only: a screenshot has to say which year it is.
+528. **The Prototype button is visible again as a small tab on the window's edge**, outside the recording frame, with Hide in its panel, Shift + Alt + H and `?clean`. It reverses 503, because testers and reviewers couldn't find a hidden one.
+529. **The map key sits behind an info button on every map**, rather than no key at all: every line keeps its label, and the key answers "what is this line?" only when he asks.
+530. **An opening screen (`#/welcome`) lists what this year asks**, each with its record or photo, then what carried over; the application is at `#/apply`. Rejected: starting straight on the first question, which hides how little there is.
+531. **"To answer" is the one name for work left**, counted the same in the stepper, bar, drawer and Summary; red "Needs fixing" stays for errors, orange "Waiting for a check" for someone else's turn.
+532. **A finished part stays until he moves on**, with no jump to the next part by itself.
+533. **The answer buttons are the card's primary; the bar's forward is secondary until he has answered**, so a screen never has two solid green buttons.
+534. **Unconfirmed is amber and dashed for everything on a map**, his own drawing included; confirmed is a white solid line.
+535. **Field corners show only when he asks for them**, so the divider line's handles stand alone.
+536. **"Last year" on a map keeps this year's photo and says its date**, because there is no photo from last year to show.
+537. **On a phone the map's panel is a sheet he pulls up**, and it opens by itself when it has news; the map keeps about two thirds of the screen.
+538. **The neighbour overlap is asked in the panel, each answer with what it leads to on its second line**, and Continue appears only after he has chosen.
+539. **One card says who settles it, everywhere** (his part, who settles it, does he need to act, what happens next, what counts until then), led by a track of who has it now. The track has two stops when Jelena isn't involved.
+540. **What counts until then is always said**, with whether the estimate changes, because it is the farmer's first question about any wait.
+541. **An upload shows its steps** (uploading, checking the photo, the result) and a drawn stand-in where there is no real photo.
+542. **Amending keeps the sent application and its number until he sends the changes**, with Discard; rejected: editing the submitted one in place.
+543. **The sheet before submitting appears only when something still waits on others**; with nothing waiting, Submit submits.
+544. **Jelena's desk has seven more cases, invented and marked as seed data in `advisorCases.ts`**, which reverses round 29's Milan-only queue: a desk with one case can't show order, groups or follow-up. Only Milan's has a map.
+545. **Jelena's sends and decisions can be undone from the toast**, which reverses 497: a wrong recipient is an easy slip, and the history drops what she took back.
+546. **A case's actions stay at its foot, with one primary per state**, and each opens a short step showing what the farmer will see before anything is sent.
+547. **What the farmer sees is set on its own ground in the case**, so its "you" is never read as Jelena.
+548. **A case's history shows only that case**; the whole application's is behind "Show all activity".
+549. **On a phone Jelena's list and case take turns**, with "All cases" back; on a desk both are in view.
+550. **A settled case shows only the decision**, on both sides, not the four answers about waiting.
+551. **Touch sizes follow the width as well as the pointer**: 44 px below 640 px, so a phone frame recorded with a mouse shows what a phone shows, compact density included.
+552. **The days left stay worked out from the prototype's clock (28)** rather than the brief's example of 29.
+553. **Srpski in the account menu only says the translation is being prepared, and Sign out leads to a small signed-out screen**, so neither is a dead end. Help is in the same menu on a phone.
+554. **`receipt` and `amend` are moments too**, so both ends of the story can be recorded.
+555. `src/copy/en.ts`: 5,908 to 7,460 words (`wc -w`). The rule that a round deletes more than it adds was broken on purpose: Jelena's cases, uploads, amending and the who-settles-it card are new states the brief asked for.

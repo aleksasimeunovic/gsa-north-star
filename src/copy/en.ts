@@ -212,7 +212,7 @@ export const opening = {
   details: 'Your name and address:',
   incentives: (n: number) => `Last year's ${n} incentives:`,
   incentivesReady: 'ready to apply for again',
-  start: 'Start: your account for payments',
+  start: (what: string) => `Start: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   continue: (step: string) => `Continue: ${step}`,
 }
 

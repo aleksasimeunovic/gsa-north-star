@@ -11,7 +11,7 @@ npm test         # unit tests for src/logic
 npm run build    # type-check and build to dist/
 ```
 
-Use the **Prototype** button (top right) to switch scenario, sign in as Milan or Jelena, show design notes, or reset.
+Use the **Prototype** tab on the right edge (or Shift + Alt + P) to sign in as Milan or Jelena, jump to a moment, set the recording size, or reset. Shift + Alt + H hides the tab; add `?clean` to the address to open without it.
 
 ## Deploy (GitHub Pages)
 

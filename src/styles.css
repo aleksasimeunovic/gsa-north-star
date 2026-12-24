@@ -630,10 +630,10 @@ button.drawer-row:hover { background: var(--hover); }
   .page[data-screen='apply'] .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .page[data-screen='apply'] .step { flex: 1; min-height: 0; }
   .page[data-screen='apply'] .app-layout { flex: 1; min-height: 0; align-items: stretch; }
-  .page[data-screen='apply'] .app-side { position: static; min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: thin; }
+  .page[data-screen='apply'] .app-side { position: relative; min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: thin; }
   .page[data-screen='apply'] .submit-side { top: 0; max-height: calc(100dvh - var(--topbar-h) - 96px - var(--bar-h) - var(--space-4)); }
-  .page[data-screen='apply'] .flow { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-  .page[data-screen='apply'] .step-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin-inline: calc(-1 * var(--space-1)); padding: 0 var(--space-1) var(--space-4); }
+  .page[data-screen='apply'] .flow { position: relative; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .page[data-screen='apply'] .step-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin-inline: calc(-1 * var(--space-1)); padding: 0 var(--space-1) var(--space-4); }
   .page[data-screen='apply'] .next:has(.map-figure) { flex: 1; min-height: 0; }
   .page[data-screen='apply'] .next:has(.map-figure) > .flex-col { flex: 1; min-height: 0; }
   .page[data-screen='apply'] .next .map-figure { flex: 1; min-height: 200px; }
@@ -982,7 +982,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
   .desk { flex: 1; min-height: 0; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .desk-head { grid-column: 1 / -1; }
   .desk-list, .case { min-height: 0; overflow: hidden; }
-  .desk-rows, .case-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .desk-rows, .case-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .case-foot { max-height: 75%; overflow-y: auto; }
   .page[data-screen='queue'] .toast { bottom: calc(var(--space-4) * 2 + 72px); }
 }
