@@ -230,10 +230,15 @@ export function AdvisorQueue({ initial }: { initial?: string | null }) {
   const { state, dispatch } = useApp()
   const cases = advisorQueue(state)
   const [currentId, setCurrentId] = useState(initial ?? cases[0]?.id)
+  // On a phone the list and the case take turns; on a desk both are in view.
+  const [showing, setShowing] = useState<'list' | 'case'>(initial ? 'case' : 'list')
   const [toast, setToast] = useState<{ n: number; title: string; caseId: string; done: boolean } | null>(null)
   // Picked from her farmers while the queue is open.
   useEffect(() => {
-    if (initial) setCurrentId(initial)
+    if (initial) {
+      setCurrentId(initial)
+      setShowing('case')
+    }
   }, [initial])
   const rows = useRef<Record<string, HTMLButtonElement | null>>({})
   const index = Math.max(0, cases.findIndex((x) => x.id === currentId))
@@ -245,8 +250,9 @@ export function AdvisorQueue({ initial }: { initial?: string | null }) {
 
   const open = (id: string) => {
     setCurrentId(id)
+    setShowing('case')
     dispatch({ type: 'advisor_act', caseId: id, act: 'opened' })
-    document.getElementById('case-detail')?.scrollIntoView({ block: 'nearest' })
+    if (window.matchMedia('(max-width: 959px)').matches) window.scrollTo(0, 0)
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -267,8 +273,13 @@ export function AdvisorQueue({ initial }: { initial?: string | null }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [cases, index, c, dispatch])
 
+  const backToList = () => {
+    setShowing('list')
+    requestAnimationFrame(() => c && rows.current[c.id]?.focus())
+  }
+
   return (
-    <div className="desk">
+    <div className="desk" data-showing={showing}>
       <header className="desk-head">
         <h1 tabIndex={-1}>{advisor.title}</h1>
         <SaveStatus />
@@ -309,6 +320,11 @@ export function AdvisorQueue({ initial }: { initial?: string | null }) {
           ))}
         </p>
       </section>
+      <div className="desk-back">
+        <Button onClick={backToList}>
+          <Icon name="back" size="sm" /> {advisor.allCases}
+        </Button>
+      </div>
       {c ? (
         <CaseDetail key={`${c.id}-${c.state}`} c={c} onDone={(title, done = false) => setToast({ n: (toast?.n ?? 0) + 1, title, caseId: c.id, done })} />
       ) : (

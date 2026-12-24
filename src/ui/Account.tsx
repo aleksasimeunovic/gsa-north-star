@@ -25,7 +25,7 @@ export function Account({ number }: { number: string }) {
       <span className="min-w-0 break-words">{shown ? formatAccount(number) : tasks.bank.ending(digits)}</span>
       <button
         type="button"
-        className="inline-flex size-9 flex-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--ring)] [@media(pointer:coarse)]:size-11"
+        className="inline-flex size-9 flex-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--hover)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-sm:size-11 [@media(pointer:coarse)]:size-11"
         aria-label={label}
         title={label}
         onClick={() => setShown(!shown)}

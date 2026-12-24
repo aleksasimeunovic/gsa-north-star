@@ -34,10 +34,10 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
   const tried = d.tried ? JSON.stringify(d.tried) : ''
   const shape = yard.length
 
-  // Its size, written just under it, never catching a press.
+  // Its size, written just above it and clear of the handles, never catching a press.
   useEffect(() => {
     const el = labelPill('', LABEL.asked)
-    const o = new Overlay({ element: el, positioning: 'center-center', stopEvent: false })
+    const o = new Overlay({ element: el, positioning: 'bottom-center', stopEvent: false })
     fm.map.addOverlay(o)
     chip.current = o
     return () => {
@@ -62,7 +62,8 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       fm.extra.addFeature(t)
     }
     const b = bounds(yard)
-    chip.current?.setPosition(fm.coord({ x: (b.minX + b.maxX) / 2, y: b.minY - 7 }))
+    chip.current?.setOffset([0, interactive ? -30 : -8])
+    chip.current?.setPosition(fm.coord({ x: (b.minX + b.maxX) / 2, y: b.minY }))
     const el = chip.current?.getElement()
     if (el) el.textContent = d.words.label(formatHa(d.yardHa))
     handles.current.forEach((o) => {

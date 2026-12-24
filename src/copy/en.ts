@@ -1131,6 +1131,7 @@ export const advisor = {
   note: (name: string) => `From ${name}`,
   noNote: (name: string) => `${name} added no note`,
   parcelRecord: (owner: string, ha: string) => `${ha}, in the name of ${owner}, his late father`,
+  allCases: 'All cases',
   parcelNow: (farmer: string, ha: string) => `${ha}, in the name of ${farmer}`,
   sees: (name: string) => `What ${name} sees`,
   willSee: (name: string) => `What ${name} will see`,

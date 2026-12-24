@@ -13,7 +13,7 @@
 .topbar { position: sticky; top: 0; z-index: 36; height: var(--topbar-h); margin: 0 calc(-1 * var(--page-x)); padding: 0 var(--page-x); background: var(--background); }
 .topbar-row { height: var(--topbar-row-h); display: flex; align-items: center; gap: var(--gap-group); }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--gap-inline); min-width: 0; }
-.brand { -webkit-touch-callout: none; user-select: none; display: inline-flex; align-items: baseline; gap: var(--gap-inline); min-height: 44px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--foreground); white-space: nowrap; }
+.brand { min-width: 44px; -webkit-touch-callout: none; user-select: none; display: inline-flex; align-items: baseline; gap: var(--gap-inline); min-height: 44px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--foreground); white-space: nowrap; }
 .brand-sub { font-weight: 400; color: var(--muted-foreground); font-size: 0.875rem; letter-spacing: 0; }
 .brand:focus-visible, .advisor-tabs a:focus-visible, .context-bar a:focus-visible, .text-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
 /* Its edge appears once something has scrolled under it: under the stepper where there is one, else under the header */
@@ -343,7 +343,7 @@ button.drawer-row:hover { background: var(--hover); }
 .map-key-mark[data-mark='guide'] { border: 2px dotted var(--on-inverse); }
 .map-key-mark[data-mark='error'] { border-color: var(--error); background: color-mix(in oklch, var(--error) 40%, var(--stone-500)); }
 .map-frame { --map-tool: 36px; }
-@media (pointer: coarse) { .map-frame { --map-tool: 44px; } }
+@media (pointer: coarse), (max-width: 639px) { .map-frame { --map-tool: 44px; } }
 /* Under the zoom buttons */
 .map-tools { position: absolute; z-index: 2; top: calc(12px + 2 * var(--map-tool) + 2 * var(--space-2)); left: 12px; display: flex; flex-direction: column; gap: var(--gap-inline); }
 /* Handles are small marks in a large hit area, so they never cover the edge he is checking. White and dark, never the primary green. */
@@ -485,14 +485,13 @@ button.drawer-row:hover { background: var(--hover); }
 .text-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
 /* Working on the map with a thumb: the map takes most of the screen, the panel is a sheet that opens over it, and the action is in the bar */
 @media (max-width: 639px) {
-  .page:has(.map-stage[data-working]) { --sheet: 154px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: var(--bar-h); }
+  .page:has(.map-stage[data-working]) { --sheet: 176px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: var(--bar-h); }
   .page:has(.map-stage[data-working]) .step { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .map-stage[data-working] { position: relative; flex: 1; min-height: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; margin-inline: calc(-1 * var(--page-gutter)); }
   .map-stage[data-working] .map-stage-map { flex: 1; height: auto; min-height: 60dvh; margin-bottom: calc(var(--sheet) - var(--space-4)); }
   .map-stage[data-working] .map-stage-panel { position: absolute; z-index: 5; inset: auto 0 0; height: var(--sheet); overflow: hidden; gap: var(--space-4); padding: 0 var(--stage-pad) var(--space-3); border: 0; border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -4px 20px rgb(0 0 0 / 0.14); }
   .map-stage[data-working][data-sheet='open'] .map-stage-panel { height: auto; max-height: 62%; overflow-y: auto; }
   .map-stage[data-working] .split-lead { display: block; }
-  .map-stage[data-working]:not([data-sheet]) .panel-head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin-bottom: calc(-1 * var(--space-6)); padding: 0 0 var(--space-4); border: 0; background: none; cursor: pointer; }
   .sheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: var(--stone-400); }
   .sheet-handle:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; border-radius: 12px; }
@@ -600,6 +599,7 @@ button.drawer-row:hover { background: var(--hover); }
 .records-value { min-width: 0; font-weight: 400; font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere; }
 .records-value .tabular-nums { gap: var(--gap-row); flex-wrap: nowrap; align-items: center; }
 .records-value button { width: 36px; height: 36px; margin: -7px 0; }
+@media (pointer: coarse), (max-width: 639px) { .records-value button { width: 44px; height: 44px; margin: -11px 0; } }
 .records-row[data-parts] .records-head dt { font-weight: 600; color: var(--foreground); }
 .records-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; line-height: 1.4; font-size: 0.8125rem; color: var(--muted-foreground); }
 .records-lines li { display: flex; justify-content: space-between; gap: var(--gap-list); padding-right: 60px; }
@@ -617,7 +617,7 @@ button.drawer-row:hover { background: var(--hover); }
 /* A finger gets its 44 px without the word growing a box */
 .records-pen { position: relative; }
 .records-pen::after { content: ''; position: absolute; inset: -4px -4px; }
-@media (pointer: coarse) { .records-pen::after { inset: -12px -8px; } }
+@media (pointer: coarse), (max-width: 639px) { .records-pen::after { inset: -12px -8px; } }
 .records-row[data-editing] { display: block; }
 .records-form { display: flex; flex-direction: column; gap: var(--gap-list); }
 .records-form-actions { display: flex; flex-wrap: wrap; gap: var(--gap-inline); }
@@ -745,7 +745,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .step-back { flex: none; display: inline-flex; align-items: center; gap: var(--gap-snug); min-height: 36px; padding: 0 var(--space-3) 0 var(--space-2); border: 1.5px solid var(--control-border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
 .step-back:hover { background: var(--hover); border-color: var(--hover-border); }
 .step-back:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@media (pointer: coarse) { .step-back { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 639px) { .step-back { min-height: 44px; } }
 .step-marks { flex: 1; display: flex; gap: var(--gap-snug); }
 .step-marks span { flex: 1; min-width: 12px; height: 4px; border-radius: 2px; background: var(--border); transition: background-color 0.2s; }
 .step-marks span[data-on] { background: var(--foreground); }
@@ -966,7 +966,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .case-head { display: flex; flex-direction: column; gap: var(--gap-snug); }
 .case-head h2 { font-size: 1.25rem; }
 .case-next { display: flex; flex-direction: column; gap: var(--gap-heading); }
-.case-map { height: 260px; }
+.case-map { height: 260px; isolation: isolate; }
 .case-map :is(.map-frame, .farm-map) { height: 100%; }
 .case-block { display: flex; flex-direction: column; gap: var(--gap-heading); }
 .case-block h3, .case-step h3 { font-size: 1rem; }
@@ -986,4 +986,9 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
   .case-foot { max-height: 75%; overflow-y: auto; }
   .page[data-screen='queue'] .toast { bottom: calc(var(--space-4) * 2 + 72px); }
 }
-@media (max-width: 959px) { .case-foot { position: sticky; bottom: 0; } }
+@media (min-width: 960px) { .desk-back { display: none; } }
+@media (max-width: 959px) {
+  .case-foot { position: sticky; bottom: 0; z-index: 2; max-height: 80dvh; overflow-y: auto; }
+  .case-foot button { flex-grow: 1; }
+  .desk-keys, .desk[data-showing='case'] :is(.desk-list, .desk-head), .desk[data-showing='list'] :is(.case, .desk-back) { display: none; }
+}

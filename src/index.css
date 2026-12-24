@@ -151,6 +151,7 @@
   --control-h: 48px;
 }
 [data-density='compact'] { --control-h: 34px; }
+@media (pointer: coarse), (max-width: 639px) { [data-density='compact'] { --control-h: 44px; } }
 @media (max-width: 1023px) { :root { --stepper-h: 52px; } }
 /* A phone: tighter relations, so a question and its answers read as one screen rather than scattered blocks */
 @media (max-width: 639px) { :root { --gap-list: var(--space-2); --gap-group: var(--space-3); --gap-object: var(--space-3); --gap-buttons: var(--space-3); --gap-section: var(--space-6); --bar-h: 118px; --topbar-h: 48px; --stage-pad: var(--space-4); --stage-radius: 20px; --panel-pad: var(--space-4); --row-pad-x: var(--space-3); } }
