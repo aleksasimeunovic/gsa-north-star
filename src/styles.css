@@ -75,6 +75,7 @@
   .deadline-short { display: inline; }
   .account-button { padding: 0 6px; }
   .phone-only { display: flex; }
+  .wide-only { display: none; }
 }
 .farmers { max-width: 760px; display: flex; flex-direction: column; gap: var(--gap-group); padding-top: var(--space-4); }
 .farmer-app { align-self: center; font-size: 0.875rem; color: var(--muted-foreground); }
@@ -93,8 +94,7 @@
 .opening-icon { flex: none; display: inline-flex; color: var(--muted-foreground); }
 .opening-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-snug) var(--gap-list); }
 .opening-text strong { font-weight: 600; }
-.opening-side { flex: none; min-width: 84px; display: inline-flex; justify-content: flex-end; }
-.opening-side:empty { min-width: 84px; }
+.opening-side { flex: none; min-width: 172px; display: inline-flex; justify-content: flex-end; }
 .opening-kept { padding: 0 var(--space-4); }
 .opening-kept h2 { font-size: 1rem; margin-bottom: var(--gap-heading); }
 .opening-kept ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-heading); font-size: 0.9375rem; color: var(--muted-foreground); }
@@ -107,10 +107,12 @@
   .opening-row { padding-inline: var(--space-3); min-height: 56px; }
   .opening-text { flex-direction: column; align-items: flex-start; }
   .opening-side, .opening-side:empty { min-width: 0; }
+  .opening .evidence-tag { padding-inline: 6px; font-size: 0.75rem; }
   .opening-kept { padding: 0; }
 }
 /* Where a question comes from: solid for a record, dashed amber for what the photo only suggests */
 .evidence-tag { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; min-height: 24px; padding: 2px var(--space-2); border: 1px solid var(--border); border-radius: 6px; background: var(--card); font-size: 0.8125rem; line-height: 1.3; font-weight: 500; color: var(--muted-foreground); }
+.panel-head > .evidence-tag, .review-head > .evidence-tag { align-self: flex-start; }
 .evidence-tag[data-kind='suspect'] { border: 1px dashed var(--warning); background: var(--warning-surface); color: var(--warning-text); }
 
 .farmer-list { list-style: none; margin: 0 calc(-1 * var(--space-3)); padding: 0; display: flex; flex-direction: column; gap: var(--gap-row); }
@@ -138,6 +140,8 @@
 .step-text { display: flex; flex-direction: column; min-width: 0; }
 .step-name { font-size: 0.875rem; font-weight: 500; line-height: 1.25; }
 .step-status { font-size: 0.75rem; color: var(--muted-foreground); line-height: 1.3; }
+.stepper-compact .step-status { font-size: inherit; }
+.stepper-compact .step-status::before { content: '· '; color: var(--muted-foreground); }
 .stepper li[data-state='current'] .step-name { font-weight: 600; }
 .stepper .step-status[data-mark='waiting'], .stepper li[data-mark='waiting'] .step-status { color: var(--warning-text); }
 .stepper .step-status[data-mark='error'], .stepper li[data-mark='error'] .step-status { color: var(--error); }
@@ -306,6 +310,9 @@ button.drawer-row:hover { background: var(--hover); }
 /* When the photo was taken: on every map, over the photo */
 .map-date { position: absolute; left: 8px; bottom: 8px; z-index: 1; margin: 0; padding: 2px var(--space-2); border-radius: 8px; background: rgb(0 0 0 / 0.65); color: var(--on-inverse); font-size: 0.75rem; line-height: 1.5; pointer-events: none; }
 .map-link { cursor: pointer; border-radius: 16px; transition: box-shadow 0.15s; }
+.map-link { position: relative; }
+.map-link > button { position: absolute; inset: 0; z-index: 3; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.map-link > button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .map-link:hover { box-shadow: 0 0 0 3px var(--border); }
 .farm-map { width: 100%; height: 280px; position: relative; background: var(--foreground); border-radius: 16px; overflow: hidden; }
 .map-frame[data-mode='explore'] .farm-map, .farm-map[data-mode='draw'] { height: clamp(260px, 42vh, 520px); touch-action: none; }
@@ -320,6 +327,20 @@ button.drawer-row:hover { background: var(--hover); }
 .farm-map .ol-control { background: none; padding: 0; }
 .farm-map .ol-attribution { font-size: 0.6875rem; }
 .farm-map .ol-attribution ul { background: var(--map-halo); padding: 0 var(--space-2); border-radius: 8px; }
+/* The scale sits just above the photo's date, on the same dark ground */
+.farm-map .ol-scale-line { left: 8px; bottom: 34px; padding: 2px var(--space-2); border-radius: 8px; background: rgb(0 0 0 / 0.65); }
+.farm-map .ol-scale-line-inner { margin: 0; border-color: var(--on-inverse); color: var(--on-inverse); font-family: var(--font-body); font-size: 0.6875rem; line-height: 1.5; }
+.map-key-anchor { position: relative; }
+.map-key { position: absolute; z-index: 4; top: 0; left: calc(100% + var(--space-2)); width: max-content; max-width: 240px; margin: 0; padding: var(--space-3) var(--space-4); list-style: none; display: flex; flex-direction: column; gap: var(--gap-inline); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-float); font-size: 0.875rem; }
+.map-key li { display: flex; align-items: center; gap: var(--gap-inline); }
+.map-key-mark { flex: none; width: 24px; height: 16px; border-radius: 4px; background: var(--stone-500); border: 2px solid var(--on-inverse); outline: 1px solid var(--stone-400); }
+.map-key-mark[data-mark='suggested'], .map-key-mark[data-mark='draft'] { border: 2px dashed var(--map-amber); }
+.map-key-mark[data-mark='suggested'] { background: color-mix(in oklch, var(--map-amber) 25%, var(--stone-500)); }
+.map-key-mark[data-mark='question'] { border-color: var(--map-amber); background: repeating-linear-gradient(135deg, var(--map-amber) 0 2px, var(--stone-600) 2px 6px); }
+.map-key-mark[data-mark='land'] { border: 0; background: color-mix(in oklch, var(--stone-500) 60%, var(--forest-100)); }
+.map-key-mark[data-mark='neighbour'] { border: 1.5px solid rgb(255 255 255 / 0.55); }
+.map-key-mark[data-mark='guide'] { border: 2px dotted var(--on-inverse); }
+.map-key-mark[data-mark='error'] { border-color: var(--error); background: color-mix(in oklch, var(--error) 40%, var(--stone-500)); }
 .map-frame { --map-tool: 36px; }
 @media (pointer: coarse) { .map-frame { --map-tool: 44px; } }
 /* Under the zoom buttons */
@@ -336,21 +357,27 @@ button.drawer-row:hover { background: var(--hover); }
 .map-handle[data-selected]::before, .map-handle[data-dragging]::before { transform: scale(1.15); }
 .map-handle[data-selected]::after, .map-handle[data-dragging]::after { box-shadow: 0 0 0 2.5px var(--foreground), 0 0 0 5px var(--map-halo); }
 .map-handle:focus { outline: none; }
+/* The line he is here to move: larger, filled handles; his field's own corners stay small and white */
+.map-handle[data-line]::before { inset: 11px; background: var(--map-amber); box-shadow: 0 0 0 2.5px var(--on-inverse), 0 0 0 4px var(--foreground); }
+.map-handle[data-line]::after { inset: 5px; }
 /* A finger needs more room than a mouse: the mark stays small, the area it answers to grows */
-@media (pointer: coarse) { .map-handle { width: 56px; height: 56px; } .map-handle::before { inset: 21px; } .map-handle::after { inset: 15px; } }
+@media (pointer: coarse) { .map-handle { width: 56px; height: 56px; } .map-handle::before { inset: 21px; } .map-handle::after { inset: 15px; } .map-handle[data-line]::before { inset: 16px; } .map-handle[data-line]::after { inset: 10px; } }
 .map-handle:focus-visible::after { box-shadow: 0 0 0 2.5px var(--ring), 0 0 0 5px var(--on-inverse); }
 .map-ghost { width: 10px; height: 10px; border-radius: 50%; background: var(--on-inverse); box-shadow: 0 0 0 2px var(--foreground); opacity: 0.85; pointer-events: none; }
 /* Notes on the photo: readable on any field, and they never catch a press */
 /* GSA's suggestion is named on the line itself, lighter than what is his */
-.map-chip[data-proposed] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow-float); }
 .map-chip { padding: 3px var(--space-2); border-radius: 8px; background: var(--foreground); color: var(--on-inverse); font-size: 0.8125rem; font-weight: 500; line-height: 1.4; white-space: pre; text-align: center; pointer-events: none; }
 .map-chip[hidden] { display: none; }
+/* Two labels never touch: the less important one steps back */
+.map-chip[data-clash] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .map-chip { animation: chip-in 0.3s ease-out both; }
   @keyframes chip-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0; } }
 }
 /* The tools for what he is doing: floating over the bottom of the map, always in the same place */
-.map-dock { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: var(--gap-inline); pointer-events: none; }
+.map-dock { position: absolute; z-index: 2; left: 8px; right: 8px; top: 12px; bottom: 30px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--gap-inline); pointer-events: none; }
+/* What he is placing is low on the map: the message goes to the top, so it never covers it */
+.map-frame[data-low] .map-dock > [aria-live] { margin-bottom: auto; }
 .map-dock > * { pointer-events: auto; max-width: 100%; }
 .map-dock > [aria-live] { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: var(--gap-snug); }
 .tool-island { display: inline-flex; align-items: center; gap: var(--gap-row); padding: 6px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-float); }
@@ -402,13 +429,13 @@ button.drawer-row:hover { background: var(--hover); }
 .map-status[data-stacked] .map-status-action:hover { background: rgb(255 255 255 / 0.12); }
 .effects-group { display: flex; flex-direction: column; gap: var(--gap-inline); }
 .effects-group h3 { margin: 0; font-size: 0.9375rem; }
-/* A phone has no room for six captions: undo, redo and reset are known by their icons */
+/* A phone keeps every caption, smaller */
 @media (max-width: 639px) {
   .tool-island { padding: var(--space-1); gap: 0; }
   .tool { width: 62px; height: 52px; }
   .tool span { font-size: 0.6875rem; }
-  .tool[data-short] { width: 40px; }
-  .tool[data-short] span { display: none; }
+  /* Above the scale and the photo's date, which a wide island would cover */
+  .map-dock { bottom: 68px; }
   .tool-option { padding: var(--space-2); font-size: 0.75rem; }
 }
 .split-head { display: flex; flex-direction: column; gap: var(--gap-snug); }
@@ -446,6 +473,35 @@ button.drawer-row:hover { background: var(--hover); }
   .map-stage-panel { overflow: visible; border-left: 0; border-top: 1px solid var(--border); padding: var(--space-5) var(--space-5) 0; gap: var(--gap-section); }
   .map-stage-panel .stage-action { position: static; padding-bottom: var(--space-5); }
   .map-stage-panel:not(:has(.stage-action)) { padding-bottom: var(--space-5); }
+}
+.sheet-handle { display: none; }
+.overlap-result { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-heading); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--row-radius); }
+.overlap-result p { margin: 0; }
+/* A quiet action in words, for what is there but never the way forward */
+.text-action { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-action[data-danger] { color: var(--error); }
+.text-action:hover { text-decoration-thickness: 2px; }
+.text-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+/* Working on the map with a thumb: the map takes most of the screen, the panel is a sheet that opens over it, and the action is in the bar */
+@media (max-width: 639px) {
+  .page:has(.map-stage[data-working]) { --sheet: 154px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: var(--bar-h); }
+  .page:has(.map-stage[data-working]) .step { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .map-stage[data-working] { position: relative; flex: 1; min-height: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; margin-inline: calc(-1 * var(--page-gutter)); }
+  .map-stage[data-working] .map-stage-map { flex: 1; height: auto; min-height: 60dvh; margin-bottom: calc(var(--sheet) - var(--space-4)); }
+  .map-stage[data-working] .map-stage-panel { position: absolute; z-index: 5; inset: auto 0 0; height: var(--sheet); overflow: hidden; gap: var(--space-4); padding: 0 var(--stage-pad) var(--space-3); border: 0; border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -4px 20px rgb(0 0 0 / 0.14); }
+  .map-stage[data-working][data-sheet='open'] .map-stage-panel { height: auto; max-height: 62%; overflow-y: auto; }
+  .map-stage[data-working] .split-lead { display: block; }
+  .map-stage[data-working]:not([data-sheet]) .panel-head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin-bottom: calc(-1 * var(--space-6)); padding: 0 0 var(--space-4); border: 0; background: none; cursor: pointer; }
+  .sheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: var(--stone-400); }
+  .sheet-handle:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; border-radius: 12px; }
+  /* The sheet's rounded top overlaps the map a little: what sits at the map's bottom moves clear of it */
+  .map-stage[data-working] .map-date { bottom: 22px; }
+  .map-stage[data-working] .farm-map .ol-scale-line { bottom: 48px; }
+  .map-stage[data-working] .farm-map .ol-attribution { bottom: 18px; }
+  .map-stage[data-working] .map-dock { bottom: 80px; }
+  /* One Back while he works, the step's own, so the action has the whole bar */
+  nav:has(#bar-action:not(:empty)) :is(.bar-stand, .bar-start) { display: none; }
 }
 @media (max-width: 639px) {
   .map-stage-panel { padding: var(--stage-pad) var(--stage-pad) 0; }
@@ -657,13 +713,9 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 /* While he pulls one point, the other middles step aside until he lets go */
 .ol-viewport[data-pulling] .map-handle[data-mid]:not([data-dragging]) { visibility: hidden; }
 /* Chips while he draws: an edge's length quietly, the area strong and in the shape's colour */
-.map-chip[data-kind='edge'] { padding: 1px 6px; font-size: 0.75rem; background: rgb(0 0 0 / 0.65); }
-.map-chip[data-kind='area-ok'] { background: var(--on-inverse); color: var(--foreground); font-weight: 600; }
-.map-chip[data-kind='area-look'] { background: var(--warning); color: var(--on-inverse); font-weight: 600; }
-.map-chip[data-kind='area-error'] { background: var(--error); color: var(--on-inverse); font-weight: 600; }
+.map-chip[data-kind='area-look'] { box-shadow: 0 0 0 2px var(--map-amber); }
+.map-chip[data-kind='area-error'] { box-shadow: 0 0 0 2px var(--error); }
 /* The one big button under his thumb: a corner at the cross */
-.map-create { box-shadow: var(--shadow-float); }
-.map-create[aria-disabled] { cursor: not-allowed; }
 /* The live area in the panel, in the shape's colour with its word beside it on the map */
 .draw-area { margin: 0; font-family: var(--font-heading); font-size: 2rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .draw-area[data-mark='look'] { color: var(--warning-text); }

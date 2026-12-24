@@ -15,11 +15,10 @@ export function ToolIsland({ label, children }: { label: string; children: React
   )
 }
 
-/** `short`: a phone has no room for its caption, because undo and redo are known by their icons. */
 /** `hint` shows above it when a mouse rests there or it has focus; `idle` says why it is grey while it is. */
-export function ToolButton({ icon, caption, hint, idle, on, disabled, short, onClick }: { icon: IconName; caption: string; hint: string; idle?: string; on?: boolean; disabled?: boolean; short?: boolean; onClick: () => void }) {
+export function ToolButton({ icon, caption, hint, idle, on, disabled, onClick }: { icon: IconName; caption: string; hint: string; idle?: string; on?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="tool" data-on={on || undefined} data-short={short || undefined} aria-pressed={on} aria-label={hint} data-tip={disabled ? (idle ?? hint) : hint} aria-disabled={disabled || undefined} onClick={() => !disabled && onClick()}>
+    <button type="button" className="tool" data-on={on || undefined} aria-pressed={on} aria-label={hint} data-tip={disabled ? (idle ?? hint) : hint} aria-disabled={disabled || undefined} onClick={() => !disabled && onClick()}>
       <Icon name={icon} />
       <span>{caption}</span>
     </button>
@@ -75,12 +74,12 @@ export function MapStatus({ children, error, icon, action, actions }: { children
  * The same tools wherever he moves a shape on the map: Undo, Snap, then Reset. Redo is only there once he has
  * undone something, so the island never holds a tool he can't use yet. Snap shows whether it is on.
  */
-export function EditTools({ label, canUndo, canRedo, onUndo, onRedo, snap, reset, short }: { label: string; canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; snap?: { on: boolean; onChange: (on: boolean) => void }; reset?: { hint: string; idle?: string; disabled: boolean; onClick: () => void }; short?: boolean }) {
+export function EditTools({ label, canUndo, canRedo, onUndo, onRedo, snap, reset }: { label: string; canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; snap?: { on: boolean; onChange: (on: boolean) => void }; reset?: { hint: string; idle?: string; disabled: boolean; onClick: () => void } }) {
   const t = shapeTools
   return (
     <ToolIsland label={label}>
-      <ToolButton icon="undo" caption={t.undo} hint={t.undoHint} idle={t.undoIdle} short={short} disabled={!canUndo} onClick={onUndo} />
-      {canRedo && <ToolButton icon="redo" caption={t.redo} hint={t.redoHint} short={short} onClick={onRedo} />}
+      <ToolButton icon="undo" caption={t.undo} hint={t.undoHint} idle={t.undoIdle} disabled={!canUndo} onClick={onUndo} />
+      {canRedo && <ToolButton icon="redo" caption={t.redo} hint={t.redoHint} onClick={onRedo} />}
       {snap && <ToolButton icon="snap" caption={t.snap} hint={t.snapHint} on={snap.on} onClick={() => snap.onChange(!snap.on)} />}
       {reset && <ToolButton icon="reset" caption={t.reset} hint={reset.hint} idle={reset.idle} disabled={reset.disabled} onClick={reset.onClick} />}
     </ToolIsland>

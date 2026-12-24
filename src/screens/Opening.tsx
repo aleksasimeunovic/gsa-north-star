@@ -43,7 +43,12 @@ export function Opening() {
               </span>
               <span className="opening-side">
                 {/* Before he starts, every row is a question; a mark says only what's different about a row. */}
-                {started || a.mark === 'error' ? <StatusBadge mark={a.mark} /> : a.tasks.length > 1 && <span className="hint">{copy.questions(a.tasks.length)}</span>}
+                {started || a.mark === 'error' ? (
+                  <>
+                    <span className="wide-only"><StatusBadge mark={a.mark} /></span>
+                    <span className="phone-only"><StatusBadge mark={a.mark} iconOnly /></span>
+                  </>
+                ) : a.tasks.length > 1 && <span className="hint">{copy.questions(a.tasks.length)}</span>}
               </span>
               <Icon name="disclose" size="sm" />
             </button>

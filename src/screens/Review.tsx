@@ -3,6 +3,7 @@ import { en, fieldEdit, formatDate, formatHa, map, split, tasks } from '../copy/
 import type { Field, FieldId, Polygon } from '../data/scenarios'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
+import { Evidence } from '../components/Evidence'
 import { CropsStep, EffectsStep, forgetSplitDraft, isGsaLine, LineStep, LineTools, partLabels, PastLandDispute, seedSplitDraft, useSplitDraft } from '../components/SplitTool'
 import { gsaSplit } from '../logic/farm'
 import { forgetSplitStart, splitStart } from '../state/recording'
@@ -49,6 +50,7 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
   const head = (
     <header className="review-head">
       <h2 id="review-title" tabIndex={-1}>{title}</h2>
+      <Evidence id={id} />
       <Text>{taskSummary(id, derived, state)}</Text>
     </header>
   )
@@ -163,6 +165,7 @@ function RiverReview({ onAnswer, head }: BodyProps) {
             mode="explore"
             fill
             hideFlag={step !== null || view === 'field'}
+            lastYear={step === null && view === 'field'}
             label={`${map.title}: ${en.fields.river}. ${mapContext(derived.scenario, 'field_river')}`}
             split={
               step
@@ -377,6 +380,7 @@ function BoughtReview({ onAnswer, head }: BodyProps) {
         </Suspense>
       }
     >
+      {asking && yard && <StepHeader step={1} of={3} label={fieldEdit.step(1, 3)} />}
       {head}
       {asking && yard && <Text variant="secondary">{fieldEdit.yard.seen}</Text>}
       {asking ? (

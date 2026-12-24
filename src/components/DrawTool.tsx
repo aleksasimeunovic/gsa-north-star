@@ -4,7 +4,9 @@ import type { Point, Polygon } from '../data/scenarios'
 import { blocking, closeProblem, cornerProblem, cutNeighbour, drawIssues, drawnHa, insertCorner, leaveOutOverlap, outlineProblem, snapCorner, type DrawContext, type DrawIssue, type DrawProblem } from '../logic/drawing'
 import { outlineHa, sameLine } from '../logic/geometry'
 import { Button } from '../ui/Button'
+import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { VisuallyHidden } from '../ui/Layout'
+import { StatusBadge } from '../ui/StatusBadge'
 import { EditTools, MapStatus, RemoveHint } from '../ui/MapTools'
 
 type Shape = { corners: Point[]; closed: boolean }
@@ -25,14 +27,16 @@ const pathProblem = (corners: Point[], ctx: DrawContext): DrawProblem | null => 
  * can't go, and the shape goes orange while it is too small or takes land he already declares. Once it has
  * three corners he can create it; then every corner, and the middle of every edge, pulls to where his field ends.
  */
-export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners: Point[]; closed: boolean; cross?: Point }) {
+export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners: Point[]; closed: boolean; cross?: Point }, keptBefore = false) {
   const first: Shape = start ? { corners: start, closed: true } : jump ? { corners: jump.corners, closed: jump.closed } : { corners: [], closed: false }
   const [shape, setShape] = useState<Shape>(first)
   const [past, setPast] = useState<Shape[]>([])
   const [future, setFuture] = useState<Shape[]>([])
   const [cross, setCrossState] = useState<{ point: Point; snapped: boolean; closes: boolean } | null>(() => (jump?.cross ? snapCorner(jump.cross, jump.corners, ctx, jump.closed) : null))
-  // He kept his boundary over a neighbour's field: the warning stays, the two ways out go.
-  const [kept, setKept] = useState(false)
+  // What he chose where it overlaps a neighbour's field, and the shape before a cut, so he can choose again.
+  const [overlap, setOverlap] = useState<{ choice: 'cut' | 'kept'; before?: Point[] } | null>(keptBefore ? { choice: 'kept' } : null)
+  // None of his drawing is on screen: the one thing offered then is the way back to it.
+  const [lost, setLost] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [stopped, setStopped] = useState<DrawProblem | null>(null)
   const cur = useRef(shape)
@@ -108,12 +112,26 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
     mark,
     canClose,
     blocked,
-    kept,
-    keep: () => setKept(true),
-    /** One tap that cuts a neighbour's overlap from his field. */
-    cutNeighbour: () => {
+    lost,
+    setLost,
+    /** The part a neighbour also declares, once the field is drawn, and what he chose about it. */
+    sharedHa: closed ? (issues.find((i): i is Extract<DrawIssue, { kind: 'neighbour' }> => i.kind === 'neighbour')?.ha ?? 0) : 0,
+    overlap,
+    keep: () => setOverlap({ choice: 'kept' }),
+    /** What would count after the cut, said before he chooses it. */
+    cutHa: () => measure(cutNeighbour(cur.current.corners, ctx)),
+    cut: () => {
+      const before = cur.current.corners
       remember()
-      tryCorners(cutNeighbour(cur.current.corners, ctx))
+      if (tryCorners(cutNeighbour(before, ctx))) setOverlap({ choice: 'cut', before })
+    },
+    /** Back to the question, with the field as it was when he was asked. */
+    askOverlap: () => {
+      if (overlap?.before) {
+        remember()
+        set({ ...cur.current, corners: overlap.before })
+      }
+      setOverlap(null)
     },
     /** Starts from an outline GSA proposed (the farmland), closed, to change it. */
     load: (poly: Polygon, ha?: number) => {
@@ -209,7 +227,7 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
 
 export type FieldDraw = ReturnType<typeof useFieldDraw>
 
-type DrawMessage = { text: string; title?: string; error?: boolean; fix?: boolean; neighbour?: boolean }
+type DrawMessage = { text: string; title?: string; error?: boolean; fix?: boolean }
 
 /** What the map says about the shape: red can't be, orange is still to do, with its fix when GSA has one. */
 export function drawMessages(d: FieldDraw): DrawMessage[] {
@@ -219,20 +237,18 @@ export function drawMessages(d: FieldDraw): DrawMessage[] {
   const overlap = d.issues.find((i) => i.kind === 'overlaps')
   if (overlap?.kind === 'overlaps') out.push({ text: t.overlaps(overlap.field), fix: true })
   const shared = d.issues.find((i) => i.kind === 'neighbour')
-  if (shared?.kind === 'neighbour' && !out.length) out.push({ title: t.neighbour.title, text: t.neighbour.body(formatHa(shared.ha)), neighbour: true })
+  // Once the field is drawn, the panel asks what to do about it; while he draws, the map says it.
+  if (shared?.kind === 'neighbour' && !d.closed && !out.length) out.push({ title: t.neighbour.title, text: t.neighbour.body(formatHa(shared.ha)) })
   if (out.length) return out
   if (d.issues.some((i) => i.kind === 'too_small') && d.preview.length >= 3) out.push({ text: t.tooSmall })
   return out
 }
 
 /**
- * On the map while he draws: what's wrong or left to do, the way to create the field once it has three
- * corners, then Undo and Redo. A corner goes where he taps or clicks, and a tap on his first corner closes it.
+ * On the map while he draws: what's wrong or left to do, then Undo and Redo. A corner goes where he taps or clicks, and a tap on his first corner closes it.
  */
-export function DrawIsland({ d, onCreate }: { d: FieldDraw; onCreate: () => void }) {
+export function DrawIsland({ d }: { d: FieldDraw }) {
   const msgs = drawMessages(d)
-  const canCreate = !d.closed && d.corners.length >= 3
-  const ready = canCreate && d.canClose
   return (
     <>
       <div aria-live="polite">
@@ -242,7 +258,6 @@ export function DrawIsland({ d, onCreate }: { d: FieldDraw; onCreate: () => void
             key={m.text}
             error={m.error}
             action={m.fix ? { label: t.leaveOut, onClick: d.leaveOut } : undefined}
-            actions={m.neighbour && !d.kept ? [{ label: t.neighbour.cut, onClick: d.cutNeighbour }, { label: t.neighbour.keep, onClick: d.keep }] : undefined}
           >
             {m.title && <strong>{m.title}. </strong>}
             {m.text}
@@ -252,14 +267,44 @@ export function DrawIsland({ d, onCreate }: { d: FieldDraw; onCreate: () => void
         {!msgs.length && !d.cross?.closes && d.selected !== null && <RemoveHint />}
         <VisuallyHidden>{t.areaSaid(formatHa(d.areaHa), d.corners.length)}</VisuallyHidden>
       </div>
-      {/* Once there are three corners, the field can be made; until it's big enough the line above says why. */}
-      {canCreate && (
-        <Button variant={ready ? 'primary' : 'secondary'} className="map-create" aria-disabled={!ready || undefined} onClick={() => ready && onCreate()}>
-          {t.create(formatHa(d.measure(d.corners)))}
-        </Button>
-      )}
-      <EditTools label={t.tools} short canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={d.closed ? { hint: t.resetHint, disabled: d.isReset, onClick: d.reset } : undefined} />
+      <EditTools label={t.tools} canUndo={d.canUndo} canRedo={d.canRedo} onUndo={d.undo} onRedo={d.redo} reset={d.closed ? { hint: t.resetHint, disabled: d.isReset, onClick: d.reset } : undefined} />
     </>
   )
 }
 
+/** Once there are three corners the field can be made; until it is big enough, the map says why. Gone while his drawing is off screen. */
+export function CreateField({ d }: { d: FieldDraw }) {
+  if (d.closed || d.corners.length < 3 || d.lost) return null
+  return (
+    <Button variant={d.canClose ? 'primary' : 'secondary'} aria-disabled={!d.canClose || undefined} onClick={() => d.canClose && d.close()}>
+      {t.create(formatHa(d.measure(d.corners)))}
+    </Button>
+  )
+}
+
+/**
+ * His field takes a piece a neighbour also declares: two ways on, each saying what counts after it. Never a block.
+ * Once he has chosen, what that means, with the way to choose again.
+ */
+export function OverlapChoice({ d }: { d: FieldDraw }) {
+  const n = t.neighbour
+  if (d.overlap?.choice === 'cut' || (d.overlap && d.sharedHa > 0))
+    return (
+      <div className="overlap-result" role="status">
+        <StatusBadge mark={d.overlap.choice === 'cut' ? 'done' : 'waiting'}>{d.overlap.choice === 'cut' ? n.cutDone : undefined}</StatusBadge>
+        <p>{d.overlap.choice === 'cut' ? n.cutResult(formatHa(d.areaHa)) : n.keptResult}</p>
+        <button type="button" className="text-action" onClick={d.askOverlap}>{n.change}</button>
+      </div>
+    )
+  return (
+    <ChoiceButtons
+      quiet
+      legend={n.ask}
+      options={[
+        { value: 'cut' as const, label: n.cut, note: n.cutResult(formatHa(d.cutHa())) },
+        { value: 'keep' as const, label: n.keep, note: n.keepNote },
+      ]}
+      onChoose={(v) => (v === 'cut' ? d.cut() : d.keep())}
+    />
+  )
+}

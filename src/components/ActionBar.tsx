@@ -30,7 +30,7 @@ export function ActionBar({ back: backStep, forward, forwardIsPrimary, onPick, n
     <>
       <StickyBar
         label={bar.label}
-        start={back && <Button onClick={back.onClick} className={forward && !toSummary ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
+        start={back && <Button onClick={back.onClick} className={!toSummary ? 'bar-back' : undefined}><Icon name="back" size="sm" /><span className="bar-back-label">{back.label}</span></Button>}
         middle={<ReadinessBar ref={opener} expanded={open} onOpen={() => setOpen(true)} next={next} />}
         status={<SaveStatus />}
         end={forward && <Button variant={forwardIsPrimary ? 'primary' : 'secondary'} onClick={forward.onClick} disabled={forward.disabled}>{forward.label}<Icon name="forward" size="sm" /></Button>}

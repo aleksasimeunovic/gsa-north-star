@@ -4,12 +4,12 @@ import OlMap from 'ol/Map'
 import Overlay from 'ol/Overlay'
 import View from 'ol/View'
 import Attribution from 'ol/control/Attribution'
+import ScaleLine from 'ol/control/ScaleLine'
 import Zoom from 'ol/control/Zoom'
 import { focusWithTabindex } from 'ol/events/condition'
-import { boundingExtent, buffer } from 'ol/extent'
+import { boundingExtent, buffer, intersects } from 'ol/extent'
 import type Geometry from 'ol/geom/Geometry'
 import LineString from 'ol/geom/LineString'
-import OlPoint from 'ol/geom/Point'
 import OlPolygon from 'ol/geom/Polygon'
 import { defaults as defaultInteractions } from 'ol/interaction/defaults'
 import MouseWheelZoom from 'ol/interaction/MouseWheelZoom'
@@ -19,10 +19,10 @@ import VectorSource from 'ol/source/Vector'
 import XYZ from 'ol/source/XYZ'
 import { en, formatDate, formatHa, map as copy } from '../../copy/en'
 import type { FieldId, Point, Polygon, Scenario } from '../../data/scenarios'
-import { bounds, centroid, topEdgeAt } from '../../logic/geometry'
+import { bounds, centroid, pointInPolygon, topEdgeAt } from '../../logic/geometry'
 import { fromMercator, toMercator } from '../../logic/geo'
 import { Style } from 'ol/style'
-import { labelStyle, mapStyle, type MapRole } from '../../ui/mapStyles'
+import { hatch, mapStyle, type MapRole } from '../../ui/mapStyles'
 
 // The satellite photo. Esri World Imagery needs no key; the attribution stays on the map.
 const IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
@@ -55,19 +55,21 @@ export interface FarmMapOptions {
   docked?: boolean
   /** Frame this land instead (where he draws a field). */
   frame?: Polygon[]
-  /** A field a neighbour declares, dashed and named, where he adds a field beside it. */
+  /** A field a neighbour declares, thin and faint, named when he points at it. */
   neighbour?: Polygon
   /** He has moved away from the field in question, or come back to it. */
   onAway?: (away: boolean) => void
+  /** None of the field in question is on screen any more, or it is again. */
+  onLost?: (lost: boolean) => void
 }
 
 export type FarmMap = ReturnType<typeof createFarmMap>
 
 /**
- * His field where it goes past the registered farmland, veiled orange (look at this: the land registry checks
+ * His field where it goes past the registered farmland, hatched (land in question: the land registry checks
  * it). Drawn by clipping his field to everything outside the farmland, so only that sliver shows.
  */
-export function outsideStyle(map: OlMap, land: number[][], colour = 'rgba(249, 115, 22, 0.45)') {
+export function outsideStyle(map: OlMap, land: number[][], colour?: string) {
   return new Style({
     renderer: (coords, state) => {
       const ctx = state.context
@@ -83,11 +85,49 @@ export function outsideStyle(map: OlMap, land: number[][], colour = 'rgba(249, 1
       ctx.beginPath()
       ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       ctx.closePath()
-      ctx.fillStyle = colour
+      ctx.fillStyle = colour ?? hatch()
       ctx.fill()
       ctx.restore()
     },
   })
+}
+
+/** What matters most keeps its place when labels meet: what is asked about, sizes, lengths, then names. */
+export const LABEL = { asked: 4, area: 3, edge: 2, name: 1 }
+
+export function labelPill(text: string, rank: number): HTMLDivElement {
+  const el = document.createElement('div')
+  el.className = 'map-chip'
+  el.dataset.rank = String(rank)
+  el.textContent = text
+  return el
+}
+
+/** A point that is always inside the shape, even a bent one, for its size. */
+export function inside(poly: Polygon): Point {
+  const ring = [...poly, poly[0]].map((p) => [p.x, p.y])
+  const [x, y] = new OlPolygon([ring]).getInteriorPoint().getCoordinates()
+  const c = centroid(poly)
+  return pointInPolygon(c, poly) ? c : { x, y }
+}
+
+/** Hides every label that touches a more important one, or the map's own buttons. */
+function arrangeLabels(viewport: HTMLElement) {
+  const box = (el: Element, pad: number) => {
+    const r = el.getBoundingClientRect()
+    return { l: r.left - pad, r: r.right + pad, t: r.top - pad, b: r.bottom + pad, w: r.width }
+  }
+  const taken = [...viewport.querySelectorAll('.ol-zoom')].map((el) => box(el, 2))
+  const all = [...viewport.querySelectorAll<HTMLElement>('.map-chip:not([hidden])')]
+    .map((el) => ({ el, rank: Number(el.dataset.rank ?? LABEL.area), b: box(el, 2) }))
+    .filter((x) => x.b.w > 4)
+    .sort((x, y) => y.rank - x.rank)
+  const clash = all.map((x) => {
+    const hit = taken.some((t) => x.b.l < t.r && x.b.r > t.l && x.b.t < t.b && x.b.b > t.t)
+    if (!hit) taken.push(x.b)
+    return hit
+  })
+  all.forEach((x, i) => x.el.toggleAttribute('data-clash', clash[i]))
 }
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -102,38 +142,29 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
   const point = (c: number[]): Point => fromMercator(c, s.place)
 
   const shapes = new VectorSource()
-  const labels = new VectorSource()
-  const notes = new VectorSource()
   const extra = new VectorSource()
   const flagged = new VectorSource()
 
   const shape = (poly: Polygon, role: MapRole, into = shapes) => {
     const f = new Feature<Geometry>(new OlPolygon(ring(poly)))
     f.setStyle(mapStyle(role))
+    f.set('role', role)
     into.addFeature(f)
     return f
   }
-  const label = (into: VectorSource, at: Point, text: string, o?: Parameters<typeof labelStyle>[1]) => {
-    const f = new Feature<Geometry>(new OlPoint(coord(at)))
-    f.setStyle(labelStyle(text, o))
-    into.addFeature(f)
-  }
-  /** A note on the photo that reads on any field and never catches a press. */
+  /** One pill on the photo, the same for every label. It never catches a press. */
   const chips: Overlay[] = []
-  const chip = (at: Point, text: string) => {
-    const el = document.createElement('div')
-    el.className = 'map-chip'
-    el.textContent = text
-    const o = new Overlay({ element: el, position: coord(at), positioning: 'center-center', stopEvent: false })
+  const chip = (at: Point, text: string, rank: number = LABEL.area, above = false) => {
+    const o = new Overlay({ element: labelPill(text, rank), position: coord(at), positioning: above ? 'bottom-center' : 'center-center', stopEvent: false })
     chips.push(o)
     return o
   }
   /** Its name, just above its top edge, so the inside stays clear for what changed and the split areas. */
-  const name = (poly: Polygon, text: string, strong: boolean) => {
+  const name = (poly: Polygon, text: string) => {
     const c = centroid(poly)
     // Above the highest point of the edge across the name's width, so a slanted edge never runs through it.
     const tops = [-40, -20, 0, 20, 40].map((dx) => topEdgeAt(poly, c.x + dx)).filter(Number.isFinite)
-    label(labels, { x: c.x, y: Math.min(...tops) - 4 }, text, { above: true, strong, size: strong ? 15 : 13 })
+    chip({ x: c.x, y: Math.min(...tops) - 4 }, text, LABEL.name, true)
   }
 
   const focused = opts.focus ? s.fields.find((f) => f.id === opts.focus) : undefined
@@ -148,7 +179,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     const drawn = shape(f.polygon, lit ? 'lit' : strong ? 'field' : 'faint')
     if (f.id === focused?.id) focusShape = drawn
     // On a still preview only the field in question is named; on a map he moves around, every field is.
-    if (strong || opts.interactive) name(f.polygon, en.fields[f.id], strong)
+    if (strong || (opts.interactive && !opts.highlight?.length)) name(f.polygon, en.fields[f.id])
   }
 
   for (const f of opts.parcel ? [] : (opts.added ?? [])) {
@@ -157,7 +188,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     shape(f.polygon, strong ? 'field' : 'faint')
     // The yard he left out is hatched, like other land that doesn't count.
     if (f.yard) shape(f.yard, 'strip')
-    if (strong || opts.interactive) name(f.polygon, f.name, strong)
+    if (strong || (opts.interactive && !opts.highlight?.length)) name(f.polygon, f.name)
   }
   if (opts.spot) {
     shape(opts.spot.polygon, 'spot')
@@ -165,25 +196,28 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     if (yard) {
       // The house in the middle keeps the parcel's name off it: the name goes above, the house says what it is.
       shape(yard.polygon, yard.settled ? 'strip' : 'flag')
-      name(opts.spot.polygon, opts.spot.label, true)
+      name(opts.spot.polygon, opts.spot.label)
       const b = bounds(yard.polygon)
-      chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 7 }, yard.label)
-    } else if (opts.spot.above) name(opts.spot.polygon, opts.spot.label, true)
-    else chip(centroid(opts.spot.polygon), opts.spot.label)
+      chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 7 }, yard.label, LABEL.asked)
+    } else if (opts.spot.above) name(opts.spot.polygon, opts.spot.label)
+    else chip(inside(opts.spot.polygon), opts.spot.label)
   }
   // A whole field he chose is named above like any field; a part of one says which part on it.
   for (const h of opts.highlight ?? []) {
     if (s.fields.some((f) => f.polygon === h.polygon)) continue
     shape(h.polygon, 'lit')
-    chip(centroid(h.polygon), h.label)
+    chip(inside(h.polygon), h.label, LABEL.name)
   }
   for (const l of opts.lands ?? []) {
     shape(l.polygon, 'land')
     if (l.label) chip(centroid(l.polygon), l.label)
   }
+  // A neighbour's name only shows when he points at the field: it isn't his, so it stays quiet.
+  let neighbourName: Overlay | null = null
   if (opts.neighbour) {
-    shape(opts.neighbour, 'faint')
-    name(opts.neighbour, copy.neighbour, false)
+    shape(opts.neighbour, 'neighbour')
+    neighbourName = chip(centroid(opts.neighbour), copy.neighbour, LABEL.name)
+    neighbourName.getElement()!.hidden = true
   }
 
   // What changed, in place: the satellite flag, the road strip.
@@ -192,21 +226,22 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
   if (signal?.kind === 'satellite_difference') {
     if (!opts.done) {
       shape(signal.flagPolygon, 'flag', flagged)
-      flagChip = chip(centroid(signal.flagPolygon), copy.flag(formatDate(s.photoTaken)))
+      flagChip = chip(centroid(signal.flagPolygon), copy.flag(formatDate(s.photoTaken)), LABEL.asked)
     }
   }
   if (opts.done && !opts.parcel && !opts.lands?.length) {
     const f = new Feature<Geometry>(new LineString(opts.done.line.map(coord)))
     f.setStyle(mapStyle(focused?.id === 'river' || !focused ? 'split' : 'faint'))
+    f.set('role', 'field')
     shapes.addFeature(f)
-    if (focused?.id === 'river') opts.done.parts.forEach((p) => chip(centroid(p.polygon), p.label))
+    if (focused?.id === 'river') opts.done.parts.forEach((p) => chip(inside(p.polygon), p.label, LABEL.area))
   }
   if (signal?.kind === 'road_strip' && !opts.ownStrip) {
     // His own outline of the road, once he gave one; otherwise the land map's.
     const strip = opts.roadStrip ?? { polygon: signal.stripPolygon, ha: signal.stripHa }
     shape(strip.polygon, 'strip')
     const b = bounds(strip.polygon)
-    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 16 }, copy.strip(formatHa(strip.ha), formatDate(signal.seen)))
+    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 16 }, copy.strip(formatHa(strip.ha), formatDate(signal.seen)), LABEL.asked)
   }
 
   const extentOf = (polys: Polygon[]) => boundingExtent(polys.flat().map(coord))
@@ -240,12 +275,10 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
       new VectorLayer({ source: shapes }),
       flagLayer,
       new VectorLayer({ source: extra }),
-      new VectorLayer({ source: labels, declutter: true }),
-      new VectorLayer({ source: notes }),
     ],
     view,
     controls: opts.interactive
-      ? [new Zoom({ zoomInTipLabel: copy.zoomIn, zoomOutTipLabel: copy.zoomOut }), new Attribution({ collapsible: false })]
+      ? [new Zoom({ zoomInTipLabel: copy.zoomIn, zoomOutTipLabel: copy.zoomOut }), new ScaleLine({ units: 'metric', minWidth: 48 }), new Attribution({ collapsible: false })]
       : [new Attribution({ collapsible: false })],
     // The map turns only with north up, so "top" and "bottom" of a field mean what he sees.
     // The wheel zooms only once the map has focus, so scrolling the page never gets stuck on it.
@@ -261,6 +294,31 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     shapes.addFeature(veil)
   }
   chips.forEach((o) => map.addOverlay(o))
+  map.getTargetElement()
+    .querySelectorAll<HTMLButtonElement>('.ol-zoom button')
+    .forEach((b) => b.setAttribute('aria-label', b.title))
+  // Labels never sit on each other: whenever the map draws, the less important of two that touch hides.
+  let arranging = 0
+  map.on('postrender', () => {
+    if (arranging) return
+    arranging = requestAnimationFrame(() => {
+      arranging = 0
+      arrangeLabels(map.getViewport())
+    })
+  })
+  if (neighbourName && opts.interactive) {
+    const area = new OlPolygon(ring(opts.neighbour!))
+    const point = (e: { coordinate: number[]; dragging?: boolean }) => {
+      if (e.dragging) return
+      const el = neighbourName!.getElement()!
+      const on = area.intersectsCoordinate(e.coordinate)
+      if (el.hidden === !on) return
+      el.hidden = !on
+      map.render()
+    }
+    map.on('pointermove', point)
+    map.on('click', point)
+  }
   // Until the photo has drawn once, the map shimmers instead of sitting black.
   map.once('rendercomplete', () => target.setAttribute('data-ready', ''))
 
@@ -269,7 +327,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
   const edge = small ? 28 : 56
   // Clear of the zoom buttons on the left, and of the tools floating over the bottom while they are there.
   let docked = !!opts.docked
-  const paddingNow = () => (opts.interactive ? [edge, small ? 16 : edge, docked ? edge + 76 : edge, small ? 64 : edge] : [20, 20, 20, 20])
+  const paddingNow = () => (opts.interactive ? [edge + 12, small ? 24 : edge, docked ? edge + 76 : edge + 12, small ? 64 : edge] : [40, 24, 28, 24])
   // Until he moves the map himself, it keeps his field framed when its size changes (the panel beside it grows and shrinks).
   let framing = false
   let moved = false
@@ -286,8 +344,18 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     moved = true
     setAway(true)
   }
-  view.on('change:center', onMove)
-  view.on('change:resolution', onMove)
+  let lost = false
+  const checkLost = () => {
+    const size = map.getSize()
+    if (!size || !size[0] || !size[1] || !view.getCenter() || !view.getResolution()) return
+    const v = !intersects(extentOf(home), view.calculateExtent(size))
+    if (v !== lost) opts.onLost?.(v)
+    lost = v
+  }
+  for (const what of ['change:center', 'change:resolution'] as const) {
+    view.on(what, onMove)
+    view.on(what, checkLost)
+  }
   const fit = (polys: Polygon[], animate: boolean) => {
     // A framing still under way was worked out for the old size: it stops, or it would win.
     view.cancelAnimations()
@@ -362,6 +430,15 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
       fit(all, animate)
       setAway(true)
     },
-    destroy: () => map.setTarget(undefined),
+    /** What is drawn right now, for the key. */
+    roles: () => {
+      const out = new Set<MapRole>()
+      for (const src of [shapes, extra, ...(flagLayer.getVisible() ? [flagged] : [])]) src.forEachFeature((f) => void (f.get('role') && out.add(f.get('role') as MapRole)))
+      return out
+    },
+    destroy: () => {
+      cancelAnimationFrame(arranging)
+      map.setTarget(undefined)
+    },
   }
 }

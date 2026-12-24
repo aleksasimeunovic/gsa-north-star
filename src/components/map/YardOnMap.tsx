@@ -14,7 +14,7 @@ import { errorColour, mapStyle } from '../../ui/mapStyles'
 import type { YardDraft } from '../YardTool'
 import { isDoubleTap } from './doubleTap'
 import { createLoupe } from './loupe'
-import { outsideStyle, type FarmMap } from './olFarm'
+import { LABEL, labelPill, outsideStyle, type FarmMap } from './olFarm'
 
 const round = (p: Point): Point => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -36,8 +36,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
 
   // Its size, written just under it, never catching a press.
   useEffect(() => {
-    const el = document.createElement('div')
-    el.className = 'map-chip'
+    const el = labelPill('', LABEL.asked)
     const o = new Overlay({ element: el, positioning: 'center-center', stopEvent: false })
     fm.map.addOverlay(o)
     chip.current = o
@@ -53,6 +52,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
     // GSA's guess is a light veil, like any flag, and so is the outline he is moving: a hatch hides the edge he
     // follows, worst of all in the loupe. Once confirmed it is hatched: land that doesn't count.
     f.setStyle(mapStyle(interactive ? 'editing' : settled ? 'strip' : 'flag'))
+    f.set('role', interactive ? 'editing' : settled ? 'strip' : 'flag')
     f.set('yard', true)
     fm.extra.addFeature(f)
     // Where he tried to take it past the field: red outline, and red over the part outside it.
@@ -112,6 +112,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'map-handle'
+      el.dataset.line = ''
       el.dataset.corner = ''
       el.setAttribute('aria-label', `${latest.current.words.corner(i + 1)}. ${latest.current.words.keys}`)
       let dragging = false

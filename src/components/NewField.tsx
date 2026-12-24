@@ -4,7 +4,7 @@ import { CROPS, type Crop, type Polygon } from '../data/scenarios'
 import { areaWithout } from '../logic/geometry'
 import { drawContext, drawIssues, type DrawContext } from '../logic/drawing'
 import { fieldStart, forgetFieldStart } from '../state/recording'
-import { DrawIsland, useFieldDraw } from './DrawTool'
+import { CreateField, DrawIsland, OverlapChoice, useFieldDraw } from './DrawTool'
 import type { TaskId } from '../logic/application'
 import type { NewField } from '../state/actions'
 import { Button } from '../ui/Button'
@@ -16,7 +16,7 @@ import { MapStage, PanelHead, StageAction } from '../ui/MapStage'
 import { RadioGroup } from '../ui/RadioGroup'
 import { ActionBar } from './ActionBar'
 import { useApp } from './AppContext'
-import { FarmMap, MapFallback } from './TaskBodies'
+import { FarmMap, MapFallback, MapLink } from './TaskBodies'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { Answers } from '../ui/Fact'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
@@ -28,14 +28,18 @@ import type { Flow } from './useApplicationFlow'
 export const fieldLine = (f: NewField) => (f.neighbourHa ? `${copy.line(f.name, formatHa(f.areaHa), en.crops[f.crop])}. ${copy.neighbourLine(formatHa(f.neighbourHa))}` : copy.line(f.name, formatHa(f.areaHa), en.crops[f.crop]))
 
 /** Deleting a field he added: red, apart from the way forward, and asked once more before it happens. */
-function DeleteField({ name, onDelete }: { name?: string; onDelete: () => void }) {
+function DeleteField({ name, quiet, onDelete }: { name?: string; quiet?: boolean; onDelete: () => void }) {
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="danger" className="action-apart" onClick={() => setAsking(true)}>
-        <Icon name="delete" size="sm" />
-        {copy.remove}
-      </Button>
+      {quiet ? (
+        <button type="button" className="text-action" data-danger onClick={() => setAsking(true)}>{copy.remove}</button>
+      ) : (
+        <Button variant="danger" className="action-apart" onClick={() => setAsking(true)}>
+          <Icon name="delete" size="sm" />
+          {copy.remove}
+        </Button>
+      )}
       <ConfirmDialog
         open={asking}
         title={copy.removeAsk(name)}
@@ -80,9 +84,9 @@ export function BoughtBody() {
     <Stack gap="section">
       {/* The same shape as the other land cards, so the preview takes the room the card has. */}
       <figure className="map-figure">
-        <div className="map-link" onClick={() => go('review', 'field_bought')}>
+        <MapLink id="field_bought" onOpen={() => go('review', 'field_bought')}>
           <BoughtPreview field={field} />
-        </div>
+        </MapLink>
       </figure>
     </Stack>
   )
@@ -136,7 +140,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
     const others = state.answers.newFields.filter((f) => f.id !== existing?.id)
     return drawContext(s, others.map((f) => ({ name: f.name, polygon: f.polygon })))
   }, [s, state.answers.newFields, existing?.id])
-  const d = useFieldDraw(ctx, existing?.landId === 'drawn' ? existing.polygon : undefined, jump?.corners ? { corners: jump.corners, closed: !!jump.closed, cross: jump.cross } : undefined)
+  const d = useFieldDraw(ctx, existing?.landId === 'drawn' ? existing.polygon : undefined, jump?.corners ? { corners: jump.corners, closed: !!jump.closed, cross: jump.cross } : undefined, !!existing?.neighbourHa)
   const drawing = landId === 'drawn'
   const polygon = drawing ? (d.closed ? d.corners : undefined) : (existing?.polygon ?? land?.polygon)
   const recordHa = drawing ? d.measure(d.corners) : (land?.areaHa ?? existing?.areaHa ?? 0)
@@ -168,8 +172,11 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   const [crop, setCrop] = useState<Crop | null>(existing?.crop ?? null)
   // With the land already known, there is no place to pick; a field he draws has the drawing as its own step.
   // Where, then its outline (confirmed or drawn), then its name and crop.
-  const of = 3
-  const step = stage === 'place' ? 1 : stage === 'draw' || stage === 'confirm' ? 2 : 3
+  // The parcel he bought: whether he farms it, what is built on it, then its name and crop.
+  const of = isBought ? (yardStart ? 3 : 2) : existing ? 0 : 3
+  const step = isBought ? (stage === 'yard' ? 2 : of) : stage === 'place' ? 1 : stage === 'draw' || stage === 'confirm' ? 2 : 3
+  /** Drawn over a neighbour's field, and he hasn't said what to do about it: the panel asks only that. */
+  const askOverlap = stage === 'draw' && d.closed && d.sharedHa > 0 && !d.overlap
   const title = existing?.name ?? (isBought ? tasks.title.field_bought : copy.yourField)
   const back = () => go('apply')
 
@@ -255,8 +262,8 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
   // Where he is, then the heading and what it introduces: two groups, a section apart.
   const head = (
     <>
-      {(backFn || !(isBought || existing)) && <StepHeader step={step} of={isBought || existing ? 0 : of} label={isBought || existing ? '' : copy.step(step, of)} back={backFn && { label: bar.back, onClick: backFn }} />}
-      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'confirm' ? copy.confirmEdge : stage === 'draw' ? (d.closed ? drawField.editTitle : drawField.title) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
+      {(backFn || of > 0) && <StepHeader step={step} of={of} label={of ? copy.step(step, of) : ''} back={backFn && { label: bar.back, onClick: backFn }} />}
+      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'confirm' ? copy.confirmEdge : stage === 'draw' ? (askOverlap ? drawField.neighbour.ask : d.closed ? drawField.editTitle : drawField.title) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
         {stage === 'confirm' && <Text variant="secondary">{copy.confirmWhy}</Text>}
         {polygon && stage !== 'draw' && <p className="hint">{yard ? copy.yard.without(formatHa(areaHa)) : formatHa(areaHa)}</p>}
         {/* Its edges decide its size, so the way back to them sits with the size. */}
@@ -270,7 +277,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
         )}
         {stage === 'yard' && !yd.editing && <Text variant="secondary">{copy.yard.why}</Text>}
         {stage === 'place' && <Text>{copy.placeHint}</Text>}
-        {stage === 'draw' && <Text variant="secondary">{d.closed ? drawField.editHint : d.corners.length === 0 ? drawField.start : d.corners.length < 3 ? drawField.next : drawField.three}</Text>}
+        {stage === 'draw' && <Text variant="secondary">{askOverlap ? drawField.neighbour.body(formatHa(d.sharedHa)) : d.closed ? drawField.editHint : d.corners.length === 0 ? drawField.start : d.corners.length < 3 ? drawField.next : drawField.three}</Text>}
       </PanelHead>
     </>
   )
@@ -327,7 +334,9 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
     <MapStage
       key="draw"
       label={title}
-      working
+      working={!askOverlap}
+      opened={!!d.overlap}
+      answering={askOverlap}
       map={
         <Suspense fallback={<MapFallback mode="explore" fill />}>
           <FarmMap
@@ -340,28 +349,38 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
             draw={{ d, fields: [...ctx.fields.map((f) => f.polygon), ...(ctx.neighbours ?? [])], lost: jump?.lost }}
             neighbour={s.neighbour ?? undefined}
             frame={[...s.otherLand.map((l) => l.polygon), ...(s.neighbour ? [s.neighbour] : [])]}
-            dock={<DrawIsland d={d} onCreate={d.close} />}
+            dock={askOverlap ? undefined : <DrawIsland d={d} />}
           />
         </Suspense>
       }
     >
       {head}
       {/* The area, always measured: what he has, or what he would have with a corner at the cross. */}
-      {d.preview.length >= 3 && (
+      {d.preview.length >= 3 && !askOverlap && (
         <p className="draw-area" data-mark={d.mark} aria-hidden="true">
           {formatHa(d.areaHa)}
         </p>
       )}
-      {d.closed && (
+      {d.closed && (d.sharedHa > 0 || d.overlap?.choice === 'cut') && !askOverlap && <OverlapChoice d={d} />}
+      {/* Deleting is there as soon as the field exists, quietly, so a wrong drawing never has to be undone corner by corner. */}
+      {d.closed && !d.lost && !askOverlap && <DeleteField quiet name={existing?.name} onDelete={remove} />}
+      {!d.closed && d.corners.length >= 3 && !d.lost && (
         <StageAction>
-          <Inline>
-            <Button variant="primary" aria-disabled={d.blocked || undefined} onClick={() => !d.blocked && setStage('details')}>
-              {drawField.continue}
-              <Icon name="forward" size="sm" />
-            </Button>
-            {/* Deleting is there as soon as the field exists, so a wrong drawing never has to be undone corner by corner. */}
-            <DeleteField name={existing?.name} onDelete={remove} />
-          </Inline>
+          <Inline><CreateField d={d} /></Inline>
+        </StageAction>
+      )}
+      {d.closed && !d.lost && (
+        <StageAction>
+          {askOverlap ? (
+            <OverlapChoice d={d} />
+          ) : (
+            <Inline>
+              <Button variant="primary" aria-disabled={d.blocked || undefined} onClick={() => !d.blocked && setStage('details')}>
+                {drawField.continue}
+                <Icon name="forward" size="sm" />
+              </Button>
+            </Inline>
+          )}
         </StageAction>
       )}
     </MapStage>
@@ -425,8 +444,8 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
                 save(polygon)
               }}
             >
-              <Field label={copy.name} example={copy.nameExample} error={nameError} value={name} onChange={(e) => setName(e.target.value)} />
-              <RadioGroup legend={copy.crop} options={CROPS.map((c) => ({ value: c, label: en.crops[c] }))} value={crop} error={cropError} onChange={(c) => { setCrop(c); setCropError(undefined) }} />
+              <Field label={copy.name} example={copy.nameExample} error={nameError} value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined) }} />
+              <RadioGroup columns legend={copy.crop} options={CROPS.map((c) => ({ value: c, label: en.crops[c] }))} value={crop} error={cropError} onChange={(c) => { setCrop(c); setCropError(undefined) }} />
               <StageAction>
                 <Inline>
                   <Button type="submit" variant="primary">{existing ? copy.saveChanges : copy.save}</Button>
@@ -438,6 +457,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
       ) : (
         <MapStage
           label={copy.titleNew}
+          answering
           map={
             <Suspense fallback={<MapFallback mode="explore" fill />}>
               <FarmMap

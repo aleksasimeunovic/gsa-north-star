@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { draw, en, finish, formatDate, formatDateYear, formatDinars, formatHa, home, map, tasks } from '../copy/en'
 import type { FieldId, Polygon } from '../data/scenarios'
 import { milanCaseState, milanOutcome } from '../logic/advisor'
@@ -308,6 +308,16 @@ export function mapContext(s: Derived['scenario'], id: 'field_river' | 'field_ro
   return tasks.river.context
 }
 
+/** The still map on a card opens the large one: the whole picture is one button, reached with the keyboard too. */
+export function MapLink({ id, onOpen, children }: { id: 'field_river' | 'field_road' | 'field_bought'; onOpen: () => void; children: ReactNode }) {
+  return (
+    <div className="map-link">
+      {children}
+      <button type="button" aria-label={map.open(tasks.title[id])} onClick={onOpen} />
+    </div>
+  )
+}
+
 /**
  * A change on the land shows the place, not a description: a still picture of the satellite photo with
  * what changed highlighted, the facts, and one way in: review the boundary on the map.
@@ -321,7 +331,7 @@ function MapChangeCard({ id }: { id: 'field_river' | 'field_road' }) {
   return (
     <Stack gap="md">
       <figure className="map-figure">
-        <div className="map-link" onClick={() => go('review', id)}>
+        <MapLink id={id} onOpen={() => go('review', id)}>
           <Suspense fallback={<MapFallback mode="preview" />}>
             <FarmMap
               scenario={derived.scenario}
@@ -331,7 +341,7 @@ function MapChangeCard({ id }: { id: 'field_river' | 'field_road' }) {
               label={`${map.title}: ${en.fields[fieldId]}. ${mapContext(derived.scenario, id)}`}
             />
           </Suspense>
-        </div>
+        </MapLink>
       </figure>
       {/* The strip's size and what it does to the payment, before he answers and after: plain facts. */}
       {(unanswered || (id === 'field_road' && item.status === 'complete')) && <MapFacts id={id} />}

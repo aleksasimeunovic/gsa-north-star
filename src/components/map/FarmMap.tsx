@@ -12,6 +12,7 @@ import { DrawOnMap } from './DrawOnMap'
 import type { FieldDraw } from '../DrawTool'
 import type { YardDraft } from '../YardTool'
 import { useApp } from '../AppContext'
+import { MapKey } from './MapKey'
 
 interface Props {
   scenario: Scenario
@@ -22,10 +23,12 @@ interface Props {
   label: string
   /** The split line, drawn on the map; he moves it when interactive. */
   split?: { d: SplitDraft; interactive: boolean; proposed?: boolean; labels: [string, string]; onPickPart?: (i: 0 | 1) => void }
-  /** Hide what the photo flagged, to compare it with last year's field. */
   /** His own outline of the road strip, drawn instead of the land map's. */
   roadStrip?: { polygon: Polygon; ha: number }
+  /** Hide what the photo flagged, to compare it with last year's field. */
   hideFlag?: boolean
+  /** He is comparing with last year's field: the photo is still this year's, and the date says so. */
+  lastYear?: boolean
   /** Fills a map stage: as large as the screen allows, with its tools on the map. */
   fill?: boolean
   /** Someone else's parcel, alone on the photo (Jelena's case preview). */
@@ -47,12 +50,12 @@ interface Props {
   draw?: { d: FieldDraw; fields: Polygon[]; lost?: boolean }
   /** Frame this land instead of the usual home. */
   frame?: Polygon[]
-  /** A field a neighbour declares, dashed and named. */
+  /** A field a neighbour declares, faint, named when he points at it. */
   neighbour?: Polygon
 }
 
 /** His fields on the real satellite photo. Loaded only when a map is shown. */
-export default function FarmMap({ roadStrip, scenario, focus, only, mode, label, split, hideFlag, fill, parcel, spot, yard, highlight, lands, onPickLand, skip, dock, draw, frame, neighbour }: Props) {
+export default function FarmMap({ roadStrip, scenario, focus, only, mode, label, split, hideFlag, lastYear, fill, parcel, spot, yard, highlight, lands, onPickLand, skip, dock, draw, frame, neighbour }: Props) {
   const ownStrip = !!yard && focus === 'road'
   const { state } = useApp()
   const added = state.answers.newFields
@@ -67,14 +70,15 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
   const el = useRef<HTMLDivElement>(null)
   const [fm, setFm] = useState<Handle | null>(null)
   const [away, setAway] = useState(false)
+  const [lost, setLost] = useState(false)
   const keysId = useId()
   const explore = mode === 'explore'
   const onlyKey = only?.join()
-  const backLabel = focus ? copy.backTo(en.fields[focus]) : copy.backToFields
+  const backLabel = focus || spot ? copy.backToField : copy.backToFields
 
   useEffect(() => {
     if (!el.current) return
-    const h = createFarmMap(el.current, scenario, { interactive: explore, focus, only, parcel, added, spot, highlight, lands, skip, done, ownStrip, roadStrip, docked: !!dock, frame: frame ?? (draw ? lands?.map((l) => l.polygon) : undefined), neighbour, onAway: setAway })
+    const h = createFarmMap(el.current, scenario, { interactive: explore, focus, only, parcel, added, spot, highlight, lands, skip, done, ownStrip, roadStrip, docked: !!dock, frame: frame ?? (draw ? lands?.map((l) => l.polygon) : undefined), neighbour, onAway: setAway, onLost: setLost })
     // A tap on registered farmland picks it: one large target, never a point to place.
     if (lands?.length) {
       h.map.on('singleclick', (e) => {
@@ -90,6 +94,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
     }
     setFm(h)
     setAway(false)
+    setLost(false)
     return () => {
       setFm(null)
       h.destroy()
@@ -114,7 +119,15 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
               <Icon name="locate" size="sm" />
             </button>
           )}
+          <MapKey fm={fm} />
         </div>
+      )}
+      {/* None of his field is in view: one labelled button brings it back, on every map. */}
+      {explore && lost && !draw && (
+        <button type="button" className="map-back-drawing" onClick={() => fm?.fitHome()}>
+          <Icon name="locate" size="sm" />
+          {backLabel}
+        </button>
       )}
       <div
         ref={el}
@@ -125,7 +138,7 @@ export default function FarmMap({ roadStrip, scenario, focus, only, mode, label,
         tabIndex={explore ? 0 : undefined}
       />
       {/* When the photo was taken, on every map: what he sees may be older than what he knows. */}
-      <p className="map-date">{copy.photoDate(formatDate(scenario.photoTaken))}</p>
+      <p className="map-date">{hideFlag && lastYear ? copy.lastYearOnPhoto(formatDate(scenario.photoTaken)) : copy.photoDate(formatDate(scenario.photoTaken))}</p>
       {explore && (
         <VisuallyHidden>
           <span id={keysId}>{copy.keys}</span>

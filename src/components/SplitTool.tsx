@@ -35,7 +35,9 @@ import { PanelHead, StageAction } from '../ui/MapStage'
 import { EditTools, MapStatus, RemoveHint, SnapStatus } from '../ui/MapTools'
 import { Note } from '../ui/Note'
 import { Select } from '../ui/Select'
+import { Disclosure } from '../ui/Disclosure'
 import { useApp } from './AppContext'
+import { Evidence } from './Evidence'
 
 const STEP_M = 5
 const ARROWS: Record<string, Point> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } }
@@ -81,6 +83,8 @@ export function useSplitDraft(record: Field, stored: Split | null) {
   const [selected, setSelected] = useState<Selected>(null)
   // Confirm first: he edits only once he says GSA's line is wrong.
   const [editing, setEditing] = useState(false)
+  // The line first; his field's own edge moves only once he asks for it.
+  const [edge, setEdge] = useState(!!draft.boundary)
   // Snap works on its own; the map says when it joined an edge, with a way to turn it off.
   const [snap, setSnap] = useState(true)
   const [snapped, setSnapped] = useState(false)
@@ -118,7 +122,7 @@ export function useSplitDraft(record: Field, stored: Split | null) {
   }
   const undo = () => travel(past, future, setPast, setFuture)
   const redo = () => travel(future, past, setFuture, setPast)
-  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, editing, setEditing, snap, setSnap, snapped, setSnapped, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
+  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, editing, setEditing, edge, setEdge, snap, setSnap, snapped, setSnapped, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
 }
 
 export type SplitDraft = ReturnType<typeof useSplitDraft>
@@ -377,6 +381,7 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
           </Text>
           {/* The two parts in words too, so the sizes read without finding them on the map. */}
           {r && <Text variant="secondary">{areas}</Text>}
+          <Evidence id="field_river" />
         </PanelHead>
         <StageAction>
           <ChoiceButtons
@@ -396,11 +401,21 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
     <>
       <PanelHead id="split-title" title={title}>
         <div className="split-lead">
-          <Text variant="secondary">{copy.yourLine}</Text>
+          <Text variant="secondary">{d.edge ? copy.yourEdge : copy.yourLine}</Text>
         </div>
         {/* Only on a touch screen, where one finger now moves the line and never the map. */}
         <p className="touch-hint hint">{copy.twoFingers}</p>
+        <Evidence id="field_river" />
       </PanelHead>
+      {r && <Text>{areas}</Text>}
+      {!d.edge && (
+        <div>
+          <Button onClick={() => d.setEdge(true)}>
+            <Icon name="edit" size="sm" />
+            {copy.changeEdge}
+          </Button>
+        </div>
+      )}
       {moved !== 0 && !d.pastLand && <Text variant="secondary">{copy.fieldNow(formatHa(claimed ?? d.field.areaHa), formatHa(Math.abs(moved)), moved > 0)}</Text>}
       {/* Past the registered farmland is a disagreement with a record, not a drawing mistake: it gets an owner and a check, straight away. */}
       {d.pastLand && claimed !== undefined && <PastLandDispute counted={d.field.areaHa} claimed={claimed} />}
@@ -472,7 +487,7 @@ export function CropsStep({ d, title, onNext }: { d: SplitDraft; title: string; 
 /**
  * Step 3: before he confirms, what the split does to the rest of his application, worked out from the same
  * rules as the estimate, in three groups so cause and effect can't be missed: what changes, what stays the
- * same, and what still needs his decision. GSA never applies for a measure because a crop or an edge changed.
+ * same (folded away), and what still needs his decision, which comes first. GSA never applies for a measure because a crop or an edge changed.
  */
 export function EffectsStep({ d, title, onConfirm }: { d: SplitDraft; title: string; onConfirm: (s: Split) => void }) {
   const { derived, state } = useApp()
@@ -499,36 +514,39 @@ export function EffectsStep({ d, title, onConfirm }: { d: SplitDraft; title: str
   if (left > 0) changes.push({ label: c.left, before: steps.left('land', left), after: steps.left('land', left - 1) })
   if (e.newCrop) decide.push({ label: en.measures.certified_seed, before: c.notRecommended, after: c.newCrop(en.crops[e.newCrop.crop].toLowerCase()) })
   if (e.coverChosen) decide.push({ label: en.measures.green_cover, after: c.cover })
+  const rowsOf = (rows: Row[]) => (
+    <dl className="effects-rows">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <dt>{r.label}</dt>
+          <dd>
+            {r.before && (
+              <>
+                <span className="effects-before">{r.before}</span>
+                <Icon name="forward" size="sm" />
+                <VisuallyHidden>{c.becomes}</VisuallyHidden>
+              </>
+            )}
+            <span>{r.after}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
   const group = (title: string, rows: Row[]) =>
     rows.length > 0 && (
       <section className="effects-group">
         <h3>{title}</h3>
-        <dl className="effects-rows">
-          {rows.map((r) => (
-            <div key={r.label}>
-              <dt>{r.label}</dt>
-              <dd>
-                {r.before && (
-                  <>
-                    <span className="effects-before">{r.before}</span>
-                    <Icon name="forward" size="sm" />
-                    <VisuallyHidden>{c.becomes}</VisuallyHidden>
-                  </>
-                )}
-                <span>{r.after}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {rowsOf(rows)}
       </section>
     )
-  // Each group stands a section apart: what changes, what stays the same, what needs his decision.
+  // What needs his decision first, then what changes; what stays the same is there on request.
   return (
     <>
       <PanelHead id="split-title" title={title} />
-      {group(c.changes, changes)}
-      {group(c.stays, same)}
       {decide.length ? group(c.decide, decide) : <Text variant="secondary">{c.nothingToDecide}</Text>}
+      {group(c.changes, changes)}
+      {same.length > 0 && <Disclosure label={c.stays}>{rowsOf(same)}</Disclosure>}
       {(e.lostHa > 0 || e.newCrop || e.pastLand) && <Note kind="assumption" />}
       <StageAction>
         <Inline>

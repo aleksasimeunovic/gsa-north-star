@@ -10,13 +10,13 @@ import { useEffect, useRef, useState } from 'react'
 import { drawField as t, formatHa } from '../../copy/en'
 import type { Point, Polygon } from '../../data/scenarios'
 import { edgeM, midpoints, overlaps } from '../../logic/drawing'
-import { centroid } from '../../logic/geometry'
-import { drawStyle, overlapColour } from '../../ui/mapStyles'
+import { pointInPolygon } from '../../logic/geometry'
+import { drawStyle, hatch, type MapRole } from '../../ui/mapStyles'
 import type { FieldDraw } from '../DrawTool'
 import { Icon } from '../../ui/Icon'
 import { isDoubleTap } from './doubleTap'
 import { createLoupe } from './loupe'
-import type { FarmMap } from './olFarm'
+import { inside, LABEL, labelPill, type FarmMap } from './olFarm'
 
 const round = (p: Point): Point => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })
 /** An edge shorter than this has no room for its length on the photo. */
@@ -108,30 +108,41 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
     fm.extra.clear()
     chips.current.forEach((o) => fm.map.removeOverlay(o))
     chips.current = []
-    const add = (geom: Geometry, style: Style[]) => {
+    const add = (geom: Geometry, style: Style[], role: MapRole = 'draft') => {
       const f = new Feature<Geometry>(geom)
       f.setStyle(style)
+      f.set('role', role)
       fm.extra.addFeature(f)
     }
-    const chip = (at: Point, text: string, kind?: string) => {
-      const el = document.createElement('div')
-      el.className = 'map-chip'
-      if (kind) el.dataset.kind = kind
-      el.textContent = text
-      // An edge's length sits just off the edge, so the handle in its middle stays free to grab.
-      const o = new Overlay({ element: el, position: fm.coord(at), positioning: 'center-center', offset: kind === 'edge' ? [0, -22] : [0, 0], stopEvent: false })
+    const chip = (at: Point, text: string, kind: string, offset = [0, 0]) => {
+      const el = labelPill(text, kind === 'edge' ? LABEL.edge : LABEL.area)
+      el.dataset.kind = kind
+      const o = new Overlay({ element: el, position: fm.coord(at), positioning: 'center-center', offset, stopEvent: false })
       fm.map.addOverlay(o)
       chips.current.push(o)
+    }
+    /** An edge's length, outside the field, beside the middle of its edge, so the handle there stays free to grab. */
+    const length = (a: Point, b: Point) => {
+      if (edgeM(a, b) < LABEL_MIN_M) return
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      const n = { x: (b.y - a.y) / edgeM(a, b), y: -(b.x - a.x) / edgeM(a, b) }
+      // The side away from the field: try a metre off the edge and take the one that isn't inside.
+      const out = cur.preview.length >= 3 && pointInPolygon({ x: mid.x + n.x, y: mid.y + n.y }, cur.preview) ? { x: -n.x, y: -n.y } : n
+      const from = fm.coord(mid)
+      const to = fm.coord({ x: mid.x + out.x, y: mid.y + out.y })
+      const k = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1
+      chip(mid, t.metres(edgeM(a, b)), 'edge', [((to[0] - from[0]) / k) * 34, (-(to[1] - from[1]) / k) * 22])
     }
     const { corners, closed, cross, preview, mark } = cur
     if (preview.length >= 3) {
       add(new OlPolygon(fm.ring(preview)), drawStyle('shape', mark))
-      // Land he already declares, veiled orange where the drawing takes it.
+      // Land he already declares, hatched where the drawing takes it.
       const clip = fm.ring(preview)[0]
       for (const f of fields) {
         if (!overlaps(preview, f)) continue
         const g = new Feature<Geometry>(new OlPolygon(fm.ring(f)))
         g.setStyle(overlapStyle(fm, clip))
+        g.set('role', 'overlap')
         fm.extra.addFeature(g)
       }
     }
@@ -144,16 +155,9 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
       if (corners.length >= 2 && !cross.closes) add(new LineString([to, corners[0]].map(fm.coord)), drawStyle('band', 'ok'))
     }
     // How long each edge is, and the area inside, as he draws.
-    for (let i = 0; i < placed.length - 1; i++) {
-      const a = placed[i]
-      const b = placed[i + 1]
-      if (edgeM(a, b) >= LABEL_MIN_M) chip({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, t.metres(edgeM(a, b)), 'edge')
-    }
-    if (live && edgeM(corners[corners.length - 1], cross.point) >= LABEL_MIN_M) {
-      const a = corners[corners.length - 1]
-      chip({ x: (a.x + cross.point.x) / 2, y: (a.y + cross.point.y) / 2 }, t.metres(edgeM(a, cross.point)), 'edge')
-    }
-    if (preview.length >= 3) chip(centroid(preview), formatHa(cur.areaHa), `area-${mark}`)
+    for (let i = 0; i < placed.length - 1; i++) length(placed[i], placed[i + 1])
+    if (live) length(corners[corners.length - 1], cross.point)
+    if (preview.length >= 3) chip(inside(preview), formatHa(cur.areaHa), `area-${mark}`)
 
     const c = crossEl.current
     if (c) {
@@ -297,7 +301,7 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
   }, [finish, shape])
 
   // Lost: none of his drawing is in view. One button on the map fits it back in (FAO tested this with farmers).
-  const [lost, setLost] = useState(false)
+  const { lost } = d
   const drawingExtent = () => {
     const c = latest.current.corners
     return c.length ? boundingExtent(c.map(fm.coord)) : null
@@ -307,7 +311,7 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
     const check = () => {
       const e = drawingExtent()
       const size = fm.map.getSize()
-      setLost(!!e && !!size && !intersects(e, view.calculateExtent(size)))
+      latest.current.setLost(!!e && !!size && !intersects(e, view.calculateExtent(size)))
     }
     view.on('change:center', check)
     view.on('change:resolution', check)
@@ -330,6 +334,36 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
     return () => window.clearTimeout(id)
   }, [fm, startLost])
 
+  // A message at the bottom of the map would cover a corner he is placing there, so it moves to the top.
+  const pressed = useRef<number | null>(null)
+  useEffect(() => {
+    const frame = fm.map.getTargetElement()?.closest('.map-frame')
+    const cur = latest.current
+    const at = cur.selected !== null ? cur.corners[cur.selected] : (cur.cross?.point ?? null)
+    const y = at ? fm.map.getPixelFromCoordinate(fm.coord(at))?.[1] : pressed.current
+    const h = fm.map.getSize()?.[1] ?? 0
+    frame?.toggleAttribute('data-low', y !== null && y !== undefined && y > h * 0.5)
+  }, [fm, key, d.selected, d.stopped])
+  useEffect(() => {
+    const down = (e: PointerEvent) => (pressed.current = e.clientY - fm.map.getViewport().getBoundingClientRect().top)
+    const vp = fm.map.getViewport()
+    vp.addEventListener('pointerdown', down, true)
+    return () => vp.removeEventListener('pointerdown', down, true)
+  }, [fm])
+
+  // Asked about an overlap: the whole field comes into view, clear of the tools.
+  const asking = d.sharedHa > 0 && !d.overlap
+  useEffect(() => {
+    if (!asking) return
+    const id = window.setTimeout(() => {
+      const e = drawingExtent()
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (e) fm.map.getView().fit(e, { padding: [56, 64, 150, 64], maxZoom: 18.5, duration: reduce ? undefined : 450, size: fm.map.getSize() })
+    }, 250)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fm, asking])
+
   if (!lost) return null
   return (
     <button
@@ -348,7 +382,7 @@ export function DrawOnMap({ fm, d, fields, lost: startLost }: { fm: FarmMap; d: 
   )
 }
 
-/** A field he already declares, filled orange only where the drawing covers it. */
+/** A field he already declares, hatched only where the drawing covers it. */
 function overlapStyle(fm: FarmMap, clip: number[][]) {
   return new Style({
     renderer: (coords, state) => {
@@ -367,7 +401,7 @@ function overlapStyle(fm: FarmMap, clip: number[][]) {
       ctx.beginPath()
       ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       ctx.closePath()
-      ctx.fillStyle = overlapColour()
+      ctx.fillStyle = hatch()
       ctx.fill()
       ctx.restore()
     },

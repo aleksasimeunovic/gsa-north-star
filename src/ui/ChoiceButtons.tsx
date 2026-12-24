@@ -6,7 +6,8 @@ interface Props<T extends string> {
   legend: string
   hint?: string
   /** `icon`: one sign per kind of answer everywhere: a tick for yes, a pen for "I'll change it", a cross for a flat no. Yes and no get theirs by value. */
-  options: { value: T; label: string; icon?: 'yes' | 'no' | 'edit' }[]
+  /** `note`: what happens if he picks it, under the answer. */
+  options: { value: T; label: string; note?: string; icon?: 'yes' | 'no' | 'edit' }[]
   onChoose: (value: T) => void
   /** The heading above already asks it: the legend stays for screen readers only. */
   quiet?: boolean
@@ -26,9 +27,16 @@ export function ChoiceButtons<T extends string>({ legend, hint, options, onChoos
         {options.map((o, i) => {
           const icon = o.icon ?? (o.value === 'yes' ? 'yes' : o.value === 'no' ? 'no' : undefined)
           return (
-            <Button key={o.value} variant={i === 0 ? 'primary' : 'choice'} className={i === 0 ? 'justify-start text-left' : undefined} onClick={() => onChoose(o.value)}>
+            <Button key={o.value} variant={i === 0 ? 'primary' : 'choice'} className={[i === 0 && 'justify-start text-left', o.note && 'h-auto'].filter(Boolean).join(' ') || undefined} onClick={() => onChoose(o.value)}>
               {icon && <Icon name={icon} />}
-              {o.label}
+              {o.note ? (
+                <span className="flex flex-col gap-0.5 py-1 text-left whitespace-normal">
+                  <span>{o.label}</span>
+                  <span className="text-sm font-normal opacity-90">{o.note}</span>
+                </span>
+              ) : (
+                o.label
+              )}
             </Button>
           )
         })}

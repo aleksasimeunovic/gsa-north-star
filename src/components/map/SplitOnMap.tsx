@@ -9,12 +9,12 @@ import type MapBrowserEvent from 'ol/MapBrowserEvent'
 import { useEffect, useRef } from 'react'
 import { split as copy } from '../../copy/en'
 import type { Point } from '../../data/scenarios'
-import { centroid, followsEdge, nearestOnLine, outlinePath, pointInPolygon } from '../../logic/geometry'
+import { followsEdge, nearestOnLine, outlinePath, pointInPolygon } from '../../logic/geometry'
 import { mapStyle } from '../../ui/mapStyles'
 import { edgeOf, splitMoves, type Selected, type SplitDraft } from '../SplitTool'
 import { isDoubleTap } from './doubleTap'
 import { createLoupe } from './loupe'
-import { outsideStyle, type FarmMap } from './olFarm'
+import { inside, LABEL, labelPill, outsideStyle, type FarmMap } from './olFarm'
 
 /** Grows a line from its start to its end over a moment, along its own length. */
 function drawIn(f: Feature<Geometry>, coords: number[][], ms = 700) {
@@ -67,15 +67,13 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
   const edge = edgeOf(record)
   const lineGuide = interactive && d.snap && !followsEdge(line, edge)
   const fieldGuide = interactive && d.snap && !!d.draft.boundary
-  const showLand = d.selected?.on === 'field' || d.pastLand
+  const showLand = d.edge || d.pastLand
 
   // What's written on each part: two chips over the photo that never catch a press.
   useEffect(() => {
     // The third names GSA's line as a suggestion, for as long as it is one.
     chips.current = [0, 1, 2].map((i) => {
-      const el = document.createElement('div')
-      el.className = 'map-chip'
-      if (i === 2) el.dataset.proposed = ''
+      const el = labelPill('', i === 2 ? LABEL.name : LABEL.area)
       const o = new Overlay({ element: el, positioning: 'center-center', stopEvent: false })
       fm.map.addOverlay(o)
       return o
@@ -94,6 +92,7 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     const add = (g: Geometry, role: Parameters<typeof mapStyle>[0], tag?: string) => {
       const f = new Feature<Geometry>(g)
       f.setStyle(mapStyle(role))
+      f.set('role', role)
       if (tag) f.set(tag, true)
       fm.extra.addFeature(f)
       return f
@@ -109,10 +108,10 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
       veil.setStyle(outsideStyle(fm.map, land))
       fm.extra.addFeature(veil)
     }
-    add(new LineString(outlinePath(poly).map(fm.coord)), 'field', 'outline')
+    add(new LineString(outlinePath(poly).map(fm.coord)), d.draft.boundary ? 'draft' : 'field', 'outline')
     if (!r) return
-    // Dashed while it is only GSA's suggestion; solid once he has confirmed it or made it his own.
-    const splitLine = add(new LineString(line.map(fm.coord)), proposed ? 'proposed' : 'split', 'split')
+    // Dashed amber until he confirms the split, whether the line is still GSA's or already his; only GSA's is named.
+    const splitLine = add(new LineString(line.map(fm.coord)), proposed ? 'proposed' : 'draft', 'split')
     const mid = line[Math.floor(line.length / 2)]
     const before = line[Math.floor(line.length / 2) - 1] ?? mid
     // Named on the map while he decides; in the editor the dashes say it, so no chip sits over a handle.
@@ -126,7 +125,7 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     r.parts.forEach((part, i) => {
       const chip = chips.current[i]
       if (!chip) return
-      chip.setPosition(fm.coord(centroid(part)))
+      chip.setPosition(fm.coord(inside(part)))
       chip.getElement()!.textContent = labels[i]
     })
     handles.current.forEach((o) => {
@@ -169,6 +168,8 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'map-handle'
+      // The line is what he is here to move: its handles are the large ones.
+      if (sel.on === 'line') el.dataset.line = ''
       const name = sel.on === 'field' ? copy.cornerLabel(sel.i + 1) : copy.bendLabel(sel.i + 1)
       el.setAttribute('aria-label', `${name}. ${copy.keys}`)
       // What this handle does, said beside it when a mouse rests on it, until he has dragged one.
@@ -229,14 +230,15 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     }
     // Corners first, so the line's handles sit on top where they meet.
     handles.current = [
-      ...cur.field.polygon.map((_, i) => make({ on: 'field', i })),
+      // His field's own corners only once he asked to change its edge.
+      ...(cur.edge ? cur.field.polygon.map((_, i) => make({ on: 'field', i })) : []),
       ...cur.draft.line.map((_, i) => make({ on: 'line', i })),
     ]
     return () => {
       handles.current.forEach((o) => fm.map.removeOverlay(o))
       handles.current = []
     }
-  }, [fm, interactive, shape])
+  }, [fm, interactive, shape, d.edge])
 
   // The point he is working on looks selected.
   useEffect(() => {
@@ -247,7 +249,7 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
       // The point he moves pulses once when it joins an edge.
       el?.toggleAttribute('data-snapped', sel && d.snapped && d.snap)
     })
-  }, [fm, interactive, d.selected, d.snapped, d.snap, d.draft.boundary, shape])
+  }, [fm, interactive, d.selected, d.snapped, d.snap, d.draft.boundary, shape, d.edge])
 
   // Pulling the line or the field's edge: pressing anywhere on it makes a point there, or takes the one he pressed near.
   useEffect(() => {
@@ -256,7 +258,7 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     let moved = false
     // A finger is wider than a mouse, so a press near the line takes the line rather than moving the map.
     const hit = (pixel: number[], touch = false): 'split' | 'outline' | null =>
-      fm.map.forEachFeatureAtPixel(pixel, (f) => (f.get('split') ? 'split' : f.get('outline') ? 'outline' : undefined), { hitTolerance: touch ? 24 : 12 }) ?? null
+      fm.map.forEachFeatureAtPixel(pixel, (f) => (f.get('split') ? 'split' : f.get('outline') && latest.current.d.edge ? 'outline' : undefined), { hitTolerance: touch ? 24 : 12 }) ?? null
     const along = new PointerInteraction({
       handleDownEvent: (e) => {
         const what = hit(e.pixel, (e.originalEvent as PointerEvent).pointerType === 'touch')

@@ -17,12 +17,14 @@ interface Props<T extends string> {
   value: T | null
   onChange: (value: T) => void
   inline?: boolean
+  /** Two to a row at every width, for short answers. */
+  columns?: boolean
   /** What's missing, said under the question. */
   error?: string
 }
 
 /** One question, each answer a selectable card. */
-export function RadioGroup<T extends string>({ legend, hint, options, value, onChange, inline, error }: Props<T>) {
+export function RadioGroup<T extends string>({ legend, hint, options, value, onChange, inline, columns, error }: Props<T>) {
   const id = useId()
   const compact = useDensity() === 'compact'
   return (
@@ -37,14 +39,14 @@ export function RadioGroup<T extends string>({ legend, hint, options, value, onC
           {error}
         </span>
       )}
-      <Base aria-invalid={!!error || undefined} value={value ?? ''} onValueChange={(v) => onChange(v as T)} aria-labelledby={`${id}-legend`} className={cn(inline && 'grid-cols-1 sm:grid-cols-2')}>
+      <Base aria-invalid={!!error || undefined} value={value ?? ''} onValueChange={(v) => onChange(v as T)} aria-labelledby={`${id}-legend`} className={cn(inline && 'grid-cols-1 sm:grid-cols-2', columns && 'grid-cols-2')}>
         {options.map((o) => (
           <label
             key={o.value}
             htmlFor={`${id}-${o.value}`}
             className={cn(
               'flex cursor-pointer items-center gap-[var(--gap-inline)] rounded-xl border bg-card px-4 transition-colors hover:border-ring/50 has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-muted/50',
-              compact ? 'min-h-9 py-2' : 'min-h-14 py-3',
+              compact ? 'min-h-9 py-2' : columns ? 'min-h-12 px-3 py-2' : 'min-h-14 py-3',
             )}
           >
             <RadioGroupItem id={`${id}-${o.value}`} value={o.value} />
