@@ -103,8 +103,6 @@ export const SNAP_M = 6
 const INSET_M = 1
 /** A press on the line this close to a bend takes that bend. */
 const BEND_REACH_M = 12
-/** A bend left this close to a straight line isn't a bend. */
-const STRAIGHT_M = 2
 
 const closestOnSegment = (p: Point, a: Point, b: Point): { point: Point; t: number; dist: number } => {
   const dx = b.x - a.x
@@ -220,11 +218,6 @@ export function pullLine(line: SplitLine, p: Point): { line: SplitLine; bend: nu
 
 export const removeBend = (line: SplitLine, i: number): SplitLine => line.filter((_, k) => k !== i || k === 0 || k === line.length - 1)
 
-/** A bend he let go on a straight stretch is gone, so handles stay few. */
-export function tidyLine(line: SplitLine): SplitLine {
-  return line.filter((p, i) => i === 0 || i === line.length - 1 || closestOnSegment(p, line[i - 1], line[i + 1]).dist > STRAIGHT_M)
-}
-
 /** The line from end to end with no bends. */
 export const straightLine = (line: SplitLine): SplitLine => [line[0], line[line.length - 1]]
 
@@ -261,13 +254,6 @@ export function pullOutline(poly: Polygon, p: Point): { poly: Polygon; corner: n
 }
 
 export const removeCorner = (poly: Polygon, i: number): Polygon => (poly.length <= 3 ? poly : poly.filter((_, k) => k !== i))
-
-/** A corner he let go on a straight stretch of the edge isn't a corner. */
-export function tidyOutline(poly: Polygon, i: number): Polygon {
-  const n = poly.length
-  if (n <= 3 || !poly[i]) return poly
-  return closestOnSegment(poly[i], poly[(i - 1 + n) % n], poly[(i + 1) % n]).dist > STRAIGHT_M ? poly : removeCorner(poly, i)
-}
 
 /** Whether a field's edge crosses itself. */
 export function outlineCrosses(poly: Polygon): boolean {

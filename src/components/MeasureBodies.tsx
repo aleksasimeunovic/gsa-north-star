@@ -74,8 +74,8 @@ function basisLine(m: Measure, d: Derived): string {
  * the measure. No apply button: the part's own Continue becomes the primary action once every ticked measure
  * is complete. On the card: its name, why it may fit, and whether GSA's records are enough or what he adds.
  * Ticked, it says what GSA already has, what is still needed from him, what the state still checks and what it
- * does to his estimate. Measures that don't fit are listed last with the reason, and never with advice on how
- * to qualify: that is planning his farm, not his application.
+ * does to his estimate. Measures that don't fit are listed last with the reason and when each opens, as a fact from
+ * his records, never as advice to change his farm.
  */
 export function MeasuresBody() {
   const { derived, state, dispatch } = useApp()
@@ -137,7 +137,7 @@ export function MeasuresBody() {
       >
         <div className="measure-head">
           <label htmlFor={box} className="measure-check">
-            <CheckboxBase id={box} checked={on} onCheckedChange={(v) => toggle(m, v === true)} />
+            <CheckboxBase id={box} aria-label={t.applyFor(en.measures[m.id])} checked={on} onCheckedChange={(v) => toggle(m, v === true)} />
             <span className="measure-text">
               {/* Ticked, where it stands sits beside its name; unticked, why it fits is under it. */}
               <span className="measure-title">
@@ -189,6 +189,25 @@ export function MeasuresBody() {
     )
   }
 
+  /** What he can do from an incentive's details: the same tick as on its card, or back to where he was. */
+  const aboutActions = (m: Measure) => {
+    const on = chosen.includes(m.id)
+    return (
+      <>
+        <Button
+          variant={on ? 'secondary' : 'primary'}
+          onClick={() => {
+            toggle(m, !on)
+            setAbout(null)
+          }}
+        >
+          {on ? t.remove : t.applyThis}
+        </Button>
+        <Button onClick={() => setAbout(null)}>{t.backToList}</Button>
+      </>
+    )
+  }
+
   return (
     <div className="measure-groups">
       <MeasureGroup
@@ -225,13 +244,14 @@ export function MeasuresBody() {
                 <span className="measure-text">
                   <span className="measure-name">{en.measures[m.id]}</span>
                   {t.lacks[m.id] && <span className="measure-line">{t.lacks[m.id]}</span>}
+                  {t.opens[m.id] && <span className="measure-line">{t.opens[m.id]}</span>}
                 </span>
               </li>
             ))}
           </ul>
         </MeasureGroup>
       )}
-      <Drawer open={!!about} title={about ? en.measures[about.id] : ''} onClose={() => setAbout(null)} returnFocusTo={opener}>
+      <Drawer open={!!about} title={about ? en.measures[about.id] : ''} onClose={() => setAbout(null)} returnFocusTo={opener} actions={about && aboutActions(about)}>
         {about && <MeasurePanel m={about} g={suggested.find((x) => x.measureId === about.id)} recommended={isRecommended(about)} />}
       </Drawer>
     </div>
@@ -343,7 +363,7 @@ function MeasureFields({ m, inputs, g, showErrors, onChange }: { m: Measure; inp
                     {/* The fields GSA's evidence was about: suggested, never ticked for him. One tap uses them. */}
                     {r.kind === 'fields' && suggestedFields && !(inputs[`${m.id}.${r.id}`] as string[] | undefined)?.length && (
                       <div>
-                        <Button onClick={() => onChange(`${m.id}.${r.id}`, suggestedFields)}>
+                        <Button className="use-fields" onClick={() => onChange(`${m.id}.${r.id}`, suggestedFields)}>
                           {tasks.suggest.useFields(suggestedFields.length)}
                           <VisuallyHidden>: {suggestedFields.map((f) => fieldName(f)).join(', ')}</VisuallyHidden>
                         </Button>

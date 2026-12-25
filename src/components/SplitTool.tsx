@@ -19,8 +19,6 @@ import {
   SNAP_M,
   snapToAny,
   splitField,
-  tidyLine,
-  tidyOutline,
   toFieldEdge,
   type ShapeProblem,
   type SplitLine,
@@ -218,17 +216,8 @@ export function splitMoves(d: SplitDraft) {
   }
   /** `moved` false: a click that placed a point, which stays where he put it until he moves or takes it out. */
   const letGo = (moved = true) => {
-    if (!moved) return
-    // Only a point he dragged onto a straight stretch goes: the corners traced from the photo stay.
-    const sel = d.selected
-    const line = tidyLine(draft.line)
-    const boundary = sel?.on === 'field' ? tidyOutline(poly, sel.i) : poly
-    const next = { ...draft, line: fitLine(boundary, line), boundary }
-    if (line.length !== draft.line.length || boundary.length !== poly.length) {
-      d.update(next, false, d.stopped)
-      d.setSelected(null)
-    }
-    d.settle(next)
+    // Every point stays, also on a straight stretch: one goes only when he takes it out himself.
+    if (moved) d.settle({ ...draft, line: fitLine(poly, draft.line), boundary: poly })
   }
   const drop = (sel: NonNullable<Selected>) => {
     if (sel.on === 'line') {

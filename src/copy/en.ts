@@ -499,9 +499,19 @@ export const tasks = {
     /** One plain reason it doesn't fit this year: no amount, no advice. */
     lacks: {
       organic: 'Your land is still changing to organic, for 2 more months',
-      milk: 'The animal registry shows too few dairy cows',
-      fattening: 'The animal registry shows too few cattle in fattening',
+      milk: 'The animal registry shows 2 dairy cows too few',
+      fattening: 'The animal registry shows 5 cattle in fattening too few',
     } as Partial<Record<MeasureId, string>>,
+    /** When each opens to him, from the same records: a fact, never advice. */
+    opens: {
+      organic: 'It counts as organic from July, so you can apply next year',
+      milk: 'You can apply once the registry shows 2 more',
+      fattening: 'You can apply once the registry shows 5 more',
+    } as Partial<Record<MeasureId, string>>,
+    applyFor: (name: string) => `Apply for ${name}`,
+    applyThis: 'Apply for this',
+    remove: 'Remove',
+    backToList: 'Back to the list',
     basis: { records: 'GSA has what it needs', adds: (list: string) => `You add: ${list}` },
     body: {
       why: 'Why GSA recommends it',
@@ -951,6 +961,7 @@ export const drawField = {
   onFirst: 'On your first corner',
   closeHere: 'Tap it to close your field',
   create: (ha: string) => `Create the field, ${ha}`,
+  createWait: 'Create the field',
   problem: {
     outside_farmland: "Only farmland on the land map gets support. Move the cross onto it",
     crosses_itself: "The edges can't cross each other. Move the cross",

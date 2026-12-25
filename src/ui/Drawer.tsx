@@ -12,6 +12,8 @@ interface Props {
   onClose: () => void
   returnFocusTo: RefObject<HTMLElement>
   children: ReactNode
+  /** What he can do about what he reads: always in view at the bottom. On a phone the sheet is then only as tall as it needs. */
+  actions?: ReactNode
   /** prototype: clearly outside GSA. */
   variant?: 'default' | 'prototype'
 }
@@ -19,7 +21,7 @@ interface Props {
 // A sheet from the right, the full height of the window, over a dark veil that keeps the eye on it; a tap on
 // the veil closes it. No focus trap. Esc closes and focus returns to the opener. Rendered at the end of the
 // page, so a blurred header it opens from can't clip it.
-export function Drawer({ open, title, onClose, returnFocusTo, children, variant = 'default' }: Props) {
+export function Drawer({ open, title, onClose, returnFocusTo, children, actions, variant = 'default' }: Props) {
   const titleId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const wasOpen = useRef(false)
@@ -48,6 +50,7 @@ export function Drawer({ open, title, onClose, returnFocusTo, children, variant 
       aria-labelledby={titleId}
       className={cn(
         'fixed inset-y-0 right-0 z-40 flex w-[min(440px,100vw)] flex-col gap-[var(--gap-group)] overflow-y-auto border-l bg-popover px-6 pb-32 shadow-2xl',
+        actions && 'pb-0 max-sm:top-auto max-sm:max-h-[90dvh] max-sm:rounded-t-2xl max-sm:border-l-0',
         variant === 'prototype' && 'border-l-2 border-dashed border-meta',
       )}
     >
@@ -58,6 +61,7 @@ export function Drawer({ open, title, onClose, returnFocusTo, children, variant 
         </Button>
       </div>
       {children}
+      {actions && <div className="sticky bottom-0 z-10 -mx-6 mt-auto flex flex-wrap gap-[var(--gap-inline)] border-t bg-popover px-6 py-4 max-sm:flex-col max-sm:[&>*]:w-full">{actions}</div>}
     </section>
     </>,
     document.body,

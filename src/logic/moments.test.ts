@@ -73,8 +73,10 @@ describe('drawing moments', () => {
     expect(d.corners).toHaveLength(3)
     expect(cornerProblem(d.corners!, d.cross!, ctx)).toBe('outside_farmland')
   })
-  it('finish: four corners, ready to close on the first', () => {
-    expect(f('draw_finish').corners).toHaveLength(4)
+  it('finish: the cross back on the first corner, ready to close', () => {
+    const d = f('draw_finish')
+    expect(d.cross).toEqual(d.corners![0])
+    expect(drawIssues(d.corners!, ctx)).toEqual([])
     expect(f('draw_lost').lost).toBe(true)
   })
   it("the neighbour's overlap: a whole shape, 0.06 ha claimed twice, nothing blocking", () => {

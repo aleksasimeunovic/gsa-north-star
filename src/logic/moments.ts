@@ -151,8 +151,8 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   draw_outside: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 3), cross: P(345, 300) }),
   // Two corners down, the cross where the third goes: side lengths and the live area.
   draw_live: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 2), cross: corners[2] }),
-  // Four corners down: the ring on the first, one tap closes the field.
-  draw_finish: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 4), cross: corners[4] }),
+  // Five corners down, the cross back on the first: one tap closes the field, at the size the map and the button say.
+  draw_finish: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 5), cross: corners[0] }),
   // A drawing under way, the map moved away from it: "Back to my drawing".
   draw_lost: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 4), lost: true }),
   // The farmland picked: GSA's outline, and "Is this the edge of your field?".

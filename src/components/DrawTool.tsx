@@ -39,6 +39,8 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
   const [lost, setLost] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [stopped, setStopped] = useState<DrawProblem | null>(null)
+  // He asked for a field that is still too small: only then is it said, not while he is on his way round.
+  const [tried, setTried] = useState(false)
   const cur = useRef(shape)
   cur.current = shape
   const created = useRef(start ?? (jump?.closed ? jump.corners : null))
@@ -52,13 +54,16 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
   const preview = closed || !cross || cross.closes || crossProblem ? corners : [...corners, cross.point]
   const issues: DrawIssue[] = useMemo(() => drawIssues(preview, ctx), [preview, ctx])
   // The shape is orange while something is left to do; only the cross and its line go red, since only they can't be.
-  const mark: 'ok' | 'look' = issues.length ? 'look' : 'ok'
-  // Whether the corners placed so far make a field: closed without crossing, big enough, on no land he declares.
-  const canClose = !closed && corners.length >= 3 && !closeProblem(corners, ctx) && !blocking(drawIssues(corners, ctx)).length
+  // Still too small is where every drawing starts, so it is quiet until he closes the field or tries to.
+  const shown = issues.filter((i) => i.kind !== 'too_small' || closed || tried)
+  const mark: 'ok' | 'look' = shown.length ? 'look' : 'ok'
+  // Whether what is on the map makes a field: nothing red under the cross, big enough, on no land he declares.
+  const canClose = !closed && preview.length >= 3 && !crossProblem && !closeProblem(preview, ctx) && !blocking(issues).length
   /** What still stops the field: a neighbour's overlap never does. */
   const blocked = blocking(issues).length > 0
 
   const set = (next: Shape) => {
+    setTried(false)
     cur.current = next
     setShape(next)
   }
@@ -89,12 +94,14 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
     setStopped(null)
   }
 
-  const close = () => {
-    const c = cur.current.corners
+  const close = (c: Point[] = cur.current.corners) => {
     if (c.length < 3 || cur.current.closed) return false
     const problem = closeProblem(c, ctx)
     setStopped(problem)
-    if (problem || blocking(drawIssues(c, ctx)).length) return false
+    if (problem || blocking(drawIssues(c, ctx)).length) {
+      setTried(true)
+      return false
+    }
     remember()
     created.current = c
     set({ corners: c, closed: true })
@@ -108,7 +115,7 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
     cross,
     crossProblem,
     preview,
-    issues,
+    issues: shown,
     mark,
     canClose,
     blocked,
@@ -163,7 +170,9 @@ export function useFieldDraw(ctx: DrawContext, start?: Polygon, jump?: { corners
       set({ corners: [...cur.current.corners, c.point], closed: false })
       return true
     },
-    close,
+    close: () => close(),
+    /** The button: the field exactly as the map shows it, so its size is the one written on both. */
+    create: () => (crossProblem ? false : close(preview)),
     /** He pressed the middle of an edge: a corner there, which he then pulls. */
     insert: (edge: number, p: Point) => {
       remember()
@@ -240,7 +249,7 @@ export function drawMessages(d: FieldDraw): DrawMessage[] {
   // Once the field is drawn, the panel asks what to do about it; while he draws, the map says it.
   if (shared?.kind === 'neighbour' && !d.closed && !out.length) out.push({ title: t.neighbour.title, text: t.neighbour.body(formatHa(shared.ha)) })
   if (out.length) return out
-  if (d.issues.some((i) => i.kind === 'too_small') && d.preview.length >= 3) out.push({ text: t.tooSmall })
+  if (d.issues.some((i) => i.kind === 'too_small')) out.push({ text: t.tooSmall })
   return out
 }
 
@@ -272,12 +281,16 @@ export function DrawIsland({ d }: { d: FieldDraw }) {
   )
 }
 
-/** Once there are three corners the field can be made; until it is big enough, the map says why. Gone while his drawing is off screen. */
+/**
+ * Once there are three corners the field can be made, at the size the map shows. While the cross is on land that gets
+ * no support it can't be, and the map says why; pressed while still too small, the map says that. Gone while his
+ * drawing is off screen.
+ */
 export function CreateField({ d }: { d: FieldDraw }) {
   if (d.closed || d.corners.length < 3 || d.lost) return null
   return (
-    <Button variant={d.canClose ? 'primary' : 'secondary'} aria-disabled={!d.canClose || undefined} onClick={() => d.canClose && d.close()}>
-      {t.create(formatHa(d.measure(d.corners)))}
+    <Button variant={d.canClose ? 'primary' : 'secondary'} aria-disabled={!d.canClose || undefined} onClick={d.create}>
+      {d.crossProblem ? t.createWait : t.create(formatHa(d.areaHa))}
     </Button>
   )
 }
@@ -299,6 +312,7 @@ export function OverlapChoice({ d }: { d: FieldDraw }) {
   return (
     <ChoiceButtons
       quiet
+      equal
       legend={n.ask}
       options={[
         { value: 'cut' as const, label: n.cut, note: n.cutResult(formatHa(d.cutHa())) },

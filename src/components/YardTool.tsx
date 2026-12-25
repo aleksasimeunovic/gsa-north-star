@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fieldEdit, formatHa } from '../copy/en'
 import type { Point, Polygon } from '../data/scenarios'
-import { outlinePath, pullOutline, removeCorner, sameLine, scaledHa, snapToAny, stripProblem, tidyOutline, yardHa, yardProblem, type YardProblem } from '../logic/geometry'
+import { outlinePath, pullOutline, removeCorner, sameLine, scaledHa, snapToAny, stripProblem, yardHa, yardProblem, type YardProblem } from '../logic/geometry'
 import { VisuallyHidden } from '../ui/Layout'
 import { EditTools, MapStatus, RemoveHint, SnapStatus } from '../ui/MapTools'
 
@@ -85,17 +85,9 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
     move: (i: number, p: Point) => tryShape(cur.current.map((q, k) => (k === i ? snapped_(p) : q))),
     /** The whole yard, by as far as he dragged it. */
     shift: (from: Polygon, by: Point) => tryShape(from.map((q) => ({ x: q.x + by.x, y: q.y + by.y }))),
-    /** Letting go: a corner on a straight stretch isn't a corner, and a press that moved nothing leaves nothing to undo. */
-    letGo: (i: number | null) => {
+    /** Letting go: every corner stays until he takes it out, and a press that moved nothing leaves nothing to undo. */
+    letGo: () => {
       setTried(null)
-      if (i !== null) {
-        const tidy = tidyOutline(cur.current, i)
-        if (tidy !== cur.current && !problemOf(field, tidy)) {
-          cur.current = tidy
-          setYard(tidy)
-          setSelected(null)
-        }
-      }
       setPast((p) => (p.length && sameLine(p[p.length - 1], cur.current) ? p.slice(0, -1) : p))
     },
     nudge: (i: number, key: string, far: boolean) => {

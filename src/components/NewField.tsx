@@ -261,10 +261,17 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
               : undefined
           : undefined
   // Where he is, then the heading and what it introduces: two groups, a section apart.
+  /** The live area: beside the heading on a phone, where the sheet is short, under it with more room. */
+  const area = (where: 'phone-only' | 'wide-only') =>
+    d.preview.length >= 3 && (
+      <span className={`draw-area ${where}`} data-mark={d.mark} aria-hidden="true">
+        {formatHa(d.areaHa)}
+      </span>
+    )
   const head = (
     <>
       {(backFn || of > 0) && <StepHeader step={step} of={of} label={of ? copy.step(step, of) : ''} back={backFn && { label: bar.back, onClick: backFn }} />}
-      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'confirm' ? copy.confirmEdge : stage === 'draw' ? (askOverlap ? drawField.neighbour.ask : d.closed ? drawField.editTitle : drawField.title) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
+      <PanelHead id="field-title" title={stage === 'place' ? copy.place : stage === 'confirm' ? copy.confirmEdge : stage === 'draw' ? (askOverlap ? drawField.neighbour.ask : <>{d.closed ? drawField.editTitle : drawField.title}{area('phone-only')}</>) : stage === 'yard' ? (yd.editing ? copy.yard.editTitle : copy.yard.title) : copy.details}>
         {stage === 'confirm' && <Text variant="secondary">{copy.confirmWhy}</Text>}
         {polygon && stage !== 'draw' && <p className="hint">{yard ? copy.yard.without(formatHa(areaHa)) : formatHa(areaHa)}</p>}
         {/* Its edges decide its size, so the way back to them sits with the size. */}
@@ -358,9 +365,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
       {head}
       {/* The area, always measured: what he has, or what he would have with a corner at the cross. */}
       {d.preview.length >= 3 && !askOverlap && (
-        <p className="draw-area" data-mark={d.mark} aria-hidden="true">
-          {formatHa(d.areaHa)}
-        </p>
+        area('wide-only')
       )}
       {d.closed && (d.sharedHa > 0 || d.overlap?.choice === 'cut') && !askOverlap && <OverlapChoice d={d} />}
       {/* Deleting is there as soon as the field exists, quietly, so a wrong drawing never has to be undone corner by corner. */}

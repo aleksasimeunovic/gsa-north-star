@@ -1,4 +1,5 @@
 import type OlMap from 'ol/Map'
+import { LABEL } from './olFarm'
 
 const SIZE = 132
 const ZOOM = 2
@@ -24,6 +25,24 @@ export function createLoupe(map: OlMap, pointAt: () => number[] | null) {
   const ctx = canvas.getContext('2d')
   let finger: number[] | null = null
   let touch = true
+  // Which place it floats in, kept while it covers nothing that matters, so it doesn't jump about.
+  let place = 0
+
+  /** Above a finger, or above and to a side: the first place that leaves the live areas readable. */
+  const placeFor = (fx: number, fy: number, w: number, h: number) => {
+    const at = [0, -1, 1].map((k) => {
+      const l = Math.min(Math.max(fx - SIZE / 2 + k * (SIZE / 2 + 44), 8), w - SIZE - 8)
+      const y = fy - LIFT - SIZE / 2 + Math.abs(k) * 28
+      return { l, t: Math.min(y < 8 ? fy + LIFT - SIZE / 2 : y, h - SIZE - 8) }
+    })
+    const o = viewport.getBoundingClientRect()
+    const areas = [...viewport.querySelectorAll<HTMLElement>(`.map-chip[data-rank='${LABEL.area}']:not([hidden]):not([data-clash])`)].map((c) => c.getBoundingClientRect())
+    const covers = ({ l, t }: { l: number; t: number }) =>
+      areas.reduce((n, r) => n + Math.max(0, Math.min(l + SIZE, r.right - o.left) - Math.max(l, r.left - o.left)) * Math.max(0, Math.min(t + SIZE, r.bottom - o.top) - Math.max(t, r.top - o.top)), 0)
+    const cost = at.map(covers)
+    if (cost[place] > 0) place = cost.indexOf(Math.min(...cost))
+    return at[place]
+  }
 
   const draw = () => {
     const point = finger && pointAt()
@@ -50,9 +69,9 @@ export function createLoupe(map: OlMap, pointAt: () => number[] | null) {
     const [fx, fy] = finger
     // A mouse: beside the pointer, on whichever side has room.
     const side = fx + 36 + SIZE > w - 8 ? fx - 36 - SIZE : fx + 36
-    const left = touch ? Math.min(Math.max(fx - SIZE / 2, 8), w - SIZE - 8) : side
-    const lift = touch ? LIFT : 56
-    const top = Math.min(fy - lift - SIZE / 2 < 8 ? fy + lift - SIZE / 2 : fy - lift - SIZE / 2, h - SIZE - 8)
+    const spot = touch ? placeFor(fx, fy, w, h) : null
+    const left = spot ? spot.l : side
+    const top = spot ? spot.t : Math.min(fy - 56 - SIZE / 2 < 8 ? fy + 56 - SIZE / 2 : fy - 56 - SIZE / 2, h - SIZE - 8)
     el.style.transform = `translate(${left}px, ${top}px)`
   }
   map.on('postrender', draw)
@@ -67,6 +86,7 @@ export function createLoupe(map: OlMap, pointAt: () => number[] | null) {
     },
     hide: () => {
       finger = null
+      place = 0
       delete el.dataset.on
     },
     destroy: () => {

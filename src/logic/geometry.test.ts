@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SCENARIOS } from '../data/scenarios'
 import {
   bounds,
+  boxTouches,
   centroid,
   followsEdge,
   inArea,
@@ -23,7 +24,6 @@ import {
   snapToEdge,
   splitField,
   straightLine,
-  tidyLine,
   toFieldEdge,
   type SplitLine,
   areaWithout,
@@ -215,11 +215,17 @@ describe('moving the line', () => {
     expect(snapToAny({ x: 50, y: 50 }, [a, b]).snapped).toBe(false)
   })
 
-  it('a bend can be taken out, and a bend let go on a straight stretch goes by itself', () => {
+  it('a bend goes only when he takes it out', () => {
     expect(removeBend(edge, 2).length).toBe(edge.length - 1)
     expect(removeBend(edge, 0)).toEqual(edge)
-    expect(tidyLine([flat[0], { x: 100, y: 61 }, flat[1]])).toEqual(flat)
-    expect(tidyLine(edge)).toEqual(edge)
+  })
+
+  it('knows when a label on the map would cover a shape', () => {
+    const strip = [{ x: 10, y: 50 }, { x: 200, y: 60 }, { x: 200, y: 70 }, { x: 10, y: 60 }]
+    expect(boxTouches({ l: 80, r: 120, t: 40, b: 80 }, strip)).toBe(true) // the strip runs right through it
+    expect(boxTouches({ l: 80, r: 120, t: 0, b: 40 }, strip)).toBe(false)
+    expect(boxTouches({ l: 0, r: 300, t: 0, b: 300 }, strip)).toBe(true) // the strip is inside it
+    expect(boxTouches({ l: 50, r: 52, t: 56, b: 57 }, strip)).toBe(true) // it is inside the strip
   })
 
   it('a straight line runs from end to end', () => {

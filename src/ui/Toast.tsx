@@ -10,7 +10,7 @@ import { Icon } from './Icon'
 export type ToastKind = 'done' | 'waiting' | 'added' | 'removed'
 const ICON = { done: 'complete', waiting: 'waiting', added: 'added', removed: 'removed' } as const
 
-export function Toast({ id, kind = 'done', title, undo, onClose, seconds = 6 }: { id: number; kind?: ToastKind; title: string; undo?: { label: string; hint: string; onClick: () => void }; onClose: () => void; seconds?: number }) {
+export function Toast({ id, kind = 'done', title, undo, onClose, seconds = 4 }: { id: number; kind?: ToastKind; title: string; undo?: { label: string; hint: string; onClick: () => void }; onClose: () => void; seconds?: number }) {
   const [paused, setPaused] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const close = useRef(onClose)
@@ -45,8 +45,9 @@ export function Toast({ id, kind = 'done', title, undo, onClose, seconds = 6 }: 
       className="toast"
       data-leaving={leaving || undefined}
       role="status"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Only a mouse resting on it: a finger that taps it leaves no pointer behind to take away.
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >

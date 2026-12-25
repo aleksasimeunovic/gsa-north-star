@@ -11,11 +11,13 @@ interface Props<T extends string> {
   onChoose: (value: T) => void
   /** The heading above already asks it: the legend stays for screen readers only. */
   quiet?: boolean
+  /** GSA has no best guess here: every answer has the same weight, and none is the default. */
+  equal?: boolean
 }
 
 /** One question answered with a large button per answer, for when answering moves him on. The first answer is
- *  the usual, positive one (GSA's best guess), so it is the primary action. */
-export function ChoiceButtons<T extends string>({ legend, hint, options, onChoose, quiet }: Props<T>) {
+ *  the usual, positive one (GSA's best guess), so it is the primary action, unless the answers are `equal`. */
+export function ChoiceButtons<T extends string>({ legend, hint, options, onChoose, quiet, equal }: Props<T>) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-[var(--gap-label)]">
@@ -27,7 +29,7 @@ export function ChoiceButtons<T extends string>({ legend, hint, options, onChoos
         {options.map((o, i) => {
           const icon = o.icon ?? (o.value === 'yes' ? 'yes' : o.value === 'no' ? 'no' : undefined)
           return (
-            <Button key={o.value} variant={i === 0 ? 'primary' : 'choice'} className={[i === 0 && 'justify-start text-left', o.note && 'h-auto'].filter(Boolean).join(' ') || undefined} onClick={() => onChoose(o.value)}>
+            <Button key={o.value} variant={i === 0 && !equal ? 'primary' : 'choice'} className={[i === 0 && !equal && 'justify-start text-left', o.note && 'h-auto'].filter(Boolean).join(' ') || undefined} onClick={() => onChoose(o.value)}>
               {icon && <Icon name={icon} />}
               {o.note ? (
                 <span className="flex flex-col gap-0.5 py-1 text-left whitespace-normal">

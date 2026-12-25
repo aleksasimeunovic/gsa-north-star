@@ -380,7 +380,8 @@ button.drawer-row:hover { background: var(--hover); }
 /* The tools for what he is doing: floating over the bottom of the map, always in the same place */
 .map-dock { position: absolute; z-index: 2; left: 8px; right: 8px; top: 12px; bottom: 30px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--gap-inline); pointer-events: none; }
 /* What he is placing is low on the map: the message goes to the top, so it never covers it */
-.map-frame[data-low] .map-dock > [aria-live] { margin-bottom: auto; }
+/* …and beside the map's own buttons there, so none of them is covered */
+.map-frame[data-low] .map-dock > [aria-live] { margin-bottom: auto; padding-left: calc(var(--map-tool) + var(--space-3)); align-self: stretch; }
 .map-dock > * { pointer-events: auto; max-width: 100%; }
 .map-dock > [aria-live] { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: var(--gap-snug); }
 .tool-island { display: inline-flex; align-items: center; gap: var(--gap-row); padding: 6px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-float); }
@@ -666,7 +667,8 @@ button.drawer-row:hover { background: var(--hover); }
 /* The loupe: what's under his finger, twice as large, floating above it */
 .map-loupe { position: absolute; left: 0; top: 0; z-index: 5; width: 132px; height: 132px; border-radius: 50%; overflow: hidden; pointer-events: none; background: var(--foreground); box-shadow: 0 0 0 3px var(--on-inverse), var(--shadow-float); opacity: 0; scale: 0.6; transition: opacity 0.12s, scale 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .map-loupe[data-on] { opacity: 1; scale: 1; }
-.map-loupe canvas { width: 100%; height: 100%; display: block; }
+/* OpenLayers unsets every canvas in the map, so this has to weigh more, or the loupe shows the wrong place at twice the size */
+.ol-viewport .map-loupe canvas { width: 100%; height: 100%; display: block; }
 .map-loupe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--on-inverse); box-shadow: 0 0 0 2.5px var(--foreground), 0 1px 4px rgb(0 0 0 / 0.4); }
 
 /*
@@ -724,6 +726,7 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 /* The one big button under his thumb: a corner at the cross */
 /* The live area in the panel, in the shape's colour with its word beside it on the map */
 .draw-area { margin: 0; font-family: var(--font-heading); font-size: 2rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+h2:has(> .draw-area) { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-list); }
 .draw-area[data-mark='look'] { color: var(--warning-text); }
 .draw-area[data-mark='error'] { color: var(--error); }
 @media (max-width: 1023px) { .draw-area { font-size: 1.5rem; } }
@@ -824,6 +827,8 @@ html { scroll-padding-top: calc(var(--topbar-h) + var(--stepper-h)); scroll-padd
 .need-mark { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 1000px; border: 1.5px solid var(--control-border); font-size: 0.8125rem; font-weight: 600; }
 /* One line joins the steps, 1 to 2 to 3, from under each number to the next; green once the step is done. */
 .need { position: relative; }
+/* A long answer wraps inside its card on a phone */
+.use-fields { height: auto; min-height: var(--control-h); padding-block: var(--space-2); white-space: normal; }
 .need:not(:last-child)::before { content: ''; position: absolute; left: 11.25px; top: 28px; bottom: calc(4px - var(--gap-group)); width: 1.5px; border-radius: 1px; background: var(--control-border); }
 .need[data-done]:not(:last-child)::before { background: var(--success); }
 .need[data-done] .need-mark { border-color: var(--success); background: var(--success); color: var(--on-inverse); }

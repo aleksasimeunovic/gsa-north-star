@@ -117,7 +117,6 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       el.dataset.corner = ''
       el.setAttribute('aria-label', `${latest.current.words.corner(i + 1)}. ${latest.current.words.keys}`)
       let dragging = false
-      let moved = false
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault()
         // A second press soon after the first takes the corner out; there is no button for it.
@@ -126,7 +125,6 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
           latest.current.moves.drop(i)
           return
         }
-        moved = false
         el.setPointerCapture(e.pointerId)
         el.focus({ preventScroll: true })
         dragging = true
@@ -136,13 +134,12 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       })
       el.addEventListener('pointermove', (e) => {
         if (!dragging) return
-        moved = true
         latest.current.moves.move(i, at(e))
         loupe.current?.show(fingerAt(e), e.pointerType === 'touch')
       })
       const stop = () => {
         loupe.current?.hide()
-        if (dragging) latest.current.moves.letGo(moved ? i : null)
+        if (dragging) latest.current.moves.letGo()
         dragging = false
         delete el.dataset.dragging
       }
@@ -181,7 +178,6 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
   useEffect(() => {
     if (!interactive) return
     let corner: number | null = null
-    let moved = false
     let whole: { from: Polygon; at: Point } | null = null
     const onEdge = (pixel: number[], touch: boolean) =>
       !!fm.map.forEachFeatureAtPixel(pixel, (f) => (f.get('yard') ? true : undefined), { hitTolerance: touch ? 24 : 12 }) &&
@@ -192,7 +188,6 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
         const p = round(fm.point(e.coordinate))
         if (onEdge(e.pixel, touch)) {
           corner = latest.current.moves.pull(p)
-          moved = false
           ghost.setPosition(undefined)
           return true
         }
@@ -205,7 +200,6 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       },
       handleDragEvent: (e) => {
         const p = round(fm.point(e.coordinate))
-        moved = true
         if (corner !== null) latest.current.moves.move(corner, p)
         else if (whole) latest.current.moves.shift(whole.from, { x: p.x - whole.at.x, y: p.y - whole.at.y })
         const pe = e.originalEvent as PointerEvent
@@ -214,7 +208,7 @@ export function YardOnMap({ fm, d, interactive, settled }: { fm: FarmMap; d: Yar
       handleUpEvent: () => {
         loupe.current?.hide()
         // A click on the edge places a corner there, which stays for him to move.
-        latest.current.moves.letGo(moved ? corner : null)
+        latest.current.moves.letGo()
         corner = null
         whole = null
         return false
