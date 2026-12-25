@@ -10,7 +10,7 @@
 .group-title { font-size: 1rem; }
 
 /* Header: who GSA is, the deadline, help, who is signed in. With the stepper under it, one block that stays put. */
-.topbar { position: sticky; top: 0; z-index: 36; height: var(--topbar-h); margin: 0 calc(-1 * var(--page-x)); padding: 0 var(--page-x); background: var(--background); }
+.topbar { position: sticky; top: 0; z-index: 36; height: var(--topbar-h); margin: 0 calc(-1 * var(--page-x)); padding: var(--safe-top) var(--page-x) 0; background: var(--background); }
 .topbar-row { height: var(--topbar-row-h); display: flex; align-items: center; gap: var(--gap-group); }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--gap-inline); min-width: 0; }
 .brand { min-width: 44px; -webkit-touch-callout: none; user-select: none; display: inline-flex; align-items: baseline; gap: var(--gap-inline); min-height: 44px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--foreground); white-space: nowrap; }
@@ -66,10 +66,10 @@
 .context-who { overflow: hidden; text-overflow: ellipsis; }
 .context-badge { margin-left: auto; padding: 2px var(--space-3); border-radius: 1000px; border: 1px solid var(--border); background: var(--card); font-size: 0.8125rem; color: var(--muted-foreground); }
 .page { --topbar-row-h: 56px; }
-.page[data-context] { --topbar-h: 100px; }
+.page[data-context] { --topbar-h: calc(100px + var(--safe-top)); }
 @media (max-width: 639px) {
   .page { --topbar-row-h: 48px; }
-  .page[data-context] { --topbar-h: 92px; }
+  .page[data-context] { --topbar-h: calc(92px + var(--safe-top)); }
   .topbar-row { gap: var(--gap-group); }
   .brand-sub, .account-name, .account-button > svg, .topbar .help-button, .deadline-long { display: none; }
   .deadline-short { display: inline; }
@@ -472,7 +472,10 @@ button.drawer-row:hover { background: var(--hover); }
   /* A question to answer: the map gives way so the answers are in view; editing gets the tall map */
   .map-stage[data-answering] .map-stage-map { height: 34dvh; min-height: 220px; }
   /* The buttons reach the foot of a short map, so the photo's date starts beside them. */
-  .map-stage[data-answering]:not([data-working]) .map-date { left: calc(12px + var(--map-tool) + var(--space-2)); }
+  .map-stage[data-answering]:not([data-working]) :is(.ol-zoom, .map-tools) { gap: var(--space-1); }
+  .map-stage[data-answering]:not([data-working]) .farm-map .ol-zoom { top: var(--space-2); left: var(--space-2); }
+  .map-stage[data-answering]:not([data-working]) .map-tools { top: calc(var(--space-2) + 2 * var(--map-tool) + 2 * var(--space-1)); left: var(--space-2); }
+  .map-stage[data-answering]:not([data-working]) .map-date { left: calc(var(--map-tool) + var(--space-4)); }
   .page:is([data-screen='review'], [data-screen='field']) { --bar-h: 70px; }
   .map-stage[data-working] .review-head, .map-stage[data-working] .answer > span:first-child, .map-stage[data-working] .split-lead { display: none; }
   .split-head h2 { font-size: 1.125rem; line-height: 1.3; }
@@ -493,7 +496,7 @@ button.drawer-row:hover { background: var(--hover); }
   .page:has(.map-stage[data-working]) { --sheet: 176px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: var(--bar-h); }
   .page:has(.map-stage[data-working]) .step { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .map-stage[data-working] { position: relative; flex: 1; min-height: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; margin-inline: calc(-1 * var(--page-gutter)); }
-  .map-stage[data-working] .map-stage-map { flex: 1; height: auto; min-height: 60dvh; margin-bottom: calc(var(--sheet) - var(--space-4)); }
+  .map-stage[data-working] .map-stage-map { flex: 1; height: auto; min-height: calc(60dvh - var(--safe-top)); margin-bottom: calc(var(--sheet) - var(--space-4)); }
   .map-stage[data-working] .map-stage-panel { position: absolute; z-index: 5; inset: auto 0 0; height: var(--sheet); overflow: hidden; gap: var(--space-4); padding: 0 var(--stage-pad) var(--space-3); border: 0; border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -4px 20px rgb(0 0 0 / 0.14); }
   /* A step he reads and answers: the sheet is as tall as what it says, and the map takes the rest */
   .map-stage[data-working][data-answering] .map-stage-map { flex: 1 1 0; height: auto; min-height: 200px; margin-bottom: calc(-1 * var(--space-4)); }
@@ -868,6 +871,8 @@ h2:has(> .draw-area) { display: flex; align-items: baseline; justify-content: sp
 [data-dialog] .proto-tab:not([data-framed-tab]) { display: none; }
 @media (max-width: 1279px) { .proto-tab:not([data-framed-tab]) { min-height: 44px; } .proto-tab:not([data-framed-tab]) > span { display: none; } }
 .proto-tab[data-framed-tab] { position: absolute; top: 0; right: 0; translate: none; writing-mode: horizontal-tb; min-height: 32px; padding: 0 var(--space-3); border-radius: 8px; }
+/* The phone clip is a phone with a camera cutout: the header starts below it. */
+[data-framed='phone'] { --safe-top: 47px; }
 [data-framed], [data-framed] * { scrollbar-width: none !important; }
 [data-framed] ::-webkit-scrollbar { display: none; }
 .proto-jump, .proto-recording { display: flex; flex-direction: column; gap: var(--gap-group); }

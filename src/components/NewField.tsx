@@ -16,6 +16,7 @@ import { MapStage, PanelHead, StageAction } from '../ui/MapStage'
 import { RadioGroup } from '../ui/RadioGroup'
 import { ActionBar } from './ActionBar'
 import { useApp } from './AppContext'
+import { CantDo } from './AskJelena'
 import { FarmMap, MapFallback, MapLink } from './TaskBodies'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { Settled } from './Settled'
@@ -334,6 +335,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
           />
         )}
       </StageAction>
+      {isBought && !yd.editing && <CantDo id="field_bought" onSent={() => go('apply', 'task-field_bought')} />}
     </MapStage>
   )
 
@@ -429,6 +431,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
       ) : polygon ? (
         <MapStage
           label={title}
+          answering
           map={
             <Suspense fallback={<MapFallback mode="explore" fill />}>
               <FarmMap scenario={s} mode="explore" fill label={`${map.title}: ${title}`} spot={{ polygon, label: title, above: !!yard }} skip={existing?.id} yard={yard ? { d: yd, interactive: false, settled: true } : undefined} />

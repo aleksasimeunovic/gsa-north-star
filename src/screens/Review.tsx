@@ -1,3 +1,4 @@
+import { splitSeed } from '../logic/moments'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { en, fieldEdit, formatDate, formatHa, map, split, tasks } from '../copy/en'
 import type { Field, FieldId, Polygon } from '../data/scenarios'
@@ -113,11 +114,11 @@ function RiverReview({ onAnswer, head }: BodyProps) {
     if (s === 'effects') seedSplitDraft(record, a.split, gsaSplit(record, 'sunflower'))
     return s
   })
-  const draft = useSplitDraft(record, a.split)
+  const draft = useSplitDraft(record, a.split, splitSeed(start))
   const [asking, setAsking] = useState(a.answer === null)
   const [step, setStep] = useState<RiverStep | null>(start === 'effects' ? 'effects' : a.answer === 'yes' && item.status === 'action_required' ? 'line' : null)
   useEffect(() => {
-    if (start === 'edit') draft.setEditing(true)
+    if (start && start !== 'effects') draft.setEditing(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [view, setView] = useState<'photo' | 'field'>('photo')
@@ -238,7 +239,8 @@ function RiverReview({ onAnswer, head }: BodyProps) {
             {item.conflict && <PastLandDispute counted={item.conflict.record} claimed={item.conflict.his} />}
           </>
         ))}
-      {!step && asking && <CantDo id="field_river" onSent={() => leave('apply', 'task-field_river')} />}
+      {/* Under every question here, but not while he is pulling the line or reading what it changes. */}
+      {(step ? step === 'crops' || (step === 'line' && !draft.editing) : asking) && <CantDo id="field_river" onSent={() => leave('apply', 'task-field_river')} />}
     </MapStage>
   )
 }

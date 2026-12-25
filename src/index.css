@@ -143,7 +143,9 @@
   --map-halo: rgb(255 255 255 / 0.85);
   /* White on the photo and on a dark or coloured fill: map handles, chips, the island's active tool, a filled checkbox */
   --on-inverse: #fff;
-  --topbar-h: 56px;
+  /* What a phone's camera cutout takes at the top: the recording frame sets it, a real phone reports it */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --topbar-h: calc(56px + var(--safe-top));
   /* The sticky stepper under the header, and the action bar at the bottom, so a stage can fill what's between */
   --stepper-h: 92px;
   --bar-h: 70px;
@@ -154,7 +156,7 @@
 @media (pointer: coarse), (max-width: 639px) { [data-density='compact'] { --control-h: 44px; } }
 @media (max-width: 1023px) { :root { --stepper-h: 52px; } }
 /* A phone: tighter relations, so a question and its answers read as one screen rather than scattered blocks */
-@media (max-width: 639px) { :root { --gap-list: var(--space-2); --gap-group: var(--space-3); --gap-object: var(--space-3); --gap-buttons: var(--space-3); --gap-section: var(--space-6); --bar-h: 118px; --topbar-h: 48px; --stage-pad: var(--space-4); --stage-radius: 20px; --panel-pad: var(--space-4); --row-pad-x: var(--space-3); } }
+@media (max-width: 639px) { :root { --gap-list: var(--space-2); --gap-group: var(--space-3); --gap-object: var(--space-3); --gap-buttons: var(--space-3); --gap-section: var(--space-6); --bar-h: 118px; --topbar-h: calc(48px + var(--safe-top)); --stage-pad: var(--space-4); --stage-radius: 20px; --panel-pad: var(--space-4); --row-pad-x: var(--space-3); } }
 
 @theme inline {
   --font-sans: var(--font-body);

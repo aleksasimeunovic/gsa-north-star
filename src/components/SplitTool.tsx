@@ -23,6 +23,7 @@ import {
   type ShapeProblem,
   type SplitLine,
 } from '../logic/geometry'
+import type { SplitSeed } from '../logic/moments'
 import type { Split } from '../state/actions'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -70,23 +71,25 @@ export const seedSplitDraft = (record: Field, stored: Split | null, draft: Split
   kept = { key: keptKey(record, stored), draft }
 }
 
-export function useSplitDraft(record: Field, stored: Split | null) {
+export function useSplitDraft(record: Field, stored: Split | null, seed?: SplitSeed) {
   const key = keptKey(record, stored)
-  const [draft, setDraft] = useState<Split>(() => (kept?.key === key ? kept.draft : (stored ?? proposal(record))))
+  const [draft, setDraft] = useState<Split>(() => seed?.draft ?? (kept?.key === key ? kept.draft : (stored ?? proposal(record))))
   useEffect(() => {
     kept = { key, draft }
   }, [key, draft])
-  const [past, setPast] = useState<Split[]>([])
-  const [future, setFuture] = useState<Split[]>([])
+  const [past, setPast] = useState<Split[]>(seed?.past ?? [])
+  const [future, setFuture] = useState<Split[]>(seed?.future ?? [])
   const [stopped, setStopped] = useState<Stopped>(null)
-  const [selected, setSelected] = useState<Selected>(null)
+  const [selected, setSelected] = useState<Selected>(seed?.held !== undefined ? { on: 'line', i: seed.held } : null)
+  // Prototype recording: the point stays as if under his finger until the next press.
+  const [held, setHeld] = useState(seed?.held !== undefined)
   // Confirm first: he edits only once he says GSA's line is wrong.
   const [editing, setEditing] = useState(false)
   // The line first; his field's own edge moves only once he asks for it.
   const [edge, setEdge] = useState(!!draft.boundary)
   // Snap works on its own; the map says when it joined an edge, with a way to turn it off.
   const [snap, setSnap] = useState(true)
-  const [snapped, setSnapped] = useState(false)
+  const [snapped, setSnapped] = useState(held)
   // The part the panel is talking about right now, lit on the map too.
   const [lit, setLit] = useState<0 | 1 | null>(null)
   // Parts the panel says something is wrong with (no crop yet), red on the map too.
@@ -121,7 +124,7 @@ export function useSplitDraft(record: Field, stored: Split | null) {
   }
   const undo = () => travel(past, future, setPast, setFuture)
   const redo = () => travel(future, past, setFuture, setPast)
-  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, editing, setEditing, edge, setEdge, snap, setSnap, snapped, setSnapped, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
+  return { record, field, draft, result, update, remember, settle, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, stopped, setStopped, selected, setSelected, held, setHeld, editing, setEditing, edge, setEdge, snap, setSnap, snapped, setSnapped, lit, setLit, faulty, setFaulty, pastLand: pastLand(record.land, field.polygon) }
 }
 
 export type SplitDraft = ReturnType<typeof useSplitDraft>

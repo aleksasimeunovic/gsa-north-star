@@ -137,7 +137,7 @@ export function CantDoAny({ ids, onOpen }: { ids: TaskId[]; onOpen: () => void }
   const { state } = useApp()
   if (state.role === 'advisor' || !askable(ids, state).length) return null
   return (
-    <div>
+    <div className="cant-do">
       <Button variant="ghost" aria-haspopup="dialog" onClick={onOpen}>{t.cant}</Button>
     </div>
   )

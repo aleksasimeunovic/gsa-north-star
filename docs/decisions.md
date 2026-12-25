@@ -659,3 +659,23 @@ Research behind it: GIS editors for phones put a magnifier above the finger, bec
 553. **Srpski in the account menu only says the translation is being prepared, and Sign out leads to a small signed-out screen**, so neither is a dead end. Help is in the same menu on a phone.
 554. **`receipt` and `amend` are moments too**, so both ends of the story can be recorded.
 555. `src/copy/en.ts`: 5,908 to 7,460 words (`wc -w`). The rule that a round deletes more than it adds was broken on purpose: Jelena's cases, uploads, amending and the who-settles-it card are new states the brief asked for.
+
+## Round 32 (click-through fixes, 25 Dec): one count, every answer in view, help from any question
+
+556. **One rule counts what is left, on every screen**: the opening screen, stepper, bar, sheet and Summary all read the same function, so no two screens disagree.
+557. **A part with something to fix is never "Done"**, whatever else in it is finished, and the Summary's button goes to what blocks him first.
+558. **The road is asked on its card**, with its three answers under the photo, rather than behind "Review this boundary": the strip, its size and the payment are already there to decide on.
+559. **On a phone, a map with a question gets shorter so every answer is in view**, and its buttons and the photo's date sit side by side.
+560. **Every point he places stays until he takes it out**, also on a straight stretch, because a point that vanished by itself looked like a fault. It reverses the tidying of straight stretches.
+561. **While drawing, "under 0.10 ha" is said only once he closes the field or tries to**: every drawing starts small, so an earlier warning is noise.
+562. **The two ways out of an overlap carry equal weight**: GSA doesn't know whose land it is, so it recommends neither.
+563. **An incentive he can't apply for says when he could, where a record makes it a fact**, and nothing about how to get there. It narrows round 25's rule.
+564. **An incentive's details end with "Apply for this" and "Back to the list"**, so he can act where he has just read.
+565. **A check that takes money off his payment is a warning ("to look at")**; one that costs him nothing is only waiting. Warnings never block. The sheet before submitting names them first: "Warnings can affect your payment".
+566. **"I can't do this myself" is under every question and in the readiness sheet**, quiet, because most things he can answer. It is the main choice only for Dedovina, where he can't settle it alone. A herd or road disagreement already with its registry gets no such button (round 11): his part is done.
+567. **Asking Jelena is one sheet everywhere** (what it is about, a note, Send to Jelena, Change my mind), so its actions are always in view and the question under it never disappears. Rejected: a form inside the card, which hid Send under the bar.
+568. **A question Jelena has still blocks and is still his to answer**, because only Milan declares; it moves behind his other questions. "I'll do it myself" takes it back, and so does answering it.
+569. **The inheritance decision is asked for in the same step as asking for help**, optional: GSA already knows the land registry needs it.
+570. **Two moments open the editor in the middle of work** (a bend held mid-drag; a wrong move undone, with Redo ready), and "Taking the farmland outline" opens with the outline taken. Each lets go at the first press.
+571. **The phone recording size keeps 47 px clear at the top** for the camera cutout; a real phone reports its own.
+572. `src/copy/en.ts`: 7,460 to 8,048 words (`wc -w`). It grew because any question can now reach Jelena's desk, and each kind needs its own words there.

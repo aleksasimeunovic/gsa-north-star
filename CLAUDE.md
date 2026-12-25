@@ -115,7 +115,7 @@ A record never overwrites Milan's answer, and his answer never overwrites an off
 - `action_required`: a change he hasn't answered or a problem to fix.
 - `awaiting_verification`: his answer differs from a record; both kept until the owner settles it.
 - **Payment impact** is a separate field (amount + reason). An item can be complete and still lower the payment (the road strip). Never rank status by money.
-- **Severity, from one pure function** for the stepper, outline, readiness bar and drawer, Check and submit, "Your farm this year" and Jelena's view: **to do** (orange warning sign, the words say what's left; blocks, not an error), **look at this** (orange: waiting for a check or a lower payment; never blocks), **error** (red: something wrong he must fix, such as an unreadable receipt, an invalid account number, a missing required document).
+- **Severity, from one pure function** for the stepper, outline, readiness bar and drawer, Check and submit, "Your farm this year" and Jelena's view: **to do** (orange warning sign, the words say what's left; blocks, not an error), **look at this** (orange: his to change, or a check that lowers his payment while it lasts; never blocks; a check that costs him nothing is only "waiting"), **error** (red: something wrong he must fix, such as an unreadable receipt, an invalid account number, a missing required document).
 
 ### Application state (derived, never stored)
 `waiting_for_renewal` → `action_required` → `ready_to_submit` → `submitted`.
@@ -176,7 +176,7 @@ Use exactly these facts. Don't invent research findings or extra numbers.
   - Land: the land registry shows a parcel in his name since 12 February 2026, 0.80 ha: the orchard beside the road field, traced on the real photo (prototype placeholder). Question: will he farm it this year? Yes: GSA adds the whole parcel; he names it, gives its crop and chooses its measures. No: left out.
   - Land (5 Nov, Aleksa): the photo shows a real house and yard in the middle of that parcel. After Yes, GSA outlines them from the photo and asks "Is this the house and its yard?" Yes leaves them out (hatched; the field keeps the rest of the record's area, about 0.75 ha); No opens the same editing as the divider line (pull the edge anywhere, corners, drag the whole yard, Undo, Redo, Reset); "No house here" keeps the whole parcel. The yard stays wholly inside the field and is at least 0.01 ha (design assumption).
   - Land: registered farmland south of the meadow (0.90 ha) is where a field he adds himself can go ("Add a field"); the land is taken whole.
-- **Round 25 (Earl, 11 Nov):** the three measures that don't fit stay in the list with the reason in a line, and nothing about how to qualify for them (no rates, no advice to buy cattle or change practice). Round 26: each opens a side panel with the exact reason as a fact from his records (prototype placeholders: his land needs 2 more months as organic; the registry shows 2 dairy cows too few; 5 cattle in fattening too few). Every map shows when the photo was taken: 21 April 2026.
+- **Round 25 (Earl, 11 Nov):** the three measures that don't fit stay in the list with the reason in a line, when he could apply if a record makes it a fact (round 32), and nothing about how to qualify for them (no rates, no advice to buy cattle or change practice). Round 26: each opens a side panel with the exact reason as a fact from his records (prototype placeholders: his land needs 2 more months as organic; the registry shows 2 dairy cows too few; 5 cattle in fattening too few). Every map shows when the photo was taken: 21 April 2026.
 
 ## 8. Milan's journey (one connected flow)
 
@@ -198,7 +198,7 @@ Earl: one connected experience, not separate features. How the application chang
 ### Change cards: evidence before the question
 A card is one line of context (what GSA found, and where), the evidence, the question and the actions. The changes are different kinds of decision, so the cards differ:
 - **Herd and pigs:** a number is easy to check, so the card stays a simple confirm. Last year 41, registry today 38, yes or no. No invented breakdown.
-- **Map changes (river field, road strip):** the card shows the place, not a description: a small preview on the satellite photo with the affected area highlighted. The road card shows the exact strip, its size (0.12 ha) and the payment impact (about 2,200 dinars less). The primary action is **"Review this boundary"**, which opens the map at that area; he answers there.
+- **Map changes (river field, road strip):** the card shows the place, not a description: a small preview on the satellite photo with the affected area highlighted. The road card shows the exact strip, its size (0.12 ha) and the payment impact (about 2,200 dinars less). The road is asked on its card (round 32), with the map one tap away; the river field opens its map to answer.
 
 Paths:
 - Herd yes → herd complete. Herd no → "How many cattle do you have today?" → he enters 41 → **registry 38 | you declared 41** side by side, "The registry stays the official record until it's checked", awaiting verification. The one exception and the best-designed state: it says plainly that his part is done; who settles it (the animal registry, and Jelena if he sent it); that he needs to do nothing unless they contact him; what happens next (the registry checks, its 38 counts until then, he can still submit, the result appears here). Same words wherever the herd appears.
@@ -214,7 +214,7 @@ Paths:
 - **The split carries through:** every map draws it, the land list and crops show it, measures offer each part (a choice of the river field carries to both, and back), the estimate and readiness follow, all derived.
 - **Only the river field's edge moves (round 15, Aleksa):** no dragging of sides or edges for the road field, the parcel he bought or a field he adds; the land is taken whole as the record has it. The road field is where he disagrees with the government's map instead. River and road are the hero moments; check at 360 px, then 1280.
 - **New land stays small (round 13, Earl):** adding a field is its place, name and crop. It joins his land, so measures cover it like the rest; there is no measures step of its own.
-- **Drawing a field (round 20, Aleksa):** if he doesn't take registered farmland whole, he draws it: a cross marks the next corner (pan the map under it, or click with a mouse), live area and edge lengths, Create from the third corner, then corners and edge middles pull. Red: a corner off registered farmland or edges crossing; orange: it takes land he declares ("Leave it out") or is under 0.10 ha. See `docs/decisions.md` 349 to 351.
+- **Drawing a field (round 20, Aleksa):** if he doesn't take registered farmland whole, he draws it: a cross marks the next corner (pan the map under it, or click with a mouse), live area and edge lengths, Create from the third corner, then corners and edge middles pull. Red: a corner off registered farmland or edges crossing; orange: it takes land he declares ("Leave it out") or, only once he closes it or tries to, is under 0.10 ha. Points stay until he removes them (round 32). See `docs/decisions.md` 349 to 351.
 
 ### Readiness through submit
 - Readiness is the application list itself, with a one-line verdict on every screen, text plus icon shape, announced politely.
@@ -297,6 +297,8 @@ Rounds 1 to 9 are done (see `docs/decisions.md`): one list that shrinks, evidenc
 
 **Round 31 (redesign brief, 24 Dec):** production quality on every screen: an opening screen of what this year asks, one map grammar with a key on request, a phone sheet for the map's panel, one who-settles-it card with what counts until then, upload steps, amending with Discard, and Jelena's desk with invented seed cases, send steps, Undo and a history per case. The Prototype tab is visible again (see `docs/decisions.md` 527 to 555).
 
+**Round 32 (Aleksa, 25 Dec, click-through fixes):** one counting rule on every screen; every answer in view on a phone; points stay, the magnifier shows the right place; "I can't do this myself" under every question, one sheet to ask Jelena, always reversible, still his to answer; a check that lowers the payment is a warning, named at the last check; moments held mid-drag and after an undo; a safe area in the phone frame (see `docs/decisions.md` 556 to 572).
+
 **Round 19 (Aleksa, 4 Nov):** alternatives for the key decision points across the whole application, in the Figma file North Star only (frames 5 to 12), never in the code; every state of the journey audited for clipping and keyboard focus at 360, 768, 1024 and 1280 px.
 
 Prototype controls (a small tab on the window's edge, never inside the recording frame; Shift + Alt + P opens them, Shift + Alt + H or `?clean` hides the tab): persona, reset, moments, recording size, taps, amounts in. Design notes are switched off (Aleksa, 3 Nov).
@@ -341,7 +343,7 @@ shadcn/ui components live in `src/ui/shadcn/` and our semantic primitives in `sr
 - [ ] Every problem P1 to P12 is answered somewhere in the flow.
 - [ ] `src/copy/en.ts` is shorter than at the start of the round.
 - [ ] Welcome back leads with one obvious next action, then what's done, then what can wait; a stepper of parts generated around his farm.
-- [ ] River and road cards show the place on the satellite photo; "Review this boundary" opens a map he can pan and zoom.
+- [ ] River and road cards show the place on the satellite photo and open a map he can pan and zoom; the road's answers are on its card.
 - [ ] "Your farm this year" says per item where it stands: unconfirmed, confirmed by him, or waiting for a check.
 - [ ] Round 10: fewer decisions on arrival (count logged before and after); progress leads with the verdict; added work is announced with its reason.
 - [ ] Facts carry source and date; meanings are possibilities; what GSA can't know is his question (river, measures).

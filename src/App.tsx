@@ -101,12 +101,16 @@ function Product({ prefs, setPrefs }: { prefs: RecordingPrefs; setPrefs: (p: Par
     return () => watch.disconnect()
   }, [])
 
+  // Which frame it is recorded in: a phone's has a camera cutout to stay clear of.
+  useEffect(() => {
+    if (framed) document.documentElement.dataset.framed = prefs.size
+  }, [prefs.size])
+
   // In the recording frame: the panel outside it drives the app, and the shortcut reaches it from inside.
   const bridge = useRef({ onRole, onReset })
   bridge.current = { onRole, onReset }
   useEffect(() => {
     if (!framed) return
-    document.documentElement.toggleAttribute('data-framed', true)
     const onMessage = (e: MessageEvent) => {
       if (!fromSameOrigin(e) || e.source !== window.parent) return
       const m = e.data as ProtoMessage

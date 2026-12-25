@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { derive } from './derive'
 import { advisorQueue } from './advisor'
-import { moment, MOMENTS } from './moments'
+import { moment, MOMENTS, splitSeed } from './moments'
+import { followsEdge, shapeProblem } from './geometry'
 import { outstanding } from './readiness'
 import { SCENARIOS } from '../data/scenarios'
 import { cornerProblem, drawContext, drawIssues, outlineProblem } from './drawing'
@@ -18,13 +19,30 @@ describe('recording moments', () => {
   })
 
   it("the boundary clips open on Velika njiva with GSA's line still to confirm", () => {
-    for (const id of ['review', 'precision', 'recovery', 'consequences'] as const) {
+    for (const id of ['review', 'precision', 'mid_drag', 'recovery', 'consequences'] as const) {
       expect(moment(id).route).toBe('review/field_river')
       expect(item(id, 'field_river')?.detail).toBe('river_needs_split')
     }
     expect(moment('review').split).toBeUndefined()
     expect(moment('precision').split).toBe('edit')
     expect(moment('consequences').split).toBe('effects')
+  })
+
+  it('the undone and held clips are lines he could have pulled, each unlike the plain editor', () => {
+    const river = SCENARIOS.second_year.fields.find((f) => f.id === 'river')!
+    const undone = splitSeed(moment('recovery').split ?? null)!
+    const held = splitSeed(moment('mid_drag').split ?? null)!
+    for (const s of [undone.draft, ...undone.future, held.draft]) {
+      expect(shapeProblem(river.polygon, s.line, river.areaHa)).toBeNull()
+      expect(s.line).not.toEqual(undone.past[0].line)
+    }
+    expect(undone.past).toHaveLength(1)
+    expect(undone.future).toHaveLength(1)
+    // The bend under his finger sits on the edge the photo shows; the rest of the line doesn't yet.
+    const edge = river.signal!.kind === 'satellite_difference' ? river.signal!.edge : []
+    expect(followsEdge([held.draft.line[held.held!]], edge)).toBe(true)
+    expect(followsEdge(held.draft.line, edge)).toBe(false)
+    expect(splitSeed('edit')).toBeUndefined()
   })
 
   it('the road clip opens with the road unanswered and the tree line field split 1.08 and 1.32', () => {
@@ -71,10 +89,11 @@ describe('drawing moments', () => {
   const f = (id: Parameters<typeof moment>[0]) => moment(id).field!
 
   it('open adding a field, after Land, at its first step', () => {
-    for (const id of ['add_field', 'take_farmland'] as const) {
-      expect(moment(id).route).toBe('field/new')
-      expect(f(id).stage).toBe('place')
-    }
+    expect(moment('add_field').route).toBe('field/new')
+    expect(f('add_field').stage).toBe('place')
+  })
+  it('the farmland taken whole: its outline is there, its name and crop are not', () => {
+    expect(f('take_farmland')).toEqual({ stage: 'details', landId: 'block_5' })
   })
   it('sides and area: two good corners, the cross where a good third goes', () => {
     const d = f('draw_live')

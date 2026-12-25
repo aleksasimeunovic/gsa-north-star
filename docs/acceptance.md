@@ -60,6 +60,8 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 - [x] `src/copy/en.ts`: 4,845 words at the start of round 16, 4,828 at the end.
 - [x] Round 29 (Earl, 15 Dec): recording mode in the Prototype drawer (jump to each clip, show taps, clean frame); Dedovina sent from Milan's phone to Jelena's desk and settled by the land registry, both sides reading one state, referred never resolved, the rest still submittable; map labels name their source and date; the built area is "Something built"; past the registered parcel shows the four answers straight away; snap ring on every handle; What this changes as before and after; the bar's count changes in place. Clips walked at 375 px (Milan) and 1280 px (Jelena).
 - [x] `src/copy/en.ts`: 5,144 words at the start of round 29, 5,575 at the end (decision 498).
+- [x] Round 32 (25 Dec): one count on every screen; every answer above the bar at 390 × 844; any question can be sent to Jelena and taken back; warnings named before submitting; every moment in the Prototype panel shows its own state; the phone frame clears the camera cutout. Checked at 390 × 844 (Milan) and 1280 × 800 (Jelena).
+- [x] `src/copy/en.ts`: 7,460 words at the start of round 32, 8,048 at the end (decision 572).
 
 ## Assumptions and placeholders
 

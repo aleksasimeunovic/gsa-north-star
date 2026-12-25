@@ -1059,6 +1059,7 @@ export const proto = {
     road_no: 'He says the strip is still his field',
     review: `GSA's line on ${FIELD_NAMES.river}`,
     precision: 'Moving the line',
+    mid_drag: 'Moving the line, mid drag',
     recovery: 'A wrong move, undone',
     consequences: 'What the line changes',
     add_field: 'Where is the new field?',

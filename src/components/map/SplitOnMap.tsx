@@ -251,6 +251,30 @@ export function SplitOnMap({ fm, d, interactive, proposed, labels, onPickPart }:
     })
   }, [fm, interactive, d.selected, d.snapped, d.snap, d.draft.boundary, shape, d.edge])
 
+  // Prototype recording: a bend held mid-drag, with the magnifier over it, until he presses anywhere.
+  useEffect(() => {
+    if (!interactive || !d.held) return
+    const el = handles.current.find((o) => same(o.get('sel'), latest.current.d.selected))?.getElement()
+    const hold = () => {
+      const { selected: sel, draft } = latest.current.d
+      const px = sel && fm.map.getPixelFromCoordinate(fm.coord(draft.line[sel.i]))
+      if (px) loupe.current?.show([px[0] + 4, px[1] + 6])
+    }
+    el?.setAttribute('data-dragging', '')
+    fm.map.on('moveend', hold)
+    fm.map.on('rendercomplete', hold)
+    hold()
+    const release = () => latest.current.d.setHeld(false)
+    window.addEventListener('pointerdown', release, { capture: true, once: true })
+    return () => {
+      fm.map.un('moveend', hold)
+      fm.map.un('rendercomplete', hold)
+      window.removeEventListener('pointerdown', release, { capture: true })
+      el?.removeAttribute('data-dragging')
+      loupe.current?.hide()
+    }
+  }, [fm, interactive, d.held, shape])
+
   // Pulling the line or the field's edge: pressing anywhere on it makes a point there, or takes the one he pressed near.
   useEffect(() => {
     if (!interactive) return

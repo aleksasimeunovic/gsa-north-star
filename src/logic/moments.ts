@@ -1,5 +1,5 @@
 import { SCENARIOS, type Point } from '../data/scenarios'
-import type { Action, AppState, Role } from '../state/actions'
+import type { Action, AppState, Role, Split } from '../state/actions'
 import { fresh, reducer } from '../state/store'
 import { drawnHa } from './drawing'
 import { gsaSplit } from './farm'
@@ -21,6 +21,7 @@ export type MomentId =
   | 'review'
   | 'precision'
   | 'recovery'
+  | 'mid_drag'
   | 'changes'
   | 'consequences'
   | 'animals'
@@ -42,7 +43,7 @@ export type MomentId =
 export const MOMENT_GROUPS = [
   { id: 'asks', moments: ['opening', 'readiness', 'animals', 'changes'] },
   { id: 'no', moments: ['herd_no', 'road_no'] },
-  { id: 'line', moments: ['review', 'precision', 'recovery', 'consequences'] },
+  { id: 'line', moments: ['review', 'precision', 'mid_drag', 'recovery', 'consequences'] },
   { id: 'draw', moments: ['add_field', 'take_farmland', 'draw_live', 'draw_outside', 'draw_finish', 'draw_lost', 'overlap_neighbour'] },
   { id: 'incentives', moments: ['incentives'] },
   { id: 'submit', moments: ['ready', 'ready_warnings', 'before_submit', 'receipt', 'amend'] },
@@ -53,7 +54,7 @@ export const MOMENTS: MomentId[] = MOMENT_GROUPS.flatMap((g) => [...g.moments])
 
 /** Where adding a field opens: its step, and a drawing under way with the cross where the next corner goes. */
 export interface FieldStart {
-  stage: 'place' | 'confirm' | 'draw'
+  stage: 'place' | 'confirm' | 'draw' | 'details'
   landId?: string
   corners?: Point[]
   closed?: boolean
@@ -62,8 +63,16 @@ export interface FieldStart {
   lost?: boolean
 }
 
-/** Where the river field's review opens: GSA's line to confirm, the editor, or what the split changes. */
-export type SplitStart = 'edit' | 'effects'
+/** Where the river field's review opens: the editor, the editor after a move and an undo, held in the middle of a drag, or what the split changes. */
+export type SplitStart = 'edit' | 'undone' | 'drag' | 'effects'
+
+/** A line already worked on: what Undo and Redo walk through, and the bend under his finger, if one is. */
+export interface SplitSeed {
+  draft: Split
+  past: Split[]
+  future: Split[]
+  held?: number
+}
 
 /** Where the Summary opens: at the last check, over the page. */
 export type SubmitStart = 'before'
@@ -91,6 +100,18 @@ const riverSplit: Action[] = [
   { type: 'answer_river', answer: 'yes' },
   { type: 'set_split', split: gsaSplit(river, 'sunflower') },
 ]
+/** GSA's line, then with a bend pulled towards the trees: the first move in both editor clips below. */
+const gsaLine = gsaSplit(river)
+const withBend = (from: Split, i: number, p: Point): Split => ({ ...from, line: from.line.map((q, k) => (k === i ? p : q)) })
+const firstMove = withBend(gsaLine, 1, { x: 200, y: 29 })
+
+export function splitSeed(start: SplitStart | null): SplitSeed | undefined {
+  // A second pull took the line far into the wheat; Undo brought it back, so both Undo and Redo have something to do.
+  if (start === 'undone') return { draft: firstMove, past: [gsaLine], future: [withBend(firstMove, 2, { x: 246, y: 82 })] }
+  // The second bend, on its way along the edge the photo shows and joined to it.
+  if (start === 'drag') return { draft: withBend(firstMove, 2, { x: 236, y: 39.98 }), past: [gsaLine, firstMove], future: [], held: 2 }
+  return undefined
+}
 const landBefore: Action[] = [...detailsAndAnimals, ...riverSplit, { type: 'answer_road', answer: 'yes' }, { type: 'answer_bought', answer: 'no' }]
 const sentDedovina: Action = { type: 'send_to_jelena', itemId: 'field_upper', note: 'My father died in 2019. I have the inheritance decision.' }
 const jelena = (act: 'asked_farmer' | 'referred'): Action => ({ type: 'advisor_act', caseId: 'milan_dedovina', act })
@@ -145,7 +166,10 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   review: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river' },
   // The same line, in the editor: handles, snapping, the loupe and live areas.
   precision: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river', split: 'edit' },
-  recovery: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river', split: 'edit' },
+  // A bend held mid-drag, for a still: the magnifier, the join with the photo's edge, and the live areas.
+  mid_drag: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river', split: 'drag' },
+  // A move he kept and a wrong one he took back: Redo is there because of it.
+  recovery: { actions: [...detailsAndAnimals, { type: 'answer_river', answer: 'yes' }], route: 'review/field_river', split: 'undone' },
   // Duga njiva's road strip, then the parcel he bought, which comes next.
   changes: { actions: [...detailsAndAnimals, ...riverSplit], route: 'review/field_road' },
   // Crops chosen, at "What this changes", one tap from Confirm.
@@ -175,8 +199,8 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   draw_finish: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 5), cross: corners[0] }),
   // A drawing under way, the map moved away from it: "Back to my drawing".
   draw_lost: drawing({ stage: 'draw', landId: 'drawn', corners: corners.slice(0, 4), lost: true }),
-  // The farmland picked: GSA's outline, and "Is this the edge of your field?".
-  take_farmland: drawing({ stage: 'place' }),
+  // The farmland's outline taken whole: only its name and crop are left.
+  take_farmland: drawing({ stage: 'details', landId: SCENARIOS.second_year.otherLand[0].id }),
   // Drawn over the neighbour's field: the orange warning with its two ways out.
   overlap_neighbour: drawing({ stage: 'draw', landId: 'drawn', corners: overNeighbour, closed: true }),
 }
