@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { after as afterCopy, home, steps, tasks } from '../copy/en'
+import { after as afterCopy, ask, home, steps, tasks } from '../copy/en'
 import { allTasks, newlyNeeded, newlyRemoved, stepOf, type ApplicationList, type StepId, type TaskId, type Work } from '../logic/application'
-import { milanCaseState } from '../logic/advisor'
+import { askedAbout, milanCaseState } from '../logic/advisor'
 import { useApp } from './AppContext'
 import { setFromSummary } from './fromSummary'
 
@@ -56,19 +56,23 @@ export function useApplicationFlow(target: string | null) {
   const index = Math.max(0, list.steps.findIndex((s) => s.id === step))
   const current = list.steps[index]
   const inStep = (id: TaskId | null) => !!id && current.tasks.some((t) => t.id === id)
-  const stepTodo = current.tasks.filter((t) => t.status === 'action_required')
+  // A question Jelena has is still his in the end, but never the next thing he is asked to do while there is another.
+  const asked = askedAbout(state)
+  const his = (t: { id: TaskId; status: string }) => t.status === 'action_required' && !asked.includes(t.id)
+  const open_ = current.tasks.filter((t) => t.status === 'action_required')
+  const stepTodo = [...open_.filter(his), ...open_.filter((t) => !his(t))]
   const focus: Focus = submitted ? null : current.id === 'submit' ? 'submit' : inStep(held) ? held : inStep(open) ? open : (stepTodo[0]?.id ?? (current.fixIn ? 'measures' : null))
   const focusTask = all.find((t) => t.id === focus)
   const prevStep = index > 0 ? list.steps[index - 1] : undefined
   /** The next part that still needs him, coming back round to one he skipped, then check and submit. */
   const stepAfter = (i: number) =>
-    [...list.steps.slice(i + 1), ...list.steps.slice(0, i)].find((s) => s.left > 0) ?? list.steps.find((s) => s.id === 'submit')
+    [...list.steps.slice(i + 1), ...list.steps.slice(0, i)].find((s) => s.left > 0 && (!s.tasks.length || s.tasks.some(his) || s.errors > 0)) ?? list.steps.find((s) => s.id === 'submit')
   const nextStep = stepAfter(index)
   /** The next task in this part after the one in front of him, in order, coming round to the start. */
   const todoAfter = (id: Focus) => {
     const order = current.tasks.map((t) => t.id)
     const at = id ? order.indexOf(id as TaskId) : -1
-    return [...current.tasks.slice(at + 1), ...current.tasks.slice(0, Math.max(0, at))].find((t) => t.status === 'action_required' && t.id !== id)
+    return [...current.tasks.slice(at + 1), ...current.tasks.slice(0, Math.max(0, at))].find((t) => his(t) && t.id !== id)
   }
 
   const shown = useRef<Focus>(focus)
@@ -105,7 +109,7 @@ export function useApplicationFlow(target: string | null) {
   const nextInStep = todoAfter(focus)
   const forward: Forward = current.id === 'submit' ? null : nextInStep ? { task: nextInStep.id } : nextStep ? { step: nextStep.id } : null
   // Primary only when nothing in the top slot is waiting for his answer: a held task, or a finished part.
-  const forwardIsPrimary = !focusTask || focusTask.status !== 'action_required'
+  const forwardIsPrimary = !focusTask || focusTask.status !== 'action_required' || asked.includes(focusTask.id)
 
   // React to each answer: what finished, what is no longer needed, what's new, what's next.
   useEffect(() => {
@@ -158,6 +162,22 @@ export function useApplicationFlow(target: string | null) {
     if (words.length) setAnnounce(words.join(' '))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+
+  // Sent to Jelena, it stays in front of him with who acts next, until he carries on; taken back, it is the question again.
+  const askedKey = asked.join()
+  const wasAsked = useRef(asked)
+  useEffect(() => {
+    const sent = asked.find((id) => !wasAsked.current.includes(id)) as TaskId | undefined
+    const back = wasAsked.current.find((id) => !asked.includes(id) && current.tasks.some((t) => t.id === id && t.status === 'action_required')) as TaskId | undefined
+    wasAsked.current = asked
+    if (sent) {
+      setStep(stepOf(sent))
+      setHeld(sent)
+      setAnnounce(`${title(sent)}: ${ask.state.assigned()}.`)
+    } else if (back) setOpen(back)
+    if (sent || back) setBring((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedKey])
 
   useEffect(() => {
     shown.current = focus

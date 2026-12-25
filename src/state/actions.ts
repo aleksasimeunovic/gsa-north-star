@@ -70,6 +70,8 @@ export interface Request {
   note: string
   /** The value he says is right, when he typed one. */
   value?: string
+  /** The paper he sent along with it, by name. */
+  file?: string
   at: string
 }
 
@@ -120,7 +122,9 @@ export type Action =
   | { type: 'undo_advisor'; caseId: string }
   | { type: 'answer_herd'; answer: YesNo }
   | { type: 'set_herd_count'; count: number | null }
-  | { type: 'send_to_jelena'; itemId: string; note: string }
+  | { type: 'send_to_jelena'; itemId: string; note: string; file?: string }
+  /** He changed his mind: the problem leaves her desk and is his again. */
+  | { type: 'take_back'; itemId: string }
   /** `what` names the record to correct, when the item holds several (his details). */
   | { type: 'ask_record_check'; itemId: string; what?: string; value?: string }
   | { type: 'answer_river'; answer: YesNo }
@@ -141,7 +145,7 @@ export type Action =
   | { type: 'draft_measures'; chosen: MeasureId[]; inputs: Record<string, MeasureValue> }
   | { type: 'save_measure'; measureId: MeasureId; inputs: Record<string, MeasureValue> }
   /** His reply to Jelena's question: here the file he sent, by name. */
-  | { type: 'reply_to_jelena'; note: string }
+  | { type: 'reply_to_jelena'; note: string; itemId?: string }
   | { type: 'undo' }
   | { type: 'confirm'; what: Confirmable }
   | { type: 'attach_document'; documentId: string }

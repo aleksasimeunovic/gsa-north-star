@@ -1,5 +1,5 @@
 import { SEED_CASES } from '../data/advisorCases'
-import { MILAN_CASE, SCENARIOS, type CaseKind, type Office, type Polygon } from '../data/scenarios'
+import { HELP_CASES, MILAN_CASE, SCENARIOS, type CaseKind, type Office, type Polygon } from '../data/scenarios'
 import type { AdvisorAct, AdvisorLogEntry, AppState, Outcome } from '../state/actions'
 import type { EvidenceSource } from './opening'
 
@@ -19,6 +19,8 @@ export type CaseState = 'assigned' | 'waiting_office' | 'waiting_farmer' | 'reso
 export interface AdvisorCase {
   id: string
   farmer: string
+  /** The question on Milan's application it is about. */
+  itemId?: string
   kind: CaseKind
   owner: Office
   sentAt: string
@@ -82,10 +84,29 @@ export function milanOutcome(state: AppState): Outcome | null {
 }
 
 /** What Milan sees on his item: the same state as Jelena's queue, or null if he hasn't sent it. */
-export function milanCaseState(state: AppState): CaseState | null {
-  const sent = state.answers.requests.some((r) => r.kind === 'jelena' && r.itemId === SENT_ITEM)
-  return sent ? caseState(state.advisor.log, MILAN_CASE.id) : null
+export const milanCaseState = (state: AppState): CaseState | null => helpState(state, SENT_ITEM)
+
+/** The case a question of his is on her desk. */
+export const caseIdOf = (itemId: string) => (itemId === SENT_ITEM ? MILAN_CASE.id : `milan_${itemId}`)
+
+/** Whether he can ask her about it at all. */
+export const canAsk = (itemId: string) => itemId === SENT_ITEM || itemId in HELP_CASES
+
+/** Where a question he asked her about stands, or null if he hasn't. */
+export function helpState(state: AppState, itemId: string): CaseState | null {
+  const sent = state.answers.requests.some((r) => r.kind === 'jelena' && r.itemId === itemId)
+  return sent ? caseState(state.advisor.log, caseIdOf(itemId)) : null
 }
+
+/** The case he sent her last, to open her desk on. */
+export const lastAsked = (state: AppState): string | null => {
+  const r = [...state.answers.requests].reverse().find((x) => x.kind === 'jelena' && canAsk(x.itemId))
+  return r ? caseIdOf(r.itemId) : null
+}
+
+/** Questions someone else has the next step on: still his to answer in the end, but not what he does next. */
+export const askedAbout = (state: AppState): string[] =>
+  state.answers.requests.filter((r) => r.kind === 'jelena' && r.itemId !== SENT_ITEM && ['assigned', 'waiting_office'].includes(helpState(state, r.itemId)!)).map((r) => r.itemId)
 
 const STATE_RANK: Record<CaseState, number> = { assigned: 0, waiting_farmer: 1, waiting_office: 2, resolved: 3 }
 
@@ -115,13 +136,24 @@ const byTime = (x: HistoryLine, y: HistoryLine) => x.at.localeCompare(y.at)
  */
 export function advisorQueue(state: AppState): AdvisorCase[] {
   const { today, window: w } = SCENARIOS[state.scenarioId]
-  const sent = [...state.answers.requests].reverse().find((r) => r.kind === 'jelena' && r.itemId === SENT_ITEM)
+  const before = state.history.map((h): HistoryLine => ({ at: h.at, actor: h.actor, action: h.action }))
+  const his = state.answers.requests
+    .filter((r) => r.kind === 'jelena' && canAsk(r.itemId))
+    .map((r) => ({
+      ...(r.itemId === SENT_ITEM ? MILAN_CASE : { ...HELP_CASES[r.itemId], id: caseIdOf(r.itemId), farmer: MILAN_CASE.farmer, blocksSubmission: true, parcel: HELP_CASES[r.itemId].parcel }),
+      itemId: r.itemId,
+      sentAt: r.at,
+      note: r.note,
+      file: r.file,
+      facts: undefined,
+      before,
+    }))
   const cases = [
-    ...(sent ? [{ ...MILAN_CASE, sentAt: sent.at, note: sent.note, facts: undefined, before: state.history.map((h) => ({ at: h.at, actor: h.actor as string, action: h.action as string })) }] : []),
-    ...SEED_CASES.map(({ evidence, record, says, log: _, ...c }) => ({ ...c, facts: { evidence, record, says }, before: [] as HistoryLine[], parcel: undefined })),
+    ...his,
+    ...SEED_CASES.map(({ evidence, record, says, log: _, ...c }) => ({ ...c, itemId: undefined, file: undefined, facts: { evidence, record, says }, before: [] as HistoryLine[], parcel: undefined })),
   ]
   return cases
-    .map(({ before, ...c }): AdvisorCase => {
+    .map(({ before, file, ...c }): AdvisorCase => {
       const log = caseLog(state.advisor.log, c.id)
       const last = (act: AdvisorAct) => [...log].reverse().find((l) => l.act === act)
       const st = caseState(state.advisor.log, c.id)
@@ -135,7 +167,7 @@ export function advisorQueue(state: AppState): AdvisorCase[] {
         ...c,
         deadline: w.closes,
         state: st,
-        reply: last('farmer_replied')?.note,
+        reply: last('farmer_replied')?.note ?? file,
         outcome: last('owner_decided')?.outcome,
         ...(st === 'waiting_office' && on ? { followUp: followUpDate(on, w.closes) } : {}),
         events: withoutRepeats([arrived, ...acts.filter((l) => l.action !== 'opened')].sort(byTime)),

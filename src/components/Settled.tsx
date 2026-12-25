@@ -1,5 +1,5 @@
-import { en, formatDinars, formatHa, settled as copy, tasks } from '../copy/en'
-import { milanCaseState, milanOutcome } from '../logic/advisor'
+import { advisor, en, formatDinars, formatHa, settled as copy, tasks } from '../copy/en'
+import { advisorQueue, milanCaseState, type AdvisorCase, type CaseState } from '../logic/advisor'
 import { correctionOf, UNCHANGED, type Item, type ItemId } from '../logic/status'
 import { caseTrack, holderOf, meanwhile, meanwhileAdded, trackOf, type Holder, type Meanwhile, type Track as TrackData } from '../logic/waiting'
 import { Banner } from '../ui/Banner'
@@ -94,6 +94,24 @@ export function SettledCard({ who, what, counts, track, line, rows, outcome }: {
 }
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
 
+/** The card for a problem Jelena has, in a given state: the same one on the farmer's phone and on her desk. */
+export function CaseCard({ c, state }: { c: AdvisorCase; state: CaseState }) {
+  const words = advisor.kind[c.kind]
+  const office = en.holders[c.owner]
+  const own = c.kind === 'inherited_parcel'
+  return (
+    <SettledCard
+      who={c.owner}
+      what=""
+      track={caseTrack(state, c.owner)}
+      line={copy.handoffLine(office, words.paper)[state]}
+      rows={copy.handoff(office, words.paper, c.blocksSubmission, !!c.reply)[state]}
+      counts={own ? tasks.inherit.counts : words.counts}
+      outcome={state === 'resolved' && c.outcome ? (own ? tasks.inherit.outcome[c.outcome] : words.outcome[c.outcome]) : undefined}
+    />
+  )
+}
+
 /** The card for one of his items, as he sees it. `counts`: for one record among several he corrected. */
 export function Settled({ id, counts }: { id: ItemId; counts?: string }) {
   const { derived, state } = useApp()
@@ -101,6 +119,8 @@ export function Settled({ id, counts }: { id: ItemId; counts?: string }) {
   if (!item) return null
   const jelena = milanCaseState(state)
   const inherited = item.detail.startsWith('inherit_')
+  const sent = inherited && advisorQueue(state).find((c) => c.itemId === id)
+  if (sent) return <CaseCard c={sent} state={sent.state} />
   return (
     <SettledCard
       who={inherited ? 'land_registry' : holderOf(item)}
@@ -108,8 +128,7 @@ export function Settled({ id, counts }: { id: ItemId; counts?: string }) {
       counts={counts ?? (inherited ? tasks.inherit.counts : countsOf(derived, state, item))}
       track={trackOf(item, jelena)}
       line={nextLine(item, state)}
-      rows={inherited ? tasks.inherit.answers[jelena ?? 'self'] : undefined}
-      outcome={item.detail === 'inherit_settled' ? tasks.inherit.outcome[milanOutcome(state) ?? 'kept'] : undefined}
+      rows={inherited ? tasks.inherit.answers.self : undefined}
     />
   )
 }
@@ -143,4 +162,3 @@ export function WaitingLines({ item }: { item: Item }) {
   )
 }
 
-export { caseTrack }

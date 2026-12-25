@@ -351,13 +351,30 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
 
 
 // Advisor mode: only escalated problems reach Jelena. The invented ones that fill her queue are in advisorCases.ts.
-export type CaseKind = 'inherited_parcel' | 'ownership' | 'bank_account' | 'herd_count' | 'neighbour_overlap' | 'unreadable_receipt'
+export type CaseKind = 'inherited_parcel' | 'ownership' | 'bank_account' | 'herd_count' | 'neighbour_overlap' | 'unreadable_receipt' | HelpKind
+/** A question on Milan's own application he asks Jelena to help with. */
+export type HelpKind = 'pigs' | 'crop_line' | 'road_strip' | 'bought_parcel' | 'incentives'
 
-export type Office = 'animal_registry' | 'land_registry' | 'paying_agency' | 'farm_register'
+export type Office = 'bank' | 'animal_registry' | 'land_registry' | 'paying_agency' | 'farm_register'
 
 export const ADVISOR = {
   name: 'Jelena',
   office: 'PSSS Čačak',
+}
+
+/**
+ * What each question on Milan's application is on Jelena's desk, and whose record it is about. Any of them can be sent;
+ * only he can answer it, so each blocks his application until he does.
+ */
+export const HELP_CASES: Record<string, { kind: CaseKind; owner: Office; parcel?: Polygon }> = {
+  bank: { kind: 'bank_account', owner: 'bank' },
+  herd: { kind: 'herd_count', owner: 'animal_registry' },
+  pigs: { kind: 'pigs', owner: 'animal_registry' },
+  field_river: { kind: 'crop_line', owner: 'land_registry', parcel: FIELDS.find((f) => f.id === 'river')!.polygon },
+  field_road: { kind: 'road_strip', owner: 'land_registry', parcel: FIELDS.find((f) => f.id === 'road')!.polygon },
+  field_bought: { kind: 'bought_parcel', owner: 'land_registry', parcel: BASE.bought?.polygon },
+  measures: { kind: 'incentives', owner: 'paying_agency' },
+  receipts: { kind: 'unreadable_receipt', owner: 'paying_agency' },
 }
 
 /**

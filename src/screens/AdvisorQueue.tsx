@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { advisor, en, evidence as evidenceCopy, formatDate, formatDateYear, formatHa, formatTime, settled, tasks } from '../copy/en'
+import { advisor, en, evidence as evidenceCopy, formatDate, formatDateYear, formatHa, formatTime, tasks } from '../copy/en'
 import { useApp } from '../components/AppContext'
 import { evidenceText } from '../components/Evidence'
 import { SaveStatus } from '../components/SaveStatus'
-import { SettledCard, WhoNext } from '../components/Settled'
+import { CaseCard, WhoNext } from '../components/Settled'
 import { SCENARIOS } from '../data/scenarios'
 import { advisorQueue, firstName, followUpDate, type AdvisorCase, type CaseState, type HistoryLine } from '../logic/advisor'
+import type { TaskId } from '../logic/application'
 import { evidenceFor } from '../logic/opening'
 import { markOf } from '../logic/severity'
 import { caseTrack } from '../logic/waiting'
@@ -15,7 +16,7 @@ import { FilePreview } from '../ui/FilePreview'
 import { Icon } from '../ui/Icon'
 import { Inline, KeyValues, Text } from '../ui/Layout'
 import { StatusBadge } from '../ui/StatusBadge'
-import { FarmMap, MapFallback } from '../components/TaskBodies'
+import { FarmMap, MapFallback, recordLine } from '../components/TaskBodies'
 import type { Outcome } from '../state/actions'
 import { Table } from '../ui/Table'
 import { Toast } from '../ui/Toast'
@@ -31,24 +32,6 @@ const GROUPS: CaseState[] = ['assigned', 'waiting_farmer', 'waiting_office', 're
 
 /** What she is about to do: ask the farmer, pass it to the record's owner, or write down what that owner decided. */
 type Step = 'asked_farmer' | 'referred' | 'owner_decided'
-
-/** The card the farmer has on this case, in this state: the same one on his phone and on her desk. */
-function FarmerCard({ c, state }: { c: AdvisorCase; state: CaseState }) {
-  const words = advisor.kind[c.kind]
-  const office = en.holders[c.owner]
-  const own = c.kind === 'inherited_parcel'
-  return (
-    <SettledCard
-      who={c.owner}
-      what=""
-      track={caseTrack(state, c.owner)}
-      line={own ? tasks.inherit.line[state] : settled.handoffLine(office, words.paper)[state]}
-      rows={own ? tasks.inherit.answers[state] : settled.handoff(office, words.paper, c.blocksSubmission)[state]}
-      counts={own ? tasks.inherit.counts : words.counts}
-      outcome={state === 'resolved' && c.outcome ? (own ? tasks.inherit.outcome[c.outcome] : words.outcome[c.outcome]) : undefined}
-    />
-  )
-}
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -94,7 +77,7 @@ function SendStep({ c, step, onSend, onCancel }: { c: AdvisorCase; step: 'asked_
       <p>{asking ? advisor.goesTo(name) : `${advisor.goesTo(office)}. ${advisor.followUp(formatDate(followUpDate(TODAY, c.deadline)))}`}</p>
       <Text variant="small">{advisor.willSee(name)}</Text>
       <div className="case-view">
-        <FarmerCard c={c} state={asking ? 'waiting_farmer' : 'waiting_office'} />
+        <CaseCard c={c} state={asking ? 'waiting_farmer' : 'waiting_office'} />
       </div>
       <Inline>
         <Button variant="primary" onClick={onSend}>{advisor.act.send}</Button>
@@ -127,15 +110,17 @@ function DecideStep({ c, onDecide, onCancel }: { c: AdvisorCase; onDecide: (o: O
  * at the bottom, one of them primary: the likely next step in this state.
  */
 function CaseDetail({ c, onDone }: { c: AdvisorCase; onDone: (title: string, done?: boolean) => void }) {
-  const { derived, dispatch, go } = useApp()
+  const { derived, state, dispatch, go } = useApp()
   const [step, setStep] = useState<Step | null>(null)
   const name = firstName(c.farmer)
   const office = en.holders[c.owner]
   const words = advisor.kind[c.kind]
   const s = derived.scenario
   const milan = c.kind === 'inherited_parcel' && s.inherited ? { inherited: s.inherited, id: `field_${s.inherited.fieldId}` as const, field: s.fields.find((f) => f.id === s.inherited!.fieldId)! } : null
-  const item = milan && derived.items.find((i) => i.id === milan.id)
-  const ev = milan ? evidenceFor(derived.base, milan.id) : c.facts && { kind: 'record' as const, ...c.facts.evidence }
+  // Any of Milan's problems comes from his application, which she can open; the invented ones bring their own facts.
+  const about = c.itemId as TaskId | undefined
+  const item = about && derived.items.find((i) => i.id === about)
+  const ev = about ? evidenceFor(derived.base, about) : c.facts && { kind: 'record' as const, ...c.facts.evidence }
   const act = (a: 'asked_farmer' | 'referred') => {
     dispatch({ type: 'advisor_act', caseId: c.id, act: a, note: a === 'asked_farmer' ? words.paper : undefined })
     setStep(null)
@@ -163,6 +148,8 @@ function CaseDetail({ c, onDone }: { c: AdvisorCase; onDone: (title: string, don
                   { label: evidenceCopy.source.land_registry[0].toUpperCase() + evidenceCopy.source.land_registry.slice(1), value: c.outcome === 'changed' ? advisor.parcelNow(c.farmer, formatHa(milan.field.areaHa)) : advisor.parcelRecord(milan.inherited.owner, formatHa(milan.field.areaHa)) },
                   ...(c.outcome === 'changed' ? [] : [{ label: tasks.inherit.since, value: formatDateYear(milan.inherited.recordDate) }]),
                 ]
+              : about
+                ? [{ label: words.record, value: recordLine(about, derived, state) }]
               : [
                   { label: words.record, value: c.facts!.record },
                   { label: advisor.says(name), value: c.facts!.says },
@@ -188,7 +175,7 @@ function CaseDetail({ c, onDone }: { c: AdvisorCase; onDone: (title: string, don
                 <StatusBadge mark={markOf(item)} />
               </div>
             )}
-            <FarmerCard c={c} state={c.state} />
+            <CaseCard c={c} state={c.state} />
           </div>
         </Block>
         <History c={c} />
@@ -216,8 +203,8 @@ function CaseDetail({ c, onDone }: { c: AdvisorCase; onDone: (title: string, don
             )}
             {c.state === 'waiting_farmer' && <Button onClick={() => setStep('referred')}>{advisor.act.refer(office)}</Button>}
             {c.state === 'waiting_office' && <Button variant="primary" onClick={() => setStep('owner_decided')}>{advisor.act.decided(office)}</Button>}
-            {milan && <Button variant={c.state === 'assigned' ? 'ghost' : 'secondary'} onClick={() => go('apply', `task-${milan.id}`)}>{advisor.act.openApp(name)}</Button>}
-            {!milan && c.state === 'resolved' && <Text variant="secondary">{advisor.nothingLeft}</Text>}
+            {about && <Button variant={c.state === 'assigned' ? 'ghost' : 'secondary'} onClick={() => go('apply', `task-${about}`)}>{advisor.act.openApp(name)}</Button>}
+            {!about && c.state === 'resolved' && <Text variant="secondary">{advisor.nothingLeft}</Text>}
           </Inline>
         )}
       </footer>

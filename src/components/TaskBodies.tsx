@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { draw, en, formatDate, formatDateYear, formatDinars, formatHa, home, map, split, tasks, settled, upload } from '../copy/en'
+import { ask as askCopy, draw, en, formatDate, formatDateYear, formatDinars, formatHa, home, map, split, tasks, settled, upload } from '../copy/en'
 import type { FieldId, Polygon } from '../data/scenarios'
-import { milanCaseState, milanOutcome } from '../logic/advisor'
+import { helpState, milanCaseState, milanOutcome } from '../logic/advisor'
 import { isMapChange, type Task, type TaskId } from '../logic/application'
 import { riverParts } from '../logic/farm'
 import { roundHa, sameLine, scaledHa } from '../logic/geometry'
@@ -21,6 +21,7 @@ import { Note } from '../ui/Note'
 import { StageAction } from '../ui/MapStage'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { useApp, type AppCtx } from './AppContext'
+import { AskDrawer, Asked, AskedOutcome, askedLine, CantDo } from './AskJelena'
 import { openToEdit } from './YardTool'
 import { MeasuresBody, measureSummary } from './MeasureBodies'
 import { AddedBody, BoughtBody, fieldLine } from './NewField'
@@ -172,8 +173,11 @@ function InheritedBody() {
   const jelena = milanCaseState(state)
   const t = tasks.inherit
   const [asking, setAsking] = useState(false)
-  const [note, setNote] = useState('')
-  const send = () => dispatch({ type: 'send_to_jelena', itemId: `field_${inh.fieldId}`, note: note.trim() })
+  const opener = useRef<HTMLElement | null>(null)
+  const ask = () => {
+    opener.current = document.activeElement as HTMLElement
+    setAsking(true)
+  }
   return (
     <Stack gap="section">
       {/* The record is the evidence for his choice; once Jelena needs a paper from him, the paper is what matters. */}
@@ -200,24 +204,17 @@ function InheritedBody() {
           }}
         />
       )}
+      {/* Until she has done something with it, he can take it back and choose again. */}
+      {jelena === 'assigned' && (
+        <div>
+          <Button onClick={() => dispatch({ type: 'take_back', itemId: item.id })}>{askCopy.changeMind}</Button>
+        </div>
+      )}
+      <AskDrawer open={asking} ids={[item.id]} onClose={() => setAsking(false)} returnFocusTo={opener} />
       {!jelena &&
-        (asking ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              send()
-            }}
-          >
-            <Stack gap="group">
-              <Field multiline rows={3} label={t.noteLabel} example={t.noteExample} value={note} onChange={(e) => setNote(e.target.value)} />
-              <div>
-                <Button type="submit" variant="primary">{t.send}</Button>
-              </div>
-            </Stack>
-          </form>
-        ) : item.detail === 'inherit_self' ? (
+        (item.detail === 'inherit_self' ? (
           <div>
-            <Button onClick={() => setAsking(true)}>{t.askInstead}</Button>
+            <Button onClick={ask}>{t.askInstead}</Button>
           </div>
         ) : (
           <StageAction>
@@ -227,7 +224,7 @@ function InheritedBody() {
                 { value: 'jelena' as const, label: t.jelena },
                 { value: 'self' as const, label: t.self },
               ]}
-              onChoose={(v) => (v === 'jelena' ? setAsking(true) : dispatch({ type: 'answer_inherited', answer: 'self' }))}
+              onChoose={(v) => (v === 'jelena' ? ask() : dispatch({ type: 'answer_inherited', answer: 'self' }))}
             />
           </StageAction>
         ))}
@@ -401,6 +398,8 @@ const roadStripOf = (d: Derived, strip?: Polygon) => {
 /** The way into the map, beside the task's heading, so the map gets the room under it. */
 export function MapReviewButton({ id }: { id: TaskId }) {
   const { derived, state, go } = useApp()
+  const asked = helpState(state, id)
+  if (asked && asked !== 'resolved') return null
   if (id === 'field_bought') {
     const item = itemOf(derived, id)
     const unanswered = state.answers.bought.answer === null
@@ -599,6 +598,20 @@ function CalvingsBody() {
 
 // Each kind of decision gets its own body: a number, a map, a drawing, a choice of measures, a form.
 export function TaskBody({ task }: { task: Task }) {
+  const { state } = useApp()
+  const asked = task.status === 'action_required' && task.id !== 'field_upper' ? helpState(state, task.id) : null
+  // While Jelena has it, who acts next is all there is to say; then it is his question again.
+  if (asked && asked !== 'resolved') return <Asked id={task.id} />
+  return (
+    <>
+      {asked && <AskedOutcome id={task.id} />}
+      <OwnBody task={task} />
+      <CantDo id={task.id} />
+    </>
+  )
+}
+
+function OwnBody({ task }: { task: Task }) {
   const id = task.id
   if (isMapChange(id)) return <MapChangeCard id={id} />
   if (id.startsWith('added_')) return <AddedBody id={id} />
@@ -628,8 +641,13 @@ export function TaskBody({ task }: { task: Task }) {
   }
 }
 
-/** The one line a collapsed task shows: what's there, or how it ended. */
+/** The one line a collapsed task shows: who has it, what's there, or how it ended. */
 export function taskSummary(id: TaskId, d: Derived, state: AppCtx['state']): string {
+  return (d.items.find((i) => i.id === id)?.status === 'action_required' && askedLine(id, state)) || recordLine(id, d, state)
+}
+
+/** The same without Jelena: what the record or his answer says. */
+export function recordLine(id: TaskId, d: Derived, state: AppCtx['state']): string {
   const s = d.scenario
   const jelena = milanCaseState(state)
   if (id === 'renewal') return d.list.todo.some((t) => t.id === 'renewal') ? tasks.renewal.body : home.activeFarmer

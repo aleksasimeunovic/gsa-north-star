@@ -3,7 +3,7 @@ import type { CaseState } from './advisor'
 import type { Item } from './status'
 
 /** Who has a thing that waits: the one place every screen asks. */
-export type Holder = 'jelena' | 'animal_registry' | 'land_registry' | 'paying_agency' | 'farm_register'
+export type Holder = 'jelena' | 'bank' | 'animal_registry' | 'land_registry' | 'paying_agency' | 'farm_register'
 
 export function holderOf(item: Pick<Item, 'id' | 'detail'>): Holder {
   if (item.detail === 'inherit_with_jelena') return 'jelena'

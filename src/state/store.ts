@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { Action, Actor, Answers, AppState } from './actions'
 import { derive } from '../logic/derive'
-import { caseState } from '../logic/advisor'
+import { caseState, SENT_ITEM, caseIdOf } from '../logic/advisor'
 import { referenceNumber, submitCheck } from '../logic/submit'
 import { loadSavedAt, loadState, saveSavedAt, saveState } from './persist'
-import { MILAN_CASE, type ScenarioId } from '../data/scenarios'
+import { type ScenarioId } from '../data/scenarios'
 
 export const emptyAnswers = (): Answers => ({
   herd: { answer: null, ownCount: null },
@@ -47,6 +47,8 @@ const PAST_LIMIT = 20
 
 const addUnique = <T,>(list: T[], item: T) => (list.includes(item) ? list : [...list, item])
 
+const withoutHelp = (a: Answers, itemId: string) => a.requests.filter((r) => r.kind !== 'jelena' || r.itemId !== itemId)
+
 function reduceAnswers(a: Answers, action: Action, at: string): Answers {
   switch (action.type) {
     case 'answer_herd':
@@ -55,7 +57,10 @@ function reduceAnswers(a: Answers, action: Action, at: string): Answers {
     case 'set_herd_count':
       return { ...a, herd: { ...a.herd, ownCount: action.count } }
     case 'send_to_jelena':
-      return { ...a, requests: [...a.requests, { kind: 'jelena', itemId: action.itemId, note: action.note, at }] }
+      // Asked again, it is one problem, with what he says now.
+      return { ...a, requests: [...withoutHelp(a, action.itemId), { kind: 'jelena', itemId: action.itemId, note: action.note, at, ...(action.file ? { file: action.file } : {}) }] }
+    case 'take_back':
+      return { ...a, requests: withoutHelp(a, action.itemId) }
     case 'ask_record_check': {
       // A new value for the same record replaces the one he gave before.
       const same = (r: Answers['requests'][number]) => r.kind === 'record_check' && r.itemId === action.itemId && r.note === (action.what ?? '')
@@ -128,7 +133,10 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
     // Resolved needs the record owner's decision, and only after the case was referred to that owner.
     if (action.act === 'owner_decided' && (!action.outcome || caseState(state.advisor.log, action.caseId) !== 'waiting_office')) return state
     const entry = { caseId: action.caseId, act: action.act, at, ...(action.outcome ? { outcome: action.outcome } : {}), ...(action.note ? { note: action.note } : {}) }
-    return { ...state, advisor: { log: [...state.advisor.log, entry] } }
+    // The paying agency took his receipt as it is: there is nothing left for him to send again.
+    const accepted = action.caseId === caseIdOf('receipts') && action.act === 'owner_decided' && action.outcome === 'changed'
+    const answers = accepted ? { ...state.answers, attachedDocuments: addUnique(state.answers.attachedDocuments, 'unreadable_receipt') } : state.answers
+    return { ...state, answers, advisor: { log: [...state.advisor.log, entry] } }
   }
   if (action.type === 'undo_advisor') {
     // Only her own last act: once the farmer has answered it, there is nothing to take back.
@@ -139,7 +147,7 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
   if (action.type === 'reply_to_jelena') {
     return {
       ...state,
-      advisor: { log: [...state.advisor.log, { caseId: MILAN_CASE.id, act: 'farmer_replied', at, note: action.note }] },
+      advisor: { log: [...state.advisor.log, { caseId: caseIdOf(action.itemId ?? SENT_ITEM), act: 'farmer_replied', at, note: action.note }] },
       history: [...state.history, { at, actor: 'Milan', action: action.type }],
     }
   }
@@ -165,13 +173,30 @@ export function reducer(state: AppState, { action, at }: Stamped): AppState {
   }
   const actor: Actor = state.role === 'advisor' ? 'Jelena' : 'Milan'
   const answers = reduceAnswers(state.answers, action, at)
-  return {
+  // Sent again or taken back, her side of it starts afresh.
+  const log = action.type === 'send_to_jelena' || action.type === 'take_back' ? state.advisor.log.filter((l) => l.caseId !== caseIdOf(action.itemId)) : state.advisor.log
+  return withoutAnswered({
     ...state,
+    advisor: { log },
     answers,
     past: UNDOABLE.has(action.type) && answers !== state.answers ? [...state.past, state.answers].slice(-PAST_LIMIT) : state.past,
     history: [...state.history, { at, actor, action: action.type }],
     ...(action.type === 'submit' ? { reference: state.reference ?? referenceNumber(at), sent: undefined } : {}),
     ...(action.type === 'amend' ? { sent: state.answers, past: [] } : {}),
+  })
+}
+
+/** A question he asked Jelena about and has answered since is no longer hers to work on, unless it is already settled. */
+function withoutAnswered(state: AppState): AppState {
+  const asked = state.answers.requests.filter((r) => r.kind === 'jelena' && r.itemId !== SENT_ITEM && caseState(state.advisor.log, caseIdOf(r.itemId)) !== 'resolved')
+  if (!asked.length) return state
+  const items = derive(state).items
+  const over = asked.filter((r) => items.find((i) => i.id === r.itemId)?.status !== 'action_required').map((r) => r.itemId)
+  if (!over.length) return state
+  return {
+    ...state,
+    answers: { ...state.answers, requests: state.answers.requests.filter((r) => r.kind !== 'jelena' || !over.includes(r.itemId)) },
+    advisor: { log: state.advisor.log.filter((l) => !over.some((id) => l.caseId === caseIdOf(id))) },
   }
 }
 

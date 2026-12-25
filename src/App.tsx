@@ -8,8 +8,7 @@ import { TapTrail } from './components/TapTrail'
 import { useEffect, useRef, useState } from 'react'
 import { framed, fromSameOrigin, toggleProtoPanel, useRecordingPrefs, type ProtoMessage, type RecordingPrefs } from './state/recording'
 import { derive } from './logic/derive'
-import { milanCaseState } from './logic/advisor'
-import { MILAN_CASE } from './data/scenarios'
+import { lastAsked } from './logic/advisor'
 import { AdvisorQueue } from './screens/AdvisorQueue'
 import { Application } from './screens/Application'
 import { AdvisorFarmers } from './screens/AdvisorFarmers'
@@ -66,7 +65,7 @@ function Product({ prefs, setPrefs }: { prefs: RecordingPrefs; setPrefs: (p: Par
   const onRole = (role: AppState['role']) => {
     dispatch({ type: 'set_role', role })
     // Straight to what Milan sent her, once he has sent it.
-    if (role === 'advisor') go('queue', milanCaseState(state) ? MILAN_CASE.id : undefined)
+    if (role === 'advisor') go('queue', lastAsked(state) ?? undefined)
     else go('apply')
   }
   const onReset = () => {

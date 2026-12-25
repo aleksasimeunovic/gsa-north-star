@@ -81,6 +81,7 @@ export const en = {
   /** Who has a thing that waits. */
   holders: {
     jelena: 'Jelena',
+    bank: 'the bank',
     animal_registry: 'the animal registry',
     land_registry: 'the land registry',
     paying_agency: 'the paying agency',
@@ -247,11 +248,11 @@ export const after = {
 }
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
-/** A problem with Jelena, as the farmer reads it at each step: his part, whether he has to do anything, what happens next. */
-const handoff = (office: string, paper: string, blocks = false): Record<CaseState, [string, string, string]> => {
+/** A problem with Jelena, as the farmer reads it at each step: his part, whether he has to do anything, what happens next. `papers`: she has them already. */
+const handoff = (office: string, paper: string, blocks = false, papers = false): Record<CaseState, [string, string, string]> => {
   const submit = blocks ? 'You can submit once this is done' : 'You can still submit'
   return {
-    assigned: ['Sent to Jelena', 'No, unless she contacts you', `She takes it to ${office}, or asks you for a paper. ${submit}`],
+    assigned: ['Sent to Jelena', 'No, unless she contacts you', `She takes it to ${office}${papers ? '' : ', or asks you for a paper'}. ${submit}`],
     waiting_farmer: [`Send Jelena your ${paper}`, 'Yes, add a photo of it', `Jelena takes it to ${office}. ${submit}`],
     waiting_office: ['Done', 'No, unless they contact you', `${capital(office)} checks it, and the result appears here. ${submit}`],
     resolved: ['Done', 'No', 'Nothing more'],
@@ -391,9 +392,10 @@ export const tasks = {
     question: 'Who will sort this out?',
     jelena: 'Ask Jelena for help',
     self: "I'll go to the land registry myself",
-    noteLabel: 'A note for Jelena (optional)',
     noteExample: 'I have the inheritance decision',
-    send: 'Send to Jelena',
+    /** Asked for in the same step, so Jelena never has to send the case back for it. */
+    photo: 'Add a photo of your inheritance decision (optional)',
+    photoWhy: 'The land registry needs it, so Jelena can take it there straight away',
     askInstead: 'Ask Jelena instead',
     state: {
       assigned: 'Jelena has it',
@@ -417,10 +419,7 @@ export const tasks = {
     } satisfies Record<Outcome, string>,
     counts: `${FIELD_NAMES.upper} still counts in full. No change to your estimate`,
     /** Taking it there himself; with Jelena, the same words as any problem she has. */
-    answers: {
-      self: ['Take your inheritance decision there', 'Yes, go to the land registry', 'It checks your papers and changes the owner. You can still submit'],
-      ...handoff('the land registry', 'inheritance decision'),
-    } as Record<CaseState | 'self', [string, string, string]>,
+    answers: { self: ['Take your inheritance decision there', 'Yes, go to the land registry', 'It checks your papers and changes the owner. You can still submit'] as [string, string, string] },
   },
 
   river: {
@@ -621,6 +620,28 @@ export const tasks = {
 }
 
 /** Anything someone else settles, in the same words wherever it appears. */
+/** Asking Jelena about any question he can't answer himself. */
+export const ask = {
+  cant: "I can't do this myself",
+  title: 'Ask Jelena for help',
+  about: (what: string) => `Jelena will see “${what}” and your answers so far`,
+  which: 'What do you need help with?',
+  note: 'A note for Jelena (optional)',
+  send: 'Send to Jelena',
+  changeMind: 'Change my mind',
+  takeBack: "I'll do it myself",
+  attached: 'Added',
+  upload: 'Add a photo of it',
+  file: 'Photo for Jelena.jpg',
+  yours: 'You can answer this now',
+  state: {
+    assigned: () => 'Jelena has it',
+    waiting_farmer: () => 'Jelena needs a paper from you',
+    waiting_office: (office) => `Jelena referred it to ${office}`,
+    resolved: (office) => `${capital(office)} has decided, and you can answer`,
+  } satisfies Record<CaseState, (office: string) => string>,
+}
+
 export const settled = {
   handoff,
   handoffLine,
@@ -642,6 +663,7 @@ export const settled = {
   stops: {
     farmer: 'You',
     jelena: 'Jelena',
+    bank: 'The bank',
     animal_registry: 'Animal registry',
     land_registry: 'Land registry',
     paying_agency: 'Paying agency',
@@ -1148,6 +1170,41 @@ export const advisor = {
       outcome: { changed: 'The receipt was accepted', kept: 'The receipt was not accepted' },
       counts: "The receipt doesn't count",
     },
+    pigs: {
+      problem: "Pigs on the animal registry he didn't declare last year",
+      record: 'Animal registry',
+      paper: 'movement papers for the animals',
+      outcome: { changed: 'The registry changed its record', kept: 'The registry keeps its record' },
+      counts: 'Nothing changes until this is answered',
+    },
+    crop_line: {
+      problem: 'Part of a field looks different on the new photo',
+      record: 'Satellite photo',
+      paper: 'photo of the field',
+      outcome: { changed: 'The registry changed its record', kept: 'The registry keeps its record' },
+      counts: 'Nothing changes until this is answered',
+    },
+    road_strip: {
+      problem: 'The land map marks part of his field as road',
+      record: 'Land map',
+      paper: 'photo of the strip',
+      outcome: { changed: 'The land map was changed', kept: 'The land map stays as it is' },
+      counts: 'Nothing changes until this is answered',
+    },
+    bought_parcel: {
+      problem: "A parcel he bought isn't in his application yet",
+      record: 'Land registry',
+      paper: 'sale contract',
+      outcome: { changed: 'The registry changed its record', kept: 'The registry keeps its record' },
+      counts: 'Nothing changes until this is answered',
+    },
+    incentives: {
+      problem: 'Needs help choosing incentives',
+      record: 'Incentives',
+      paper: 'photo of the papers for the incentive',
+      outcome: { changed: 'The incentive is open to this farm', kept: 'The incentive is not open to this farm' },
+      counts: 'Nothing changes until this is answered',
+    },
   } satisfies Record<CaseKind, { problem: string; record: string; paper: string; outcome: Record<Outcome, string>; counts: string }>,
   says: (name: string) => `${name} says`,
   note: (name: string) => `From ${name}`,
@@ -1185,10 +1242,12 @@ export const advisor = {
     opened: () => 'Opened the case',
     asked_farmer: (name: string) => `Asked ${name} for a document`,
     farmer_replied: () => 'Sent the document',
+    take_back: () => 'Took the problem back',
     referred: (_: string, office: string) => `Referred it to ${office}`,
     owner_decided: (_: string, office: string) => `Recorded the decision of ${office}`,
   } as Record<string, (name: string, office: string) => string>,
   history: {
+    take_back: 'Took a problem back from Jelena',
     answer_herd: 'Answered: herd',
     set_herd_count: 'Gave his cattle count',
     ask_record_check: 'Asked for a correction',

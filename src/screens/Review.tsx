@@ -3,6 +3,7 @@ import { en, fieldEdit, formatDate, formatHa, map, split, tasks } from '../copy/
 import type { Field, FieldId, Polygon } from '../data/scenarios'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
+import { CantDo } from '../components/AskJelena'
 import { Evidence } from '../components/Evidence'
 import { CropsStep, EffectsStep, forgetSplitDraft, isGsaLine, LineStep, LineTools, partLabels, PastLandDispute, seedSplitDraft, useSplitDraft } from '../components/SplitTool'
 import { gsaSplit } from '../logic/farm'
@@ -101,7 +102,7 @@ const RIVER_STEPS: RiverStep[] = ['line', 'crops', 'effects']
  * does to the rest of his application. Nothing counts until he confirms the split.
  */
 function RiverReview({ onAnswer, head }: BodyProps) {
-  const { derived, state, dispatch } = useApp()
+  const { derived, state, dispatch, go: leave } = useApp()
   const field = derived.scenario.fields.find((f) => f.id === 'river')!
   const record = derived.base.fields.find((f) => f.id === 'river')!
   const item = derived.items.find((i) => i.id === 'field_river')!
@@ -237,6 +238,7 @@ function RiverReview({ onAnswer, head }: BodyProps) {
             {item.conflict && <PastLandDispute counted={item.conflict.record} claimed={item.conflict.his} />}
           </>
         ))}
+      {!step && asking && <CantDo id="field_river" onSent={() => leave('apply', 'task-field_river')} />}
     </MapStage>
   )
 }
@@ -261,7 +263,7 @@ function RiverCompare({ field }: { field: Field }) {
  * the yard and the divider line, with the same tools), or none of it is road. His draft stays while he steps back.
  */
 function RoadReview({ onAnswer, head }: BodyProps) {
-  const { derived, state, dispatch } = useApp()
+  const { derived, state, dispatch, go } = useApp()
   const a = state.answers.road
   const item = derived.items.find((i) => i.id === 'field_road')!
   const field = derived.scenario.fields.find((f) => f.id === 'road')!
@@ -340,6 +342,7 @@ function RoadReview({ onAnswer, head }: BodyProps) {
           ) : (
             <AnswerLine legend={r.question} answer={answer} onChange={() => setAsking(true)} />
           )}
+          {asking && <CantDo id="field_road" onSent={() => go('apply', 'task-field_road')} />}
           {disputed && <RoadDispute />}
         </>
       )}
@@ -402,6 +405,7 @@ function BoughtReview({ onAnswer, head }: BodyProps) {
           )}
         </>
       )}
+      {asking && <CantDo id="field_bought" onSent={() => go('apply', 'task-field_bought')} />}
     </MapStage>
   )
 }
