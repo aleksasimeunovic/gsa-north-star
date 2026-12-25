@@ -9,11 +9,11 @@ export function FileInput({ label, hint, invalid, onFile }: { label: string; hin
     <label
       htmlFor={id}
       className={cn(
-        'flex cursor-pointer flex-col items-center gap-[var(--gap-inline)] rounded-xl border border-dashed border-input bg-muted/60 px-4 py-6 text-center transition-colors hover:border-ring hover:bg-hover focus-within:ring-[3px] focus-within:ring-ring/40',
+        'flex cursor-pointer flex-col items-center gap-[var(--gap-inline)] rounded-xl border border-dashed border-[var(--hover-border)] bg-muted px-4 py-6 text-center transition-colors hover:border-ring hover:bg-[var(--border)] focus-within:ring-[3px] focus-within:ring-ring/40',
         invalid && 'border-error bg-error-surface',
       )}
     >
-      <span className="flex size-10 items-center justify-center rounded-full bg-card text-primary shadow-xs">
+      <span className="flex size-10 items-center justify-center rounded-full bg-card text-foreground">
         <Icon name="upload" />
       </span>
       <span className="font-medium">{label}</span>

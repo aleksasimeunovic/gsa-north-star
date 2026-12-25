@@ -59,11 +59,7 @@ export function SubmitStep({ flow }: { flow: Flow }) {
         <Icon name={left.length === 0 ? 'complete' : derived.report.errors.length ? 'error' : 'todo'} />
         <div>
           <h2>{left.length > 0 ? en.readiness.headline.blocked : en.readiness.headline.ready}</h2>
-          {left.length > 0 ? (
-            <Text variant="secondary">{finish.submit.leftIn(readinessDetail(derived.report) ?? '', derived.list.steps.filter((st) => st.id !== 'submit' && st.left > 0).length)}</Text>
-          ) : (
-            readinessDetail(derived.report) && <Text variant="secondary">{readinessDetail(derived.report)}</Text>
-          )}
+          {readinessDetail(derived.report) && <Text>{readinessDetail(derived.report)}</Text>}
         </div>
       </div>
       <div className="submit-picture">

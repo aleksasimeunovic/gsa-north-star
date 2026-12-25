@@ -4,8 +4,6 @@ import { en, fieldEdit, formatDate, formatHa, map, split, tasks } from '../copy/
 import type { Field, FieldId, Polygon } from '../data/scenarios'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
-import { CantDo } from '../components/AskJelena'
-import { Evidence } from '../components/Evidence'
 import { CropsStep, EffectsStep, forgetSplitDraft, isGsaLine, LineStep, LineTools, partLabels, PastLandDispute, seedSplitDraft, useSplitDraft } from '../components/SplitTool'
 import { gsaSplit } from '../logic/farm'
 import { forgetSplitStart, splitStart } from '../state/recording'
@@ -52,9 +50,8 @@ export function Review({ id, flow }: { id: MapTask; flow: Flow }) {
   const head = (
     <header className="review-head">
       <h2 id="review-title" tabIndex={-1}>{title}</h2>
-      <Evidence id={id} />
-      {/* Waiting: the card under it says it all, so the line isn't said twice. */}
-      {item.status !== 'awaiting_verification' && <Text>{taskSummary(id, derived, state)}</Text>}
+      {/* The river and the road say it on the map and in the question; waiting, the card under it says it all. */}
+      {(item.status === 'complete' || (id === 'field_bought' && item.status === 'action_required')) && <Text>{taskSummary(id, derived, state)}</Text>}
     </header>
   )
 
@@ -79,7 +76,7 @@ function AnswerLine({ legend, answer, onChange }: { legend: string; answer: stri
   return (
     <p className="answer">
       <span>{legend}</span> <strong>{answer}</strong>{' '}
-      <Button onClick={onChange}>
+      <Button size="small" onClick={onChange}>
         {en.change}
         <VisuallyHidden>: {legend}</VisuallyHidden>
       </Button>
@@ -103,7 +100,7 @@ const RIVER_STEPS: RiverStep[] = ['line', 'crops', 'effects']
  * does to the rest of his application. Nothing counts until he confirms the split.
  */
 function RiverReview({ onAnswer, head }: BodyProps) {
-  const { derived, state, dispatch, go: leave } = useApp()
+  const { derived, state, dispatch } = useApp()
   const field = derived.scenario.fields.find((f) => f.id === 'river')!
   const record = derived.base.fields.find((f) => f.id === 'river')!
   const item = derived.items.find((i) => i.id === 'field_river')!
@@ -233,14 +230,12 @@ function RiverReview({ onAnswer, head }: BodyProps) {
             <AnswerLine legend={tasks.river.question} answer={a.answer === 'yes' ? tasks.river.other : tasks.river.same} onChange={() => setAsking(true)} />
             {a.answer === 'yes' && (
               <div>
-                <Button onClick={() => go('line')}>{tasks.changeSplit}</Button>
+                <Button size="small" onClick={() => go('line')}>{tasks.changeSplit}</Button>
               </div>
             )}
             {item.conflict && <PastLandDispute counted={item.conflict.record} claimed={item.conflict.his} />}
           </>
         ))}
-      {/* Under every question here, but not while he is pulling the line or reading what it changes. */}
-      {(step ? step === 'crops' || (step === 'line' && !draft.editing) : asking) && <CantDo id="field_river" onSent={() => leave('apply', 'task-field_river')} />}
     </MapStage>
   )
 }
@@ -265,7 +260,7 @@ function RiverCompare({ field }: { field: Field }) {
  * the yard and the divider line, with the same tools), or none of it is road. His draft stays while he steps back.
  */
 function RoadReview({ onAnswer, head }: BodyProps) {
-  const { derived, state, dispatch, go } = useApp()
+  const { derived, state, dispatch } = useApp()
   const a = state.answers.road
   const item = derived.items.find((i) => i.id === 'field_road')!
   const field = derived.scenario.fields.find((f) => f.id === 'road')!
@@ -344,7 +339,6 @@ function RoadReview({ onAnswer, head }: BodyProps) {
           ) : (
             <AnswerLine legend={r.question} answer={answer} onChange={() => setAsking(true)} />
           )}
-          {asking && <CantDo id="field_road" onSent={() => go('apply', 'task-field_road')} />}
           {disputed && <RoadDispute />}
         </>
       )}
@@ -373,13 +367,12 @@ function BoughtReview({ onAnswer, head }: BodyProps) {
       answering={asking}
       map={
         <Suspense fallback={<MapFallback mode="explore" fill />}>
-          <FarmMap scenario={s} mode="explore" fill skip={field?.id} spot={spot} label={`${map.title}: ${b.context(formatDate(s.bought!.on))}`} />
+          <FarmMap scenario={s} mode="explore" fill skip={field?.id} spot={spot} label={`${map.title}: ${b.context(formatHa(s.bought!.areaHa), formatDate(s.bought!.on))}`} />
         </Suspense>
       }
     >
       {asking && yard && <StepHeader step={1} of={3} label={fieldEdit.step(1, 3)} />}
       {head}
-      {asking && yard && <Text variant="secondary">{fieldEdit.yard.seen}</Text>}
       {asking ? (
         <StageAction>
           <ChoiceButtons
@@ -407,7 +400,6 @@ function BoughtReview({ onAnswer, head }: BodyProps) {
           )}
         </>
       )}
-      {asking && <CantDo id="field_bought" onSent={() => go('apply', 'task-field_bought')} />}
     </MapStage>
   )
 }

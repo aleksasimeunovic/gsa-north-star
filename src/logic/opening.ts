@@ -39,7 +39,6 @@ export interface Ask {
   /** The question it opens: the first one still waiting for him, or the first of them. */
   open: TaskId
   mark: Mark
-  evidence: Evidence | null
 }
 
 const RANK: Record<Mark, number> = { error: 0, todo: 1, waiting: 2, done: 3 }
@@ -51,7 +50,7 @@ const asksHim = (id: TaskId) => id !== 'calvings' && id !== 'details' && !id.sta
  * What this year asks of him, in the application's own order: every task the bar counts, so the headline and the
  * bar never disagree. Cattle and pigs are one row to him, his animals, and the row says it holds two questions.
  */
-export function yearsAsks(s: Scenario, list: ApplicationList): Ask[] {
+export function yearsAsks(list: ApplicationList): Ask[] {
   const order = list.steps.flatMap((st) => st.tasks.map((t) => t.id))
   const all = allTasks(list)
   const groups: TaskId[][] = []
@@ -64,7 +63,7 @@ export function yearsAsks(s: Scenario, list: ApplicationList): Ask[] {
   return groups.map((ids) => {
     const tasks = ids.map((id) => all.find((t) => t.id === id)!)
     const worst = [...tasks].sort((a, b) => RANK[a.mark] - RANK[b.mark])[0]
-    return { id: ids[0], tasks: ids, open: tasks.find((t) => t.status === 'action_required')?.id ?? ids[0], mark: worst.mark, evidence: evidenceFor(s, ids[0]) }
+    return { id: ids[0], tasks: ids, open: tasks.find((t) => t.status === 'action_required')?.id ?? ids[0], mark: worst.mark }
   })
 }
 

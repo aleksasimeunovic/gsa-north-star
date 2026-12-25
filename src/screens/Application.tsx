@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { bar, home, steps } from '../copy/en'
 import { isMapTask } from '../logic/application'
 import { AmendBanner } from '../components/AmendBanner'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
+import { setCurrentTask } from '../components/currentTask'
 import { EstimateBlock } from '../components/EstimateBlock'
 import { Records } from '../components/Records'
 import { FieldEditor } from '../components/NewField'
@@ -30,6 +32,12 @@ export function Application({ target, review, field }: { target: string | null; 
   // Drawing a field he adds, or the parcel he bought, on the map.
   const drawing = field && !submitted ? field : null
   const onMap = reviewing || drawing
+
+  const asking = reviewing ?? (drawing ? (drawing === 'bought' ? 'field_bought' : null) : (flow.focusTask?.id ?? null))
+  useEffect(() => {
+    setCurrentTask(asking)
+    return () => setCurrentTask(null)
+  }, [asking])
 
   const { step, forward } = flow
   const forwardLabel = !forward ? '' : 'task' in forward ? bar.next(flow.title(forward.task)) : home.continueTo(steps.name[forward.step])

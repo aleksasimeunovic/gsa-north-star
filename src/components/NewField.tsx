@@ -16,7 +16,6 @@ import { MapStage, PanelHead, StageAction } from '../ui/MapStage'
 import { RadioGroup } from '../ui/RadioGroup'
 import { ActionBar } from './ActionBar'
 import { useApp } from './AppContext'
-import { CantDo } from './AskJelena'
 import { FarmMap, MapFallback, MapLink } from './TaskBodies'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { Settled } from './Settled'
@@ -70,7 +69,7 @@ function BoughtPreview({ field }: { field?: NewField }) {
     : { polygon: s.bought!.polygon, label: tasks.title.field_bought, yard: yard && { polygon: yard, label: copy.yard.house } }
   return (
     <Suspense fallback={<MapFallback mode="preview" />}>
-      <FarmMap scenario={s} mode="preview" skip={field?.id} spot={spot} label={`${map.title}: ${tasks.bought.context(formatDate(s.bought!.on))}`} />
+      <FarmMap scenario={s} mode="preview" skip={field?.id} spot={spot} label={`${map.title}: ${tasks.bought.context(formatHa(s.bought!.areaHa), formatDate(s.bought!.on))}`} />
     </Suspense>
   )
 }
@@ -278,7 +277,7 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
         {/* Its edges decide its size, so the way back to them sits with the size. */}
         {stage === 'details' && drawing && (
           <div>
-            <Button onClick={() => setStage('draw')}>
+            <Button size="small" onClick={() => setStage('draw')}>
               <Icon name="edit" size="sm" />
               {copy.edges}
             </Button>
@@ -335,7 +334,6 @@ export function FieldEditor({ id, flow }: { id: string; flow: Flow }) {
           />
         )}
       </StageAction>
-      {isBought && !yd.editing && <CantDo id="field_bought" onSent={() => go('apply', 'task-field_bought')} />}
     </MapStage>
   )
 

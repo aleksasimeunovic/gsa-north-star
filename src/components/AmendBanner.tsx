@@ -14,7 +14,7 @@ export function AmendBanner() {
     <div className="amend-banner">
       <Icon name="info" />
       <p>{finish.amend.banner(state.reference ?? '')}</p>
-      <Button onClick={() => setAsking(true)}>{finish.amend.discard}</Button>
+      <Button size="small" onClick={() => setAsking(true)}>{finish.amend.discard}</Button>
       <ConfirmDialog
         open={asking}
         title={finish.amend.discardAsk}

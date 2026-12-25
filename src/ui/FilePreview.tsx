@@ -43,7 +43,7 @@ export function FilePreview({ name, kind, label, button }: { name: string; kind:
   return (
     <>
       {button ? (
-        <Button onClick={() => setOpen(true)} aria-label={copy.view(name)}>{copy.viewShort}</Button>
+        <Button size="small" onClick={() => setOpen(true)} aria-label={copy.view(name)}>{copy.viewShort}</Button>
       ) : (
       <button type="button" className="file-thumb" onClick={() => setOpen(true)} aria-label={copy.view(name)}>
         <Picture name={name} kind={kind} />

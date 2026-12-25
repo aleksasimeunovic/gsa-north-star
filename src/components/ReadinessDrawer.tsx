@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from 'react'
+import { type ReactNode, type RefObject } from 'react'
 import { en } from '../copy/en'
 import type { TaskId } from '../logic/application'
 import type { Severity } from '../logic/readiness'
@@ -8,7 +8,6 @@ import { Drawer } from '../ui/Drawer'
 import { Icon } from '../ui/Icon'
 import { StatusBadge } from '../ui/StatusBadge'
 import { useApp } from './AppContext'
-import { askable, AskDrawer, CantDoAny } from './AskJelena'
 import { readinessCount } from './ReadinessBar'
 import { taskSummary } from './TaskBodies'
 import { taskTitle } from './useApplicationFlow'
@@ -22,8 +21,6 @@ const MARK: Record<Severity, Mark> = { error: 'error', todo: 'todo', look: 'wait
 export function ReadinessDrawer({ open, onClose, onPick, returnFocusTo }: { open: boolean; onClose: () => void; onPick: (id: TaskId) => void; returnFocusTo: RefObject<HTMLElement> }) {
   const { derived, state } = useApp()
   const r = derived.report
-  const [asking, setAsking] = useState(false)
-  const stops = [...r.errors, ...r.todo]
   const receiptsMissing = derived.items.some((i) => i.detail === 'receipts_missing')
   const names = Object.fromEntries(state.answers.newFields.map((f) => [`added_${f.id}`, f.name]))
   const groups: [Severity, TaskId[]][] = [
@@ -33,7 +30,6 @@ export function ReadinessDrawer({ open, onClose, onPick, returnFocusTo }: { open
     ['waiting', r.waiting],
   ]
   return (
-    <>
     <Drawer open={open} title={readinessCount(r)} onClose={onClose} returnFocusTo={returnFocusTo}>
       {groups.map(([kind, ids]) =>
         ids.length === 0 ? null : (
@@ -57,17 +53,7 @@ export function ReadinessDrawer({ open, onClose, onPick, returnFocusTo }: { open
           </section>
         ),
       )}
-      {/* The same way out as on every question, for any of them. */}
-      <CantDoAny
-        ids={stops}
-        onOpen={() => {
-          onClose()
-          setAsking(true)
-        }}
-      />
     </Drawer>
-    <AskDrawer open={asking} ids={askable(stops, state)} onClose={() => setAsking(false)} onSent={onPick} returnFocusTo={returnFocusTo} />
-    </>
   )
 }
 

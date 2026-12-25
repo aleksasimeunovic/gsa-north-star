@@ -66,7 +66,7 @@ export function Records({ step, onOpen }: { step: StepId; onOpen: (id: TaskId) =
       <div className="records-top">
         <h3 id={`records-${step}`} className="records-title">{copy.titles[kind]}</h3>
         {step === 'land' && (
-          <Button onClick={() => go('field', 'new')}>
+          <Button size="small" onClick={() => go('field', 'new')}>
             <Icon name="added" size="sm" /> {copy.addField}
           </Button>
         )}
@@ -75,7 +75,7 @@ export function Records({ step, onOpen }: { step: StepId; onOpen: (id: TaskId) =
       <RecordList rows={rows} onOpen={onOpen} summary />
       {full && (
         <div className="records-foot">
-          <Button ref={opener} className="w-full" onClick={() => setAll(true)}>
+          <Button ref={opener} size="small" className="w-full" onClick={() => setAll(true)}>
             {copy.more[kind]} <Icon name="disclose" size="sm" />
           </Button>
         </div>
@@ -174,7 +174,7 @@ function Row({ row, onOpen }: { row: RecordRow; onOpen: (id: TaskId) => void }) 
       )}
       {row.problem && (
         <dd className="records-problem">
-          <Icon name="error" size="sm" /> {row.problem}
+          {row.problem}
         </dd>
       )}
     </div>
@@ -330,7 +330,7 @@ function fieldRows(d: Derived, state: State, full: boolean): RecordRow[] {
         : { key: 'bought', label: tasks.title.field_bought, value: formatHa(s.bought.areaHa), lines: [], sub: a.bought.answer === 'no' ? tasks.bought.notFarmed : undefined, source: a.bought.answer === 'no' ? 'confirmed' : 'records', edit: { open: 'field_bought' } },
     )
   }
-  for (const f of a.newFields.filter((x) => x.landId !== 'bought')) rows.push(field(f.id, f.name, [{ ha: f.areaHa, crop: f.crop }], { source: 'confirmed', edit: { screen: `field/${f.id}` } }))
+  for (const f of a.newFields.filter((x) => x.landId !== 'bought')) rows.push(field(f.id, f.name, [{ ha: f.areaHa, crop: f.crop }], { source: src(`added_${f.id}`), edit: { screen: `field/${f.id}` } }))
   const same = s.fields.filter((f) => !f.signal && s.inherited?.fieldId !== f.id)
   if (!full && same.length) rows.push({ key: 'unchanged', label: copy.unchangedFields, value: formatHa(roundHa(same.reduce((n, f) => n + f.areaHa, 0))), lines: [], sub: same.map((f) => en.fields[f.id]).join(', ') })
   if (full) rows.push({ key: 'total', label: copy.total, value: formatHa(d.farm.fields.totalHa), lines: [], sub: copy.fieldCount(d.farm.fields.count) })

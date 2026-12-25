@@ -21,7 +21,7 @@ import { Note } from '../ui/Note'
 import { StageAction } from '../ui/MapStage'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { useApp, type AppCtx } from './AppContext'
-import { AskDrawer, Asked, AskedOutcome, askedLine, CantDo } from './AskJelena'
+import { AskDrawer, Asked, AskedOutcome, askedLine } from './AskJelena'
 import { openToEdit } from './YardTool'
 import { MeasuresBody, measureSummary } from './MeasureBodies'
 import { AddedBody, BoughtBody, fieldLine } from './NewField'
@@ -51,7 +51,7 @@ function Question({ legend, hint, value, answer, onAnswer }: { legend: string; h
     return (
       <p className="answer" ref={line} tabIndex={-1}>
         <span>{legend}</span> <strong>{answer ?? (value === 'yes' ? en.yes : en.no)}</strong>{' '}
-        <Button onClick={() => setEditing(true)}>
+        <Button size="small" onClick={() => setEditing(true)}>
           {en.change}
           <VisuallyHidden>: {legend}</VisuallyHidden>
         </Button>
@@ -471,11 +471,11 @@ function ReceiptsBody() {
                 <span>{isNew ? `${kind}, ${upload.today}` : tasks.receipts.file(kind, formatDate(f.date))}</span>
                 {f.name === blurry && <Problem>{tasks.unreadable.context}</Problem>}
               </span>
-              {f.name !== blurry && <span className="file-ok"><Icon name="check" size="sm" /> {tasks.receipts.readable}</span>}
+              {f.name !== blurry && <span className="file-ok" title={tasks.receipts.clear}><Icon name="complete" /><VisuallyHidden>{tasks.receipts.clear}</VisuallyHidden></span>}
               {isNew && !replacing && (
                 <Inline>
                   <FilePreview button name={f.name} kind="receipt" />
-                  <Button onClick={() => setReplacing(true)}>
+                  <Button size="small" onClick={() => setReplacing(true)}>
                     {upload.replace}
                     <VisuallyHidden>: {name}</VisuallyHidden>
                   </Button>
@@ -588,7 +588,7 @@ function CalvingsBody() {
       ) : (
         item.status === 'action_required' && (
           <div>
-            <Button onClick={() => dispatch({ type: 'ask_record_check', itemId: 'calvings' })}>{tasks.calvings.wrong}</Button>
+            <Button size="small" onClick={() => dispatch({ type: 'ask_record_check', itemId: 'calvings' })}>{tasks.calvings.wrong}</Button>
           </div>
         )
       )}
@@ -606,7 +606,6 @@ export function TaskBody({ task }: { task: Task }) {
     <>
       {asked && <AskedOutcome id={task.id} />}
       <OwnBody task={task} />
-      <CantDo id={task.id} />
     </>
   )
 }
@@ -698,7 +697,7 @@ export function recordLine(id: TaskId, d: Derived, state: AppCtx['state']): stri
     case 'field_bought':
       if (item.detail === 'bought_not_farmed') return tasks.bought.notFarmed
       if (item.detail === 'bought_needs_field') return tasks.work.bought_add
-      return tasks.bought.context(formatDate(s.bought!.on))
+      return tasks.bought.context(formatHa(s.bought!.areaHa), formatDate(s.bought!.on))
     case 'field_upper':
       // Who acts next, in Jelena's words, the same on her desk and his phone.
       if (item.detail === 'inherit_settled') return tasks.inherit.outcome[milanOutcome(state) ?? 'kept']

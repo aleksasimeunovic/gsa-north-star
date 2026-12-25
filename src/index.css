@@ -1,19 +1,20 @@
 @import 'tailwindcss';
 
 /*
- * Theme after shadcn/ui (MIT), in natural colours for a farm application: warm stone, white cards,
+ * Theme after shadcn/ui (MIT), in natural colours for a farm application: a warm ground, white cards, plain greys,
  * one meaning per colour: solid forest green only for the primary action, a green tick for done,
  * orange to look at, red for an error, blue for good to know; everything else neutral.
  * Tier 1: palette. Tier 2: semantic names (shadcn's), the only ones components use.
  */
 :root {
-  --stone-50: oklch(0.982 0.005 95);
+  /* The warm tint is the page's ground and nothing else: every surface, edge and hover on it is a plain grey. */
   --stone-100: oklch(0.966 0.007 95);
-  --stone-200: oklch(0.925 0.01 95);
-  --stone-300: oklch(0.87 0.012 95);
-  --stone-400: oklch(0.74 0.015 105);
-  --stone-500: oklch(0.56 0.018 120);
-  --stone-600: oklch(0.47 0.02 135);
+  --grey-100: oklch(0.967 0 0);
+  --grey-200: oklch(0.925 0 0);
+  --grey-300: oklch(0.86 0 0);
+  --grey-400: oklch(0.73 0 0);
+  --grey-500: oklch(0.56 0 0);
+  --grey-600: oklch(0.45 0 0);
   --forest-50: oklch(0.966 0.022 150);
   --forest-100: oklch(0.93 0.04 150);
   --forest-500: oklch(0.55 0.11 152);
@@ -44,20 +45,20 @@
   --primary: var(--forest-600);
   --primary-hover: var(--forest-700);
   --primary-foreground: #fff;
-  --secondary: var(--stone-100);
+  --secondary: var(--grey-100);
   --secondary-foreground: var(--forest-900);
-  --muted: var(--stone-100);
-  --muted-foreground: var(--stone-600);
+  --muted: var(--grey-100);
+  --muted-foreground: var(--grey-600);
   --accent: var(--forest-50);
   --accent-foreground: var(--forest-700);
   --destructive: var(--red-600);
-  --border: var(--stone-200);
-  --input: var(--stone-300);
-  /* A secondary button's edge: clearly a button, never as loud as the primary */
-  --control-border: var(--stone-400);
+  --border: var(--grey-200);
+  --input: var(--grey-300);
+  /* A secondary button's edge: one thin line, the same as the readiness pill's */
+  --control-border: var(--grey-300);
   /* Neutral hover for everything that isn't a semantic action */
-  --hover: var(--stone-100);
-  --hover-border: var(--stone-500);
+  --hover: var(--grey-100);
+  --hover-border: var(--grey-500);
   --ring: var(--forest-500);
   --success: var(--forest-600);
   --success-surface: var(--forest-50);
@@ -68,6 +69,10 @@
   --warning-border: var(--orange-200);
   /* On the satellite photo: suggested, not confirmed yet, or in question. Brighter than the text orange, to read on green and soil */
   --map-amber: oklch(0.83 0.16 78);
+  /* The Summary's verdict: the whole card in the colour of where he stands */
+  --warning-fill: oklch(0.945 0.055 73);
+  --error-fill: oklch(0.93 0.04 20);
+  --success-fill: var(--forest-100);
   /* Readiness: an error stops him submitting; a warning and info never do */
   --error: var(--red-600);
   --error-surface: var(--red-50);
@@ -149,11 +154,12 @@
   /* The sticky stepper under the header, and the action bar at the bottom, so a stage can fill what's between */
   --stepper-h: 92px;
   --bar-h: 70px;
-  /* Comfortable density: Milan. Compact: Jelena. */
-  --control-h: 48px;
+  /* Comfortable density: Milan. Compact: Jelena. Small: an action inside a card, a list or a panel. Under a finger all are 44 px. */
+  --control-h: 44px;
+  --control-h-sm: 36px;
 }
-[data-density='compact'] { --control-h: 34px; }
-@media (pointer: coarse), (max-width: 639px) { [data-density='compact'] { --control-h: 44px; } }
+[data-density='compact'] { --control-h: 34px; --control-h-sm: 32px; }
+@media (pointer: coarse), (max-width: 639px) { :root, [data-density='compact'] { --control-h: 44px; --control-h-sm: 44px; } }
 @media (max-width: 1023px) { :root { --stepper-h: 52px; } }
 /* A phone: tighter relations, so a question and its answers read as one screen rather than scattered blocks */
 @media (max-width: 639px) { :root { --gap-list: var(--space-2); --gap-group: var(--space-3); --gap-object: var(--space-3); --gap-buttons: var(--space-3); --gap-section: var(--space-6); --bar-h: 118px; --topbar-h: calc(48px + var(--safe-top)); --stage-pad: var(--space-4); --stage-radius: 20px; --panel-pad: var(--space-4); --row-pad-x: var(--space-3); } }

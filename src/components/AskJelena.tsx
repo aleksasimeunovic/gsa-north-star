@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { advisor, ask as t, en, tasks, upload } from '../copy/en'
 import type { TaskId } from '../logic/application'
+import { stoppers } from '../logic/readiness'
 import { advisorQueue, canAsk, helpState, SENT_ITEM } from '../logic/advisor'
 import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
@@ -13,6 +14,7 @@ import { Note } from '../ui/Note'
 import { RadioGroup } from '../ui/RadioGroup'
 import { Upload } from '../ui/Upload'
 import { useApp } from './AppContext'
+import { useCurrentTask } from './currentTask'
 import { CaseCard } from './Settled'
 import { taskTitle } from './useApplicationFlow'
 
@@ -83,19 +85,26 @@ export function AskDrawer({ open, ids, onClose, onSent, returnFocusTo }: { open:
   )
 }
 
-/** The quiet way out of any question: he can always hand it to Jelena, but it is never pushed on him. */
-export function CantDo({ id, onSent }: { id: TaskId; onSent?: () => void }) {
-  const { state, derived } = useApp()
+/**
+ * "I can't do this myself", always in the header: about the question in front of him when there is one he can hand
+ * over, otherwise about any he still has. It leaves only when nothing is left to hand over.
+ */
+export function AskHeader() {
+  const { state, derived, go } = useApp()
+  const current = useCurrentTask()
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
-  // Dedovina offers her as its first answer; and Jelena, looking at his application, is already helping.
-  if (state.role === 'advisor' || id === SENT_ITEM || !canAsk(id) || helpState(state, id)) return null
-  if (derived.items.find((i) => i.id === id)?.status !== 'action_required') return null
+  // Jelena, looking at his application, is already helping.
+  if (state.role === 'advisor' || state.answers.submittedAt) return null
+  const left = stoppers(derived.report).filter((id) => canAsk(id) && !helpState(state, id))
+  if (!left.length) return null
   return (
-    <div className="cant-do">
-      <Button ref={opener} variant="ghost" aria-haspopup="dialog" onClick={() => setOpen(true)}>{t.cant}</Button>
-      <AskDrawer open={open} ids={[id]} onClose={() => setOpen(false)} onSent={onSent} returnFocusTo={opener} />
-    </div>
+    <>
+      <Button ref={opener} size="small" className="ask-button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Icon name="ask" size="sm" /> {t.cant}
+      </Button>
+      <AskDrawer open={open} ids={current && left.includes(current) ? [current] : left} onClose={() => setOpen(false)} onSent={(id) => go('apply', `task-${id}`)} returnFocusTo={opener} />
+    </>
   )
 }
 
@@ -131,18 +140,6 @@ export function AskedOutcome({ id }: { id: TaskId }) {
   const c = advisorQueue(state).find((x) => x.itemId === id)
   return c?.outcome ? <Banner tone="success">{`${advisor.kind[c.kind].outcome[c.outcome]}. ${t.yours}`}</Banner> : null
 }
-
-/** In the readiness sheet: the same way out, for any of the things still left. */
-export function CantDoAny({ ids, onOpen }: { ids: TaskId[]; onOpen: () => void }) {
-  const { state } = useApp()
-  if (state.role === 'advisor' || !askable(ids, state).length) return null
-  return (
-    <div className="cant-do">
-      <Button variant="ghost" aria-haspopup="dialog" onClick={onOpen}>{t.cant}</Button>
-    </div>
-  )
-}
-export const askable = (ids: TaskId[], state: Parameters<typeof helpState>[0]) => ids.filter((id) => canAsk(id) && !helpState(state, id))
 
 /** What a question he asked about says in a list. */
 export function askedLine(id: TaskId, state: Parameters<typeof helpState>[0]): string | null {

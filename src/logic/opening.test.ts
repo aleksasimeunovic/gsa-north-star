@@ -5,7 +5,7 @@ import { ready, run } from './testUtils'
 
 const asks = (...a: Parameters<typeof run>) => {
   const d = run(...a)
-  return yearsAsks(d.scenario, d.list)
+  return yearsAsks(d.list)
 }
 
 describe('what this year asks him about', () => {

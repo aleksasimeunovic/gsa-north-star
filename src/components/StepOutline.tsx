@@ -18,7 +18,7 @@ export function StepOutline({ flow }: { flow: Flow }) {
   return (
     <section className="step-outline" aria-labelledby="outline-title">
       <div className="outline-head">
-        <h3 id="outline-title" className="group-title">{errors ? en.readiness.headline.fix(errors) + (left > errors ? `, ${en.readiness.headline.todo(left - errors)}` : '') : steps.left(flow.step.id, left)}</h3>
+        <h3 id="outline-title" className="group-title">{errors ? en.readiness.headline.fix(errors) : steps.left(flow.step.id, left)}</h3>
         <Progress value={asked.length - left} max={asked.length} />
       </div>
       <ul className="outline-list">

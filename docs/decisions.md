@@ -679,3 +679,19 @@ Research behind it: GIS editors for phones put a magnifier above the finger, bec
 570. **Two moments open the editor in the middle of work** (a bend held mid-drag; a wrong move undone, with Redo ready), and "Taking the farmland outline" opens with the outline taken. Each lets go at the first press.
 571. **The phone recording size keeps 47 px clear at the top** for the camera cutout; a real phone reports its own.
 572. `src/copy/en.ts`: 7,460 to 8,048 words (`wc -w`). It grew because any question can now reach Jelena's desk, and each kind needs its own words there.
+
+## Round 33 (Aleksa, 25 Dec): quieter surfaces, one sign, nothing that needs AI
+
+573. **The stone tint is only the page's background.** Fills, borders and upload areas are neutral greys. Rejected: tinted surfaces, which read as yellow beside white cards.
+574. **Secondary buttons look like the readiness pill**: white, one thin border, a full pill. Rejected: the heavier outline with a shadow.
+575. **Two button sizes**: 44 px for answers and ways forward, 36 px for actions inside a card. On touch both are 44 px.
+576. **"I can't do this myself" lives in the header**, with a lifebuoy, about the question on screen or, away from one, any he can still hand over. Help moved into his account menu. Rejected: a line under every question (reverses 566), which moved from screen to screen. It leaves once nothing can be handed over.
+577. **The header no longer shows the days left**, nor a language choice. The deadline stays on the receipt and on Jelena's desk.
+578. **One warning sign everywhere** instead of the orange dot, in the stepper, cards, lists and side panels.
+579. **The bar names one number while he can't submit**: "1 to fix" when something is wrong, otherwise "9 to check". Rejected: both at once (reverses part of 556). The sheet behind the bar still lists everything. Once he can submit, "to look at" stays for checks others are doing, because nothing there is his to do.
+580. **No source labels under titles, and no subtitle on a map question**: the map carries the date and the size. Jelena's desk keeps the source, because she decides on it.
+581. **Side panels start level with the main card** and show each row's state as an icon, with the words on hover and for a screen reader.
+582. **The Summary's verdict is a full-width card in the colour of its state.** Rejected: a heading on the page.
+583. **"The parcel you bought" is "Bought parcel".**
+584. **Every claim works without AI** (`docs/feasibility.md`). The house on the bought parcel comes from the land registry's entry, not from the photo; a receipt is "too blurry", not unreadable; an incentive "may fit" by a rule. Rejected: keeping "GSA suspects" and "GSA recommends", which sound like an agent.
+585. `src/copy/en.ts`: 8,048 to 7,887 words (`wc -w`).

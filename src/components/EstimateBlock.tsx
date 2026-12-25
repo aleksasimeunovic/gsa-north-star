@@ -41,7 +41,7 @@ export function EstimateBlock() {
         </div>
         {st !== 'none' && (
           <div>
-            <Button ref={opener} variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            <Button ref={opener} size="small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
               {en.estimate.how}
               <Icon name="disclose" size="sm" />
             </Button>

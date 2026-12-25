@@ -60,7 +60,7 @@ const fill = (color: string | CanvasPattern) => new Style({ fill: new Fill({ col
  * - split: the line that splits a field, once it is his
  * - neighbour: someone else's field
  * - land: registered farmland, a soft tint with no line, so it never reads as a field's edge
- * - flag, proposed, spot: what GSA suspects or suggests
+ * - flag, proposed, spot: what the photo or a record flags, and what GSA suggests
  * - draft, editing: what he has moved or drawn and not confirmed yet
  * - strip, overlap: land in question, hatched
  * - guide: an edge he can join, dotted

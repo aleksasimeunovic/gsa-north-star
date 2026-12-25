@@ -85,18 +85,10 @@ export function readinessReport(s: Scenario, a: Answers, tasks: Task[], items: I
 
 /**
  * Everything still between him and submitting, counted the same way on every screen: what to fix and what he
- * hasn't done yet. The bar, the drawer and the Summary all say this, so one thing to fix never reads as the
- * only thing left.
+ * hasn't checked yet. While something is wrong the bar and the Summary name only that; the sheet behind the bar
+ * lists both.
  */
 export const outstanding = (r: Report) => ({ left: r.errors.length + r.todo.length, fix: r.errors.length })
 
 /** The order he deals with what stops him: what is wrong first, then what he hasn't answered. */
 export const stoppers = (r: Report): TaskId[] => [...r.errors, ...r.todo]
-
-const DAY_MS = 86_400_000
-
-/** Days from today to the closing day, the one count every screen shows: 0 on the last day, below 0 once it has closed. */
-export function daysLeft(today: string, closes: string): number {
-  const diff = Date.parse(`${closes}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)
-  return Math.round(diff / DAY_MS)
-}

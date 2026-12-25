@@ -217,7 +217,7 @@ export function MeasuresBody() {
         action={
           // One tap ticks them all again; still his tap, and each then asks what it needs.
           last.some((m) => !chosen.includes(m.id)) && (
-            <Button variant="secondary" onClick={() => draft([...chosen, ...last.map((m) => m.id)], inputs)}>
+            <Button size="small" onClick={() => draft([...chosen, ...last.map((m) => m.id)], inputs)}>
               {t.applyAll}
             </Button>
           )
@@ -252,7 +252,7 @@ export function MeasuresBody() {
         </MeasureGroup>
       )}
       <Drawer open={!!about} title={about ? en.measures[about.id] : ''} onClose={() => setAbout(null)} returnFocusTo={opener} actions={about && aboutActions(about)}>
-        {about && <MeasurePanel m={about} g={suggested.find((x) => x.measureId === about.id)} recommended={isRecommended(about)} />}
+        {about && <MeasurePanel m={about} g={suggested.find((x) => x.measureId === about.id)} />}
       </Drawer>
     </div>
   )
@@ -281,7 +281,7 @@ function MeasureGroup({ id, title, children, defaultOpen = false, open, onOpenCh
 }
 
 /** Everything about a measure he can apply for, in his terms: why it fits, what it could pay, what he gives. */
-function MeasurePanel({ m, g, recommended }: { m: Measure; g?: Suggestion; recommended: boolean }) {
+function MeasurePanel({ m, g }: { m: Measure; g?: Suggestion }) {
   const { derived, state } = useApp()
   const p = t.panel
   const fresh = newCrops(derived.scenario, state.answers)[0]
@@ -290,7 +290,7 @@ function MeasurePanel({ m, g, recommended }: { m: Measure; g?: Suggestion; recom
   const checks = tasks.suggest.checks[m.id]
   return (
     <div className="panel-sections">
-      <PanelSection title={recommended ? t.body.why : p.why}>
+      <PanelSection title={p.why}>
         <Text>{g?.evidence === 'green_all_winter' ? tasks.suggest.long : shortLine(m, g, fresh)}</Text>
       </PanelSection>
       <PanelSection title={p.pays}>
@@ -363,7 +363,7 @@ function MeasureFields({ m, inputs, g, showErrors, onChange }: { m: Measure; inp
                     {/* The fields GSA's evidence was about: suggested, never ticked for him. One tap uses them. */}
                     {r.kind === 'fields' && suggestedFields && !(inputs[`${m.id}.${r.id}`] as string[] | undefined)?.length && (
                       <div>
-                        <Button className="use-fields" onClick={() => onChange(`${m.id}.${r.id}`, suggestedFields)}>
+                        <Button size="small" className="use-fields" onClick={() => onChange(`${m.id}.${r.id}`, suggestedFields)}>
                           {tasks.suggest.useFields(suggestedFields.length)}
                           <VisuallyHidden>: {suggestedFields.map((f) => fieldName(f)).join(', ')}</VisuallyHidden>
                         </Button>
@@ -437,7 +437,7 @@ function ShowOnMap({ ids, title }: { ids: string[]; title?: string }) {
   const name = title ?? shapes.map((x) => x.label).join(', ')
   return (
     <>
-      <Button ref={opener} variant="ghost" className="show-map" aria-label={t.showOne(name)} onClick={() => setOpen(true)}>
+      <Button ref={opener} variant="ghost" size="small" className="show-map" aria-label={t.showOne(name)} onClick={() => setOpen(true)}>
         <Icon name="map" size="sm" />
         <span className="max-sm:sr-only">{t.showMap}</span>
       </Button>

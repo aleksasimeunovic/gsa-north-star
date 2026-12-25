@@ -3,7 +3,7 @@ import type { Item } from './status'
 /**
  * The one status signal every screen shows (stepper, outline, readiness bar and drawer, check and submit,
  * "Your farm this year", Jelena's view of his item), so the same thing reads the same everywhere.
- * - todo: to answer (an orange dot). Blocks submission, but is not an error.
+ * - todo: to check (the orange warning sign). Blocks submission, but is not an error.
  * - waiting: waiting for a check by someone else (a calm clock). Never blocks. A lower payment is a fact, not a mark.
  * - error: something is wrong and he must fix it (red): an unreadable receipt, a missing required
  *   document, a measure an answer rules out. Red never marks work he simply hasn't done.

@@ -37,7 +37,6 @@ import { Note } from '../ui/Note'
 import { Select } from '../ui/Select'
 import { Disclosure } from '../ui/Disclosure'
 import { useApp } from './AppContext'
-import { Evidence } from './Evidence'
 
 const STEP_M = 5
 const ARROWS: Record<string, Point> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } }
@@ -374,7 +373,6 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
           </Text>
           {/* The two parts in words too, so the sizes read without finding them on the map. */}
           {r && <Text variant="secondary">{areas}</Text>}
-          <Evidence id="field_river" />
         </PanelHead>
         <StageAction inPanel>
           <ChoiceButtons
@@ -398,12 +396,11 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
         </div>
         {/* Only on a touch screen, where one finger now moves the line and never the map. */}
         <p className="touch-hint hint">{copy.twoFingers}</p>
-        <Evidence id="field_river" />
       </PanelHead>
       {r && <Text>{areas}</Text>}
       {!d.edge && (
         <div>
-          <Button onClick={() => d.setEdge(true)}>
+          <Button size="small" onClick={() => d.setEdge(true)}>
             <Icon name="edit" size="sm" />
             {copy.changeEdge}
           </Button>

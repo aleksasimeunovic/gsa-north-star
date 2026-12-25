@@ -21,9 +21,9 @@ This file is the single source of truth. Read it fully before planning. If somet
 
 **Removal is the default.** Every sentence, card, badge, note and control must help Milan decide or act right now. If it doesn't, cut it. Never add text to explain the UI; fix the UI instead.
 
-**No AI interface.** AI works behind the scenes (detecting changes, matching records, plain-language explanations). Eligibility, money, official records and declarations stay predictable and auditable. Milan never has to care what uses AI.
+**No AI interface, and nothing that needs AI (round 33).** Changes are found by comparing records, measuring shapes and fixed rules, and the words say only what those can know (`docs/feasibility.md`). Eligibility, money, official records and declarations stay predictable and auditable. No "GSA suspects" or "GSA recommends".
 
-**Look (round 7, Aleksa):** clean, modern and sleek, with little on screen, built on shadcn/ui (Tailwind + Radix) in natural colours: warm stone page, white cards. **One meaning per colour:** solid green fills only the primary action; done is a green tick plus the word; work not done or not confirmed yet carries the orange warning sign with its words, never red (Aleksa, 5 Nov: one warning sign everywhere); orange also means look at this (a check, a lower payment), and the words tell them apart; red means something is wrong and must be fixed, or that a button deletes (it asks first). The open part and row are neutral, with a label. Every task and part has its own lucide icon; colour always comes with text and an icon. Hierarchy: the next action is the most visible thing on every screen. **Maps are real:** every map is an OpenLayers map on the real satellite photo near Bečanj that Milan can pan and zoom, because the photo is the evidence and he recognises his land on it.
+**Look (round 7, Aleksa):** clean, modern and sleek, with little on screen, built on shadcn/ui (Tailwind + Radix) in natural colours: warm stone only as the page's background, white cards, neutral greys for every other surface (round 33). **One meaning per colour:** solid green fills only the primary action; done is a green tick plus the word; work not done or not confirmed yet carries the orange warning sign with its words, never red (Aleksa, 5 Nov: one warning sign everywhere); orange also means look at this (a check, a lower payment), and the words tell them apart; red means something is wrong and must be fixed, or that a button deletes (it asks first). The open part and row are neutral, with a label. Every task and part has its own lucide icon; colour always comes with text and an icon. Hierarchy: the next action is the most visible thing on every screen. **Maps are real:** every map is an OpenLayers map on the real satellite photo near Bečanj that Milan can pan and zoom, because the photo is the evidence and he recognises his land on it.
 
 **Less cognitive effort, not fewer steps (Earl, 23 Oct).** Welcome back is a guided experience, not a dashboard of problems: what to do next, what is done, what can wait, in that order.
 
@@ -48,7 +48,7 @@ Every feature must trace back to one of these problems. If a feature doesn't, do
 
 | # | Problem (Before) | How the prototype answers it |
 |---|---|---|
-| P1 | Measures opened at different times; only national TV said when | One application a year (EU mandate). Home shows the deadline and days left |
+| P1 | Measures opened at different times; only national TV said when | One application a year (EU mandate). The receipt gives the deadline (round 33 took the days left off the header) |
 | P2 | He renewed his farm and thought he had applied | Renewal is a gate, never a finish line. After renewal: "You're an active farmer. Next: your application." Submission ends on an unmistakable receipt |
 | P3 | Answers had to match three registries; he left the app to copy numbers | GSA brings registry data in. He never leaves the app to look anything up |
 | P4 | Matching cadastral parcels to fields; never needed a cadastral number | Map-first, in plain words. No technical land terms. Cadastral parcels hidden by default |
@@ -149,7 +149,7 @@ Structure by what Milan has to accomplish, not by the smallest step count. There
 
 Use exactly these facts. Don't invent research findings or extra numbers.
 
-- **Farm:** active farmer status renewed. One scenario only. Application window: 10 April to 26 May; show days left.
+- **Farm:** active farmer status renewed. One scenario only. Application window: 10 April to 26 May.
 - **Pigs:** the animal registry shows 3 pigs; none declared last year. Question: only for the household? (household pigs needing no declaration is an assumption).
 - **Herd:** last year declared 41 cattle. Animal registry today: 38 (registry has headcount only, no history, so never show a breakdown of movements). Milan knows why: 4 sold, 2 slaughtered, 3 calves born. 14 cows calved between 1 April 2025 and 31 March 2026.
 - **Land:** five fields, 9.00 ha total. Use local-style names:
@@ -174,7 +174,7 @@ Use exactly these facts. Don't invent research findings or extra numbers.
   - Documents: Diesel receipt.jpg is too blurry to read the amount: an error inside "Your input receipts", "Send a clearer diesel receipt".
 - **Added in round 11 at Aleksa's request (new land):**
   - Land: the land registry shows a parcel in his name since 12 February 2026, 0.80 ha: the orchard beside the road field, traced on the real photo (prototype placeholder). Question: will he farm it this year? Yes: GSA adds the whole parcel; he names it, gives its crop and chooses its measures. No: left out.
-  - Land (5 Nov, Aleksa): the photo shows a real house and yard in the middle of that parcel. After Yes, GSA outlines them from the photo and asks "Is this the house and its yard?" Yes leaves them out (hatched; the field keeps the rest of the record's area, about 0.75 ha); No opens the same editing as the divider line (pull the edge anywhere, corners, drag the whole yard, Undo, Redo, Reset); "No house here" keeps the whole parcel. The yard stays wholly inside the field and is at least 0.01 ha (design assumption).
+  - Land (5 Nov, Aleksa): the photo shows a real house and yard in the middle of that parcel. After Yes, GSA shows the building and yard as the land registry records them (round 33, not read from the photo) and asks "Is this the house and its yard?" Yes leaves them out (hatched; the field keeps the rest of the record's area, about 0.75 ha); No opens the same editing as the divider line (pull the edge anywhere, corners, drag the whole yard, Undo, Redo, Reset); "No house here" keeps the whole parcel. The yard stays wholly inside the field and is at least 0.01 ha (design assumption).
   - Land: registered farmland south of the meadow (0.90 ha) is where a field he adds himself can go ("Add a field"); the land is taken whole.
 - **Round 25 (Earl, 11 Nov):** the three measures that don't fit stay in the list with the reason in a line, when he could apply if a record makes it a fact (round 32), and nothing about how to qualify for them (no rates, no advice to buy cattle or change practice). Round 26: each opens a side panel with the exact reason as a fact from his records (prototype placeholders: his land needs 2 more months as organic; the registry shows 2 dairy cows too few; 5 cattle in fattening too few). Every map shows when the photo was taken: 21 April 2026.
 
@@ -185,7 +185,7 @@ Earl: one connected experience, not separate features. How the application chang
 **Flow:** welcome back → changes → land → readiness → submit → receipt. All of it reads as one application list that shrinks to what's left.
 
 ### Welcome back: a stepper, and one obvious next action in each part
-- Greeting, deadline and days left, then the **stepper**: every part, which is open, which are done. Any part can be opened.
+- Greeting, then the **stepper**: every part, which is open, which are done. Any part can be opened.
 - Inside a part: the one next task on the left ("Start with your account for payments" first); on the right the part at a glance: done ✓, now →, later ○. On a phone it sits below.
 - On arrival the readiness bar leads with the verdict and the next action, not a big number; the count lives in the open part of the stepper and in the drawer.
 - Back in the action bar goes to the previous part; forward is the next task in the part, then the next part.
@@ -298,6 +298,8 @@ Rounds 1 to 9 are done (see `docs/decisions.md`): one list that shrinks, evidenc
 **Round 31 (redesign brief, 24 Dec):** production quality on every screen: an opening screen of what this year asks, one map grammar with a key on request, a phone sheet for the map's panel, one who-settles-it card with what counts until then, upload steps, amending with Discard, and Jelena's desk with invented seed cases, send steps, Undo and a history per case. The Prototype tab is visible again (see `docs/decisions.md` 527 to 555).
 
 **Round 32 (Aleksa, 25 Dec, click-through fixes):** one counting rule on every screen; every answer in view on a phone; points stay, the magnifier shows the right place; "I can't do this myself" under every question, one sheet to ask Jelena, always reversible, still his to answer; a check that lowers the payment is a warning, named at the last check; moments held mid-drag and after an undo; a safe area in the phone frame (see `docs/decisions.md` 556 to 572).
+
+**Round 33 (Aleksa, 25 Dec):** neutral greys, secondary buttons as the readiness pill and two button sizes; "I can't do this myself" always in the header, Help in the account menu; one warning sign; one number in the bar (to fix, or with nothing wrong, to check); no source labels under titles; side panels level with the main card, states as icons; a full-width verdict on the Summary; every claim possible without AI (see `docs/decisions.md` 573 to 585).
 
 **Round 19 (Aleksa, 4 Nov):** alternatives for the key decision points across the whole application, in the Figma file North Star only (frames 5 to 12), never in the code; every state of the journey audited for clipping and keyboard focus at 360, 768, 1024 and 1280 px.
 

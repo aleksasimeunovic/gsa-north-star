@@ -5,7 +5,7 @@ import { Icon } from '../ui/Icon'
 import { useApp } from './AppContext'
 
 /**
- * Answers "Can I submit?" on every screen, in one pill: the verdict, then how much is left, to fix and to answer;
+ * Answers "Can I submit?" on every screen, in one pill: the verdict, then what to fix, or with nothing wrong, to check;
  * once he can submit, what he may look at and what others have. It opens the drawer with all of it.
  */
 export const ReadinessBar = forwardRef<HTMLButtonElement, { onOpen: () => void; expanded: boolean; next?: string | null }>(function ReadinessBar({ onOpen, expanded }, ref) {
@@ -35,14 +35,14 @@ export function nextActionLabel(id: string, items: { id: string; detail: string 
   return tasks.action[id] ?? tasks.title[id]
 }
 
-/** What stands between him and submitting, or what is still open once he can. */
+/** One number while he can't submit: what is wrong, and only once nothing is, what is left to check. Then what is still open. */
 export function readinessDetail(r: Report): string | null {
   const h = en.readiness.headline
   if (r.verdict === 'renewal') return h.renew
   const parts =
     r.verdict === 'ready'
       ? [r.look.length && h.look(r.look.length), r.waiting.length && h.waiting(r.waiting.length)]
-      : [r.errors.length && h.fix(r.errors.length), r.todo.length && h.todo(r.todo.length)]
+      : [r.errors.length ? h.fix(r.errors.length) : r.todo.length && h.todo(r.todo.length)]
   return parts.filter(Boolean).join(', ') || null
 }
 

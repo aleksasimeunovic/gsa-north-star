@@ -26,12 +26,13 @@ export function Stepper({ flow, onStep = flow.goStep }: { flow: Flow; onStep?: (
     const mark = stepMark(s)
     return { mark, text: copy.status(mark, s.left, s.errors) }
   }
+  const here = stateOf(part)
   return (
     <nav aria-label={copy.label} className="stepper">
       {/* On a phone: the part he is in and how far along it he is. */}
       <div className="stepper-compact">
         <p aria-hidden="true">
-          <strong>{copy.name[part.id]}</strong> <span>· {copy.of(at, list.length)}</span> <span className="step-status" data-mark={stateOf(part).mark ?? undefined}>{stateOf(part).text}</span>
+          <strong>{copy.name[part.id]}</strong> <span>· {copy.of(at, list.length)}</span> <span className="step-status" data-mark={here.mark ?? undefined}>{here.mark && <Icon name={MARK_ICON[here.mark]} size="sm" />}{here.text}</span>
         </p>
         <SaveStatus />
       </div>
@@ -49,12 +50,12 @@ export function Stepper({ flow, onStep = flow.goStep }: { flow: Flow; onStep?: (
                 onStep(s.id)
               }}>
                 <span className="step-mark" aria-hidden="true">
-                  <Icon name={mark && mark !== 'todo' ? MARK_ICON[mark] : stepIcon(s.id)} />
+                  <Icon name={stepIcon(s.id)} size="lg" />
                   <span className="sr-only">{i + 1}</span>
                 </span>
                 <span className="step-text">
                   <span className="step-name">{copy.name[s.id]}</span>
-                  <span className="step-status">{text}</span>
+                  <span className="step-status">{mark && <Icon name={MARK_ICON[mark]} size="sm" />}{text}</span>
                 </span>
               </button>
             </li>

@@ -52,18 +52,18 @@ export const en = {
   /** The one status signal, worded the same on every screen. */
   mark: {
     done: 'Done',
-    todo: 'To answer',
-    waiting: 'Waiting for a check',
+    todo: 'To check',
+    waiting: 'Waiting on others',
     error: 'Needs fixing',
   } satisfies Record<Mark, string>,
 
   readiness: {
     headline: {
       renewal: 'Renew your status before you can submit',
-      blocked: 'Not ready to submit yet',
+      blocked: 'Not ready to submit',
       notReady: 'Not ready',
       fix: (n: number) => `${n} to fix`,
-      todo: (n: number) => `${n} to answer`,
+      todo: (n: number) => `${n} to check`,
       renew: 'Renew your status first',
       look: (n: number) => `${n} to look at`,
       waiting: (n: number) => `${n} waiting on others`,
@@ -72,7 +72,7 @@ export const en = {
     },
     group: {
       error: 'Needs fixing',
-      todo: 'To answer',
+      todo: 'To check',
       look: 'To look at',
       waiting: 'Waiting on others',
     } satisfies Record<Severity, string>,
@@ -127,7 +127,7 @@ export const en = {
     none: 'Your estimate appears once you choose your incentives',
     afterChecks: 'Your incentives are worked out after checks',
     provisional: (what: string) => `Provisional until you've checked ${what}`,
-    pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the parcel you bought', measures: 'your incentives', receipts: 'your input receipts' } as Record<string, string>,
+    pending: { field_river: FIELD_NAMES.river, field_road: FIELD_NAMES.road, field_bought: 'the bought parcel', measures: 'your incentives', receipts: 'your input receipts' } as Record<string, string>,
     about: (d: string) => `About ${d}`,
     caveat: 'The payment still depends on inspection and final eligibility.',
     how: 'How is this worked out?',
@@ -145,8 +145,6 @@ export const en = {
 
 /** The header, the same for both of them. */
 export const header = {
-  deadline: (n: number, closes: string) => (n < 0 ? `Closed on ${closes}` : n === 0 ? `Last day · closes today` : `${n === 1 ? '1 day' : `${n} days`} left · until ${closes}`),
-  days: (n: number) => (n < 0 ? 'Closed' : n === 0 ? 'Last day' : n === 1 ? '1 day' : `${n} days`),
   help: 'Help',
   farmerHelp: [
     ['Answer only what changed', 'GSA filled in the rest from last year and the registries. The bar at the bottom always says what is left.'],
@@ -159,17 +157,10 @@ export const header = {
     ['Referring a case', 'It moves to the office that owns the record. You record their decision when it comes.'],
     ['Farmers', "Open a farmer's application to see exactly what they see."],
   ],
-  advisorTitle: (name: string, office: string) => `${name}, your advisor at ${office}`,
-  advisorText: `Send her one problem you can't solve yourself, like who owns ${FIELD_NAMES.upper}. She sees your answers and your note.`,
-  advisorAsk: `Ask about ${FIELD_NAMES.upper}`,
-  advisorHasIt: `She has ${FIELD_NAMES.upper}. You can see where it is.`,
-  advisorSee: `See ${FIELD_NAMES.upper}`,
   account: (name: string) => `Account: ${name}`,
   farm: (n: string) => `Farm ${n}`,
   jelena: (name: string) => `${name}, Advisor`,
   advisorSub: 'Advisor',
-  language: 'Language',
-  serbian: 'Srpski prevod je u pripremi.',
   signOut: 'Sign out',
   allSaved: 'Everything is saved',
   signedOut: 'You are signed out',
@@ -181,7 +172,7 @@ export const header = {
 /** Where a question comes from: a record is a fact, the photo only suggests. */
 export const evidence = {
   record: (source: string, date?: string) => `On record · ${source}${date ? `, ${date}` : ''}`,
-  suspect: (source: string, date?: string) => `GSA suspects · ${source}${date ? `, ${date}` : ''}`,
+  suspect: (source: string, date?: string) => `Looks different · ${source}${date ? `, ${date}` : ''}`,
   source: {
     bank: 'your bank',
     animal_registry: 'animal registry',
@@ -202,7 +193,7 @@ export const opening = {
     herd: 'Your animals',
     field_river: `Part of ${FIELD_NAMES.river}`,
     field_road: `The road strip on ${FIELD_NAMES.road}`,
-    field_bought: 'The parcel you bought',
+    field_bought: 'Bought parcel',
     field_upper: `Who owns ${FIELD_NAMES.upper}`,
     measures: 'Your incentives',
     receipts: 'A clearer diesel receipt',
@@ -212,7 +203,6 @@ export const opening = {
   and: 'and',
   fields: (n: number) => `${n} unchanged fields:`,
   details: 'Your name and address:',
-  incentives: (n: number) => `Last year's ${n} are ready to apply for again`,
   start: (what: string) => `Start: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   continue: (step: string) => `Continue: ${step}`,
 }
@@ -274,7 +264,7 @@ export const tasks = {
     pigs: 'Your pigs',
     field_river: FIELD_NAMES.river,
     field_road: FIELD_NAMES.road,
-    field_bought: 'The parcel you bought',
+    field_bought: 'Bought parcel',
     field_upper: FIELD_NAMES.upper,
     details: 'Your details',
     measures: 'Choose your incentives',
@@ -291,7 +281,7 @@ export const tasks = {
     pigs: 'Tell us about your pigs',
     field_river: `Check ${FIELD_NAMES.river}`,
     field_road: `Check ${FIELD_NAMES.road}`,
-    field_bought: 'Check the parcel you bought',
+    field_bought: 'Check the bought parcel',
     field_upper: `Sort out who owns ${FIELD_NAMES.upper}`,
     measures: 'Choose your incentives',
     receipts: 'Confirm your input receipts',
@@ -355,7 +345,7 @@ export const tasks = {
 
   unreadable: {
     action: 'Send a clearer diesel receipt',
-    context: 'Too blurry to read the amount',
+    context: 'This photo is too blurry',
     hint: 'A new photo in good light, the whole receipt in it',
     upload: 'Choose a new photo',
   },
@@ -459,7 +449,7 @@ export const tasks = {
   },
 
   bought: {
-    context: (d: string) => `The land registry shows a parcel in your name since ${d}`,
+    context: (ha: string, d: string) => `${ha}, in your name since ${d}`,
     question: 'Will you farm it this year?',
     yes: 'Yes, I farm it',
     no: 'No, not this year',
@@ -513,7 +503,6 @@ export const tasks = {
     backToList: 'Back to the list',
     basis: { records: 'GSA has what it needs', adds: (list: string) => `You add: ${list}` },
     body: {
-      why: 'Why GSA recommends it',
       has: (n: number) => `Already on record (${n})`,
       add: 'Needed from you',
       progress: (done: number, n: number) => `${done} of ${n} added`,
@@ -604,7 +593,7 @@ export const tasks = {
     receiptsMissing: 'Still to upload',
     blurryShort: 'a clearer diesel receipt',
     calvings: (n: number) => `${n} cows calved`,
-    fertiliser_receipt: 'Found in your receipts',
+    fertiliser_receipt: 'In your documents',
   },
 
   receipts: {
@@ -614,7 +603,7 @@ export const tasks = {
     file: (kind: string, date: string) => `${kind}, added ${date}`,
     pdf: 'PDF',
     photo: 'Photo',
-    readable: 'Readable',
+    clear: 'Clear enough',
   },
 
 }
@@ -698,7 +687,7 @@ export const map = {
     title: 'What the lines mean',
     items: {
       field: 'Your field',
-      suggested: 'GSA suspects or suggests',
+      suggested: 'Suggested from the photo',
       draft: 'Not confirmed yet',
       question: 'Land in question',
       land: 'Farmland on the land map',
@@ -747,7 +736,7 @@ export const split = {
   step: (n: number) => `Step ${n} of 3`,
   lineTitle: 'Where does the crop change?',
   check: {
-    suggested: 'GSA drew the dashed line from the photo. It may be wrong.',
+    suggested: 'The dashed line follows the edge on the photo. It may be wrong.',
     onMap: "GSA's suggestion",
     yours: 'Your line.',
     question: 'Is this where the crop changes?',
@@ -817,7 +806,6 @@ export const split = {
 
 export const finish = {
   submit: {
-    leftIn: (count: string, parts: number) => `${count}, in ${parts === 1 ? '1 part' : `${parts} parts`}`,
     readyTitle: 'Ready to submit. The state still checks:',
     goTo: (what: string) => `Go to: ${what}`,
     awaitingNote: 'You can still submit',
@@ -890,7 +878,7 @@ export const records = {
   textError: 'Enter the right value',
   youSaid: (v: string) => `You said ${v}`,
   youSay: (v: string) => `You say ${v}`,
-  state: { records: 'To answer', confirmed: 'Done', checking: 'Waiting for a check' } satisfies Record<Source, string>,
+  state: { records: 'To check', confirmed: 'Done', checking: 'Waiting on others' } satisfies Record<Source, string>,
   cattle: 'Cattle',
   pigs: 'Pigs',
   calvings: 'Cows that calved',
@@ -929,33 +917,32 @@ export const fieldEdit = {
   removeNote: 'You can add it again',
   removeNo: 'Keep it',
   draw: 'Draw new parcel on the map',
-  /** The farmland outline comes from older aerial photos: GSA proposes, he confirms. */
+  /** The farmland outline comes from the land map: GSA proposes it, he confirms. */
   confirmEdge: 'Is this the edge of your field?',
-  confirmWhy: 'GSA drew this outline from older aerial photos, which can be wrong',
+  confirmWhy: "The land map's outline comes from older aerial photos, so it can be wrong",
   confirmYes: "Yes, that's right",
   confirmNo: 'No, I need to change it',
   neighbourLine: (ha: string) => `Overlaps your neighbour's field by ${ha}. The paying agency checks it`,
   edges: 'Change its edges',
   line: (name: string, ha: string, crop: string) => `${name}, ${ha} · ${crop}`,
   sizeCrop: (ha: string, crop: string) => `${ha} · ${crop}`,
-  /** GSA can't know what the photo shows is a house, so it says only that something is built there. */
+  /** The land registry records buildings and the yard around them, so this is a record, not a reading of the photo. */
   yard: {
-    seen: 'The photo shows something built on it',
-    house: 'Something built',
+    house: 'Building and yard',
     title: 'Should this part stay out of your field?',
     editTitle: 'Move the outline onto what is built',
-    why: "The photo shows something built here, with ground around it. Buildings and yards aren't farmland, and GSA drew this outline from the photo, which can be wrong",
+    why: "The land registry records a building and its yard here, and they aren't farmland. Its outline can be out of date",
     without: (field: string) => `${field} without the built part`,
     yes: 'Yes, leave it out',
     no: 'No, I need to change it',
     none: 'Nothing is built here',
     done: 'Done',
-    label: (ha: string) => `Something built, ${ha}`,
+    label: (ha: string) => `Building and yard, ${ha}`,
     corner: (n: number) => `Corner ${n} of the built part`,
     keys: KEYS,
     tools: 'Tools for the built part',
-    resetHint: "Go back to GSA's outline",
-    resetIdle: "This is GSA's outline",
+    resetHint: "Go back to the land registry's outline",
+    resetIdle: "This is the land registry's outline",
     stopped: {
       outside_field: "It stays inside your field, so it stopped here",
       crosses_itself: CROSSES,
@@ -1165,7 +1152,7 @@ export const advisor = {
       counts: 'The strip counts for neither farmer',
     },
     unreadable_receipt: {
-      problem: "A receipt GSA can't read",
+      problem: 'A receipt photo that is too blurry',
       record: 'Document',
       paper: 'clearer photo of the receipt',
       outcome: { changed: 'The receipt was accepted', kept: 'The receipt was not accepted' },
@@ -1288,7 +1275,7 @@ export const steps = {
   } satisfies Record<StepId, string>,
   of: (i: number, n: number) => `Step ${i} of ${n}`,
   /** Under each part's name in the stepper, the open one included. */
-  status: (mark: Mark, left: number, errors: number) => (mark === 'todo' ? en.readiness.headline.todo(left) : mark === 'error' ? en.readiness.headline.fix(errors) : en.mark[mark]),
+  status: (mark: Mark, left: number, errors: number) => (mark === 'todo' ? en.readiness.headline.todo(left) : mark === 'error' ? en.readiness.headline.fix(errors) : mark === 'waiting' ? 'Waiting' : en.mark[mark]),
   /** On the Summary, where the same fix is already listed under its own part. */
   fixIn: (step: string) => `To fix in ${step}`,
   ready: 'Ready',
@@ -1296,7 +1283,7 @@ export const steps = {
   left: (id: StepId, n: number) => {
     if (n === 0) return 'Done'
     if (id === 'land') return n === 1 ? '1 field to check' : `${n} fields to check`
-    return `${n} to answer`
+    return `${n} to check`
   },
 }
 

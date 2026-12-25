@@ -57,7 +57,7 @@ function History({ c }: { c: AdvisorCase }) {
       />
       {more && (
         <div>
-          <Button onClick={() => setAll(!all)}>{all ? advisor.activityLess : advisor.activityMore}</Button>
+          <Button size="small" onClick={() => setAll(!all)}>{all ? advisor.activityLess : advisor.activityMore}</Button>
         </div>
       )}
     </Block>

@@ -1,42 +1,18 @@
 import { useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
-import { advisor, en, formatDate, header as copy } from '../copy/en'
+import { advisor, en, header as copy } from '../copy/en'
 import { ADVISOR } from '../data/scenarios'
-import { advisorQueue, milanCaseState } from '../logic/advisor'
-import { daysLeft } from '../logic/readiness'
+import { advisorQueue } from '../logic/advisor'
 import { Button } from '../ui/Button'
 import { Drawer } from '../ui/Drawer'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-import { Segmented } from '../ui/Segmented'
 import { useApp } from './AppContext'
+import { AskHeader } from './AskJelena'
 
-/** The last week is a warning, the last day is the last chance. */
-const CLOSE_DAYS = 7
-
-/** The one date he must not miss, counted from the same two dates everywhere. */
-function DeadlineChip() {
-  const { derived } = useApp()
-  const { today, window: w } = derived.scenario
-  const left = daysLeft(today, w.closes)
-  const tone = left <= 0 ? 'last' : left <= CLOSE_DAYS ? 'close' : undefined
-  return (
-    <span className="deadline" data-tone={tone}>
-      <Icon name="deadline" size="sm" />
-      <span className="deadline-long">{copy.deadline(left, formatDate(w.closes))}</span>
-      <span className="deadline-short" aria-hidden="true">{copy.days(left)}</span>
-    </span>
-  )
-}
-
-/** Short help for the person signed in, and for Milan the way to his advisor. */
+/** Short help for the person signed in. */
 function HelpDrawer({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLElement> }) {
-  const { state, go } = useApp()
+  const { state } = useApp()
   const isJelena = state.role === 'advisor'
-  const sent = milanCaseState(state)
-  const close = (then: () => void) => () => {
-    onClose()
-    then()
-  }
   return (
     <Drawer open={open} title={copy.help} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="help-list">
@@ -46,13 +22,6 @@ function HelpDrawer({ open, onClose, returnFocusTo }: { open: boolean; onClose: 
             <p>{a}</p>
           </section>
         ))}
-        {!isJelena && (
-          <section>
-            <h3>{copy.advisorTitle(ADVISOR.name, ADVISOR.office)}</h3>
-            <p>{sent ? copy.advisorHasIt : copy.advisorText}</p>
-            <Button onClick={close(() => go('apply', 'task-field_upper'))}>{sent ? copy.advisorSee : copy.advisorAsk}</Button>
-          </section>
-        )}
       </div>
     </Drawer>
   )
@@ -63,7 +32,6 @@ function Account({ onHelp }: { onHelp: () => void }) {
   const isJelena = state.role === 'advisor'
   const g = derived.scenario.generalData
   const name = isJelena ? ADVISOR.name : g.holder
-  const [lang, setLang] = useState<'sr' | 'en'>('en')
   return (
     <Popover
       className="account-button"
@@ -82,11 +50,9 @@ function Account({ onHelp }: { onHelp: () => void }) {
             <strong>{name}</strong>
             <span className="hint">{isJelena ? ADVISOR.office : copy.farm(g.farmNumber)}</span>
           </div>
-          <Segmented label={copy.language} value={lang} onChange={setLang} options={[{ value: 'sr', label: 'Srpski' }, { value: 'en', label: 'English' }]} />
-          {lang === 'sr' && <p className="hint" lang="sr" role="status">{copy.serbian}</p>}
           <button
             type="button"
-            className="menu-row phone-only"
+            className={isJelena ? 'menu-row phone-only' : 'menu-row'}
             onClick={() => {
               close()
               onHelp()
@@ -149,11 +115,15 @@ function ContextBar() {
   )
 }
 
-/** The same header for both of them: who GSA is, the one date, help and who is signed in. */
+/** The same header for both of them: who GSA is, the way to hand over a question (Jelena has help there), and who is signed in. */
 export function Header({ screen, brandProps }: { screen: string; brandProps: HTMLAttributes<HTMLAnchorElement> }) {
   const { state } = useApp()
   const [help, setHelp] = useState(false)
-  const opener = useRef<HTMLButtonElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const openHelp = () => {
+    opener.current = document.activeElement as HTMLElement
+    setHelp(true)
+  }
   const isJelena = state.role === 'advisor'
   const desk = screen === 'queue' || screen === 'farmers'
   return (
@@ -164,11 +134,14 @@ export function Header({ screen, brandProps }: { screen: string; brandProps: HTM
         </a>
         {isJelena && <AdvisorTabs screen={screen} />}
         <div className="topbar-end">
-          {!isJelena && !state.answers.submittedAt && <DeadlineChip />}
-          <Button ref={opener} variant="ghost" className="help-button" aria-haspopup="dialog" aria-expanded={help} onClick={() => setHelp(true)}>
-            <Icon name="help" size="sm" /> {copy.help}
-          </Button>
-          <Account onHelp={() => setHelp(true)} />
+          {isJelena ? (
+            <Button variant="ghost" className="help-button" aria-haspopup="dialog" aria-expanded={help} onClick={openHelp}>
+              <Icon name="help" size="sm" /> {copy.help}
+            </Button>
+          ) : (
+            screen !== 'signed-out' && <AskHeader />
+          )}
+          <Account onHelp={openHelp} />
         </div>
       </div>
       {isJelena && !desk && <ContextBar />}

@@ -10,7 +10,6 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { Toast, type ToastKind } from '../ui/Toast'
 import { UNDOABLE } from '../state/store'
 import { useApp } from './AppContext'
-import { Evidence } from './Evidence'
 import { nextActionLabel } from './ReadinessBar'
 import { MapFacts, MapReviewButton, TaskBody, taskSummary } from './TaskBodies'
 import { taskIcon } from './taskIcon'
@@ -45,10 +44,8 @@ function NextAction({ flow }: { flow: Flow }) {
         <div className="next-titles">
           {task.kind === 'change' && <Note kind="ai" />}
           <h3 id="next-title" tabIndex={-1}>{heading}</h3>
-          {/* Where the question comes from, before he answers it: a record, or only what the photo suggests. */}
-          {task.kind === 'change' && <Evidence id={task.id} />}
-          {/* A road he gave up has its outcome as facts under the map, so the line isn't said twice. */}
-          {isMapTask(task.id) && !(task.id === 'field_road' && task.status === 'complete') && <p className="next-lead">{taskSummary(task.id, derived, state)}</p>}
+          {/* What the photo and the records show is on the map itself; once he has answered, his answer is said here (the road's as facts under its map). */}
+          {!needsHim && isMapTask(task.id) && !(task.id === 'field_road' && task.status === 'complete') && <p className="next-lead">{taskSummary(task.id, derived, state)}</p>}
         </div>
         <MapReviewButton id={task.id} />
       </div>
@@ -97,11 +94,11 @@ function StepDone({ flow }: { flow: Flow }) {
               <div className="resolved-text">
                 <div className="resolved-head">
                   <strong>{name}</strong>
-                  <StatusBadge mark={t.mark} />
+                  <StatusBadge mark={t.mark} iconOnly />
                 </div>
                 {facts ? <MapFacts id="field_road" /> : <span className="hint">{taskSummary(t.id, derived, state)}</span>}
               </div>
-              <Button onClick={() => flow.show(t.id)}>
+              <Button size="small" onClick={() => flow.show(t.id)}>
                 {en.change}
                 <VisuallyHidden>: {name}</VisuallyHidden>
               </Button>

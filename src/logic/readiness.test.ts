@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Action } from '../state/actions'
-import { daysLeft, outstanding, stoppers } from './readiness'
+import { outstanding, stoppers } from './readiness'
 import { ready, run } from './testUtils'
 
 describe('application state', () => {
@@ -16,7 +16,7 @@ describe('application state', () => {
     expect(run('second_year').list.todo).toHaveLength(9)
   })
 
-  it('one thing to fix never reads as the only thing left', () => {
+  it('what is wrong and what is left to check are counted apart', () => {
     // The blurry receipt is the one error; everything he hasn't answered still counts.
     expect(outstanding(run('second_year').report)).toEqual({ left: 9, fix: 1 })
     expect(outstanding(run('second_year', ...ready).report)).toEqual({ left: 0, fix: 0 })
@@ -47,12 +47,6 @@ describe('application state', () => {
 
   it('submitted after submit', () => {
     expect(run('second_year', ...ready, { type: 'sign_declarations', signed: true }, { type: 'submit' }).readiness.state).toBe('submitted')
-  })
-
-  it('days left is the difference between two dates: 0 on the last day, below 0 after it', () => {
-    expect(daysLeft('2026-04-28', '2026-05-26')).toBe(28)
-    expect(daysLeft('2026-05-26', '2026-05-26')).toBe(0)
-    expect(daysLeft('2026-06-01', '2026-05-26')).toBe(-6)
   })
 })
 

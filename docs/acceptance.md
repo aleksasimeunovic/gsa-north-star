@@ -17,7 +17,7 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 
 | # | Where |
 |---|---|
-| P1 | Header: days left to apply (design note: EU mandate on the river field). |
+| P1 | One application a year; the deadline is on the receipt (design note: EU mandate on the river field). |
 | P2 | Scenario "Second year, not renewed": renewal comes first; after it, "You're an active farmer. Next: your application." The receipt is unmistakable. |
 | P3 | Every change brings the record in, and every map shows the photo's date; what's unchanged is reused without asking. |
 | P4 | Real satellite maps in plain words; no plots; a key only on request; a line explains itself where it stops. |
@@ -65,7 +65,7 @@ Where each problem and each item in CLAUDE.md section 13 can be checked. Start f
 
 ## Assumptions and placeholders
 
-- Prototype clock: today is 28 April 2026 (28 days left).
+- Prototype clock: today is 28 April 2026.
 - Placeholders: receipt file names and dates, reference numbers, plot outlines, Dedovina's owner on the land registry (Radomir Dragović) and its record date (15 September 1994), the evidence dates (satellite photo 21 April 2026, land map 16 March 2026).
 - Assumptions to confirm with the ministry: awaiting verification doesn't block submission; amending until the national deadline; after "the same as the rest of the field" the state may still check it; the meadow must be mowed or grazed at least once this year, checked by satellite (no date invented); household pigs need no declaration; a field waiting for the land registry to change its owner keeps counting.
 - Design assumptions until validated (round 16): snapping within 6 m; the 0.10 ha minimum part; touch distances (a press 24 px from the line takes it, handles answer in 56 px); the registered area counts while the land registry checks an edge past the farmland. Whether Milan can drag the line on his own phone without panning the map needs testing with farmers.
