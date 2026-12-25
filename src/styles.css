@@ -319,6 +319,8 @@ button.drawer-row:hover { background: var(--hover); }
 .map-frame[data-mode='explore'] .farm-map, .farm-map[data-mode='draw'] { height: clamp(260px, 42vh, 520px); touch-action: none; }
 @media (min-width: 768px) { .map-frame[data-mode='explore'] .farm-map, .farm-map[data-mode='draw'] { height: clamp(320px, 50vh, 560px); } }
 @media (min-width: 1024px) { .map-frame[data-mode='preview'] .farm-map { height: 300px; } }
+/* Asked right under its map: on a phone the picture gives way, so every answer is in view */
+@media (max-width: 639px) { .map-figure:has(+ [role='group']) .farm-map { height: 188px; } .map-stage[data-answering]:not([data-working]) .ol-scale-line { display: none; } }
 .farm-map[data-loading] { display: flex; align-items: center; justify-content: center; color: var(--on-inverse); font-size: 0.875rem; }
 .farm-map:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .farm-map .ol-zoom { top: 12px; left: 12px; display: flex; flex-direction: column; gap: var(--gap-inline); }
@@ -490,6 +492,11 @@ button.drawer-row:hover { background: var(--hover); }
   .map-stage[data-working] { position: relative; flex: 1; min-height: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; margin-inline: calc(-1 * var(--page-gutter)); }
   .map-stage[data-working] .map-stage-map { flex: 1; height: auto; min-height: 60dvh; margin-bottom: calc(var(--sheet) - var(--space-4)); }
   .map-stage[data-working] .map-stage-panel { position: absolute; z-index: 5; inset: auto 0 0; height: var(--sheet); overflow: hidden; gap: var(--space-4); padding: 0 var(--stage-pad) var(--space-3); border: 0; border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -4px 20px rgb(0 0 0 / 0.14); }
+  /* A step he reads and answers: the sheet is as tall as what it says, and the map takes the rest */
+  .map-stage[data-working][data-answering] .map-stage-map { flex: 1 1 0; height: auto; min-height: 200px; margin-bottom: calc(-1 * var(--space-4)); }
+  .map-stage[data-working][data-answering] .map-stage-panel { position: relative; flex: none; height: auto; max-height: 58%; overflow-y: auto; padding: var(--space-4) var(--stage-pad) 0; }
+  .map-stage[data-working][data-answering] .map-stage-panel:not(:has(.stage-action)) { padding-bottom: var(--space-4); }
+  .map-stage[data-working][data-answering] .sheet-handle { display: none; }
   .map-stage[data-working][data-sheet='open'] .map-stage-panel { height: auto; max-height: 62%; overflow-y: auto; }
   .map-stage[data-working] .split-lead { display: block; }
   .sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin-bottom: calc(-1 * var(--space-6)); padding: 0 0 var(--space-4); border: 0; background: none; cursor: pointer; }
@@ -506,6 +513,12 @@ button.drawer-row:hover { background: var(--hover); }
 @media (max-width: 639px) {
   .map-stage-panel { padding: var(--stage-pad) var(--stage-pad) 0; }
   .map-stage-panel .stage-action, .map-stage-panel:not(:has(.stage-action)) { padding-bottom: var(--stage-pad); }
+  /* A question asked beside the map: the panel is as tall as its answers and the map takes what is left, so no answer sits below the fold */
+  .page:has(.map-stage[data-answering]:not([data-working])) { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(var(--bar-h) + var(--space-2)); }
+  .page:has(.map-stage[data-answering]:not([data-working])) .step { flex: 1; display: flex; flex-direction: column; }
+  .map-stage[data-answering]:not([data-working]) { flex: 1; }
+  .map-stage[data-answering]:not([data-working]) .map-stage-map { flex: 1 1 200px; height: auto; min-height: 200px; }
+  .map-stage[data-answering]:not([data-working]) .map-stage-panel { flex: none; gap: var(--space-4); }
 }
 .map-frame[data-fill] { height: 100%; position: relative; }
 .map-frame[data-fill] .farm-map, .map-frame[data-fill] .farm-map[data-mode='draw'] { height: 100%; border-radius: 0; }

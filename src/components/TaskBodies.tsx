@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { draw, en, formatDate, formatDateYear, formatDinars, formatHa, home, map, tasks, settled, upload } from '../copy/en'
+import { draw, en, formatDate, formatDateYear, formatDinars, formatHa, home, map, split, tasks, settled, upload } from '../copy/en'
 import type { FieldId, Polygon } from '../data/scenarios'
 import { milanCaseState, milanOutcome } from '../logic/advisor'
 import { isMapChange, type Task, type TaskId } from '../logic/application'
@@ -21,6 +21,7 @@ import { Note } from '../ui/Note'
 import { StageAction } from '../ui/MapStage'
 import { ChoiceButtons } from '../ui/ChoiceButtons'
 import { useApp, type AppCtx } from './AppContext'
+import { openToEdit } from './YardTool'
 import { MeasuresBody, measureSummary } from './MeasureBodies'
 import { AddedBody, BoughtBody, fieldLine } from './NewField'
 
@@ -277,6 +278,26 @@ export function MapFacts({ id }: { id: 'field_river' | 'field_road' }) {
   return null
 }
 
+/** Is the strip road, and what a yes does to the field and the payment: the same question on the card and on the map. */
+export function RoadQuestion({ onChoose }: { onChoose: (v: YesNo | 'edit') => void }) {
+  const { derived } = useApp()
+  const field = derived.scenario.fields.find((f) => f.id === 'road')!
+  const ha = field.signal?.kind === 'road_strip' ? field.signal.stripHa : 0
+  const r = tasks.road
+  return (
+    <ChoiceButtons
+      legend={r.question}
+      hint={r.ifYes(formatHa(field.areaHa), formatHa(roundHa(field.areaHa - ha)), about(impactOf(derived.scenario, ha, 'road_took_area').amountDinars))}
+      options={[
+        { value: 'yes' as const, label: split.check.yes },
+        { value: 'edit' as const, label: split.check.no, icon: 'edit' as const },
+        { value: 'no' as const, label: r.no },
+      ]}
+      onChoose={onChoose}
+    />
+  )
+}
+
 /**
  * He says the land map is wrong about the strip. Both areas side by side, who settles it, what he has
  * to do and what happens next, in the same words as the herd. The rule is an assumption.
@@ -323,10 +344,11 @@ export function MapLink({ id, onOpen, children }: { id: 'field_river' | 'field_r
 
 /**
  * A change on the land shows the place, not a description: a still picture of the satellite photo with
- * what changed highlighted, the facts, and one way in: review the boundary on the map.
+ * what changed highlighted. The river field is answered on the map, where the line is; the road's one question is
+ * answered here, and the picture still opens the large map.
  */
 function MapChangeCard({ id }: { id: 'field_river' | 'field_road' }) {
-  const { derived, state, go } = useApp()
+  const { derived, state, go, dispatch } = useApp()
   const fieldId = id.slice(6) as FieldId
   const item = itemOf(derived, id)
   const unanswered = item.detail.endsWith('_unanswered')
@@ -346,8 +368,18 @@ function MapChangeCard({ id }: { id: 'field_river' | 'field_road' }) {
           </Suspense>
         </MapLink>
       </figure>
-      {/* The strip's size and what it does to the payment, before he answers and after: plain facts. */}
-      {(unanswered || (id === 'field_road' && item.status === 'complete')) && <MapFacts id={id} />}
+      {/* A yes or a no needs no other screen: the road's question is asked right under its map. */}
+      {id === 'field_road' && unanswered && (
+        <RoadQuestion
+          onChoose={(v) => {
+            if (v !== 'edit') return dispatch({ type: 'answer_road', answer: v })
+            openToEdit()
+            go('review', id)
+          }}
+        />
+      )}
+      {/* The strip's size and what it does to the payment, once he has answered: plain facts. */}
+      {id === 'field_road' && item.status === 'complete' && <MapFacts id={id} />}
       {id === 'field_road' && item.status === 'awaiting_verification' && <RoadDispute />}
       {id !== 'field_road' && item.status === 'awaiting_verification' && (
         <>
@@ -382,6 +414,8 @@ export function MapReviewButton({ id }: { id: TaskId }) {
   }
   if (id !== 'field_river' && id !== 'field_road') return null
   const item = itemOf(derived, id)
+  // The road is answered on its card, so the way to the map is the picture.
+  if (item.detail === 'road_unanswered') return null
   const action = item.detail === 'river_needs_split' ? tasks.reviewSplit : tasks.review
   return (
     <Button variant={item.status === 'action_required' ? 'primary' : 'secondary'} onClick={() => go('review', id)}>

@@ -447,6 +447,7 @@ export const tasks = {
     area: (from: string, to: string) => `${from} becomes ${to}`,
     payment: (about: string) => `About ${about} less`,
     question: 'Is this strip road now?',
+    ifYes: (from: string, to: string, about: string) => `If it is, ${from} becomes ${to}, about ${about} less`,
     yes: "Yes, it's road now",
     no: "None of it is road, it's still my field",
     moved: 'Yes, but I moved its edge',

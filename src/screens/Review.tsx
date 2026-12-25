@@ -9,7 +9,7 @@ import { gsaSplit } from '../logic/farm'
 import { forgetSplitStart, splitStart } from '../state/recording'
 import { useYardDraft, YardIsland } from '../components/YardTool'
 import { roundHa } from '../logic/geometry'
-import { FarmMap, MapFacts, MapFallback, RoadDispute, mapContext, taskSummary } from '../components/TaskBodies'
+import { FarmMap, MapFallback, RoadDispute, RoadQuestion, mapContext, taskSummary } from '../components/TaskBodies'
 import type { Flow } from '../components/useApplicationFlow'
 import type { YesNo } from '../state/actions'
 import { Button } from '../ui/Button'
@@ -332,19 +332,10 @@ function RoadReview({ onAnswer, head }: BodyProps) {
       ) : (
         <>
           {head}
-          {asking && <MapFacts id="field_road" />}
           {asking ? (
             <StageAction>
-              {/* Three answers of one weight, as for the house and yard. None of it road keeps him here, to see who settles it. */}
-              <ChoiceButtons
-                legend={r.question}
-                options={[
-                  { value: 'yes' as const, label: split.check.yes },
-                  { value: 'edit' as const, label: split.check.no, icon: 'edit' as const },
-                  { value: 'no' as const, label: r.no },
-                ]}
-                onChoose={(v) => (v === 'edit' ? d.setEditing(true) : save(v))}
-              />
+              {/* None of it road keeps him here, to see who settles it. */}
+              <RoadQuestion onChoose={(v) => (v === 'edit' ? d.setEditing(true) : save(v))} />
             </StageAction>
           ) : (
             <AnswerLine legend={r.question} answer={answer} onChange={() => setAsking(true)} />

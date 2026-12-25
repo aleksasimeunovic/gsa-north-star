@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fieldEdit, formatHa } from '../copy/en'
 import type { Point, Polygon } from '../data/scenarios'
 import { outlinePath, pullOutline, removeCorner, sameLine, scaledHa, snapToAny, stripProblem, tidyOutline, yardHa, yardProblem, type YardProblem } from '../logic/geometry'
@@ -6,6 +6,12 @@ import { VisuallyHidden } from '../ui/Layout'
 import { EditTools, MapStatus, RemoveHint, SnapStatus } from '../ui/MapTools'
 
 const STEP_M = 1
+
+/** "No, I need to change it" answered on the road's card: the map opens with the strip ready to move, once. */
+let editNext = false
+export const openToEdit = () => {
+  editNext = true
+}
 const ARROWS: Record<string, Point> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } }
 
 /**
@@ -31,7 +37,10 @@ export function useYardDraft(field: Polygon, recordHa: number, start: Polygon, k
   // Where he tried to take it past the field: shown in red while he holds it there.
   const [tried, setTried] = useState<Polygon | null>(null)
   // Confirm first: he edits only once he says GSA's outline is wrong.
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(kind === 'road' && editNext)
+  useEffect(() => {
+    if (kind === 'road') editNext = false
+  }, [kind])
   const cur = useRef(yard)
   cur.current = yard
 

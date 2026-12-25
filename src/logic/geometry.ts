@@ -49,6 +49,20 @@ export function topEdgeAt(poly: Polygon, x: number): number {
   return top
 }
 
+/** Whether a box (a label on the map) touches a shape: a corner of one inside the other, or two edges crossing. */
+export function boxTouches(b: { l: number; r: number; t: number; b: number }, poly: Polygon): boolean {
+  const box: Polygon = [{ x: b.l, y: b.t }, { x: b.r, y: b.t }, { x: b.r, y: b.b }, { x: b.l, y: b.b }]
+  if (poly.some((p) => p.x >= b.l && p.x <= b.r && p.y >= b.t && p.y <= b.b) || box.some((p) => pointInPolygon(p, poly))) return true
+  const side = (p: Point, q: Point, r: Point) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
+  return poly.some((p, i) => {
+    const q = poly[(i + 1) % poly.length]
+    return box.some((c, k) => {
+      const d = box[(k + 1) % 4]
+      return side(p, q, c) !== side(p, q, d) && side(c, d, p) !== side(c, d, q)
+    })
+  })
+}
+
 export type PartName = 'top' | 'bottom' | 'left' | 'right'
 
 /** Name the two parts as he sees them on the map, not as A and B. */

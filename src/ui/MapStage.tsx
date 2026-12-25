@@ -37,11 +37,14 @@ const WorkingContext = createContext(false)
 /** Where the bottom bar takes the action while he works on a map with his thumb. */
 export const BAR_SLOT = 'bar-action'
 
-/** What the panel's question is for: pinned to the bottom of the panel or card it sits in. */
-export function StageAction({ children }: { children: ReactNode }) {
+/**
+ * What the panel's question is for: pinned to the bottom of the panel or card it sits in. `inPanel`: several
+ * answers stay under their question on a phone too, where the bar would have no room for them.
+ */
+export function StageAction({ children, inPanel }: { children: ReactNode; inPanel?: boolean }) {
   const phone = usePhone()
   const working = useContext(WorkingContext)
-  const inBar = phone && working
+  const inBar = phone && working && !inPanel
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useEffect(() => setSlot(inBar ? document.getElementById(BAR_SLOT) : null), [inBar])
   if (inBar) return slot ? createPortal(children, slot) : null

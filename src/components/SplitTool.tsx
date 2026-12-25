@@ -384,7 +384,7 @@ export function LineStep({ d, title, onNext }: { d: SplitDraft; title: string; o
           {r && <Text variant="secondary">{areas}</Text>}
           <Evidence id="field_river" />
         </PanelHead>
-        <StageAction>
+        <StageAction inPanel>
           <ChoiceButtons
             legend={copy.check.question}
             quiet

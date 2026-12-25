@@ -19,7 +19,7 @@ import VectorSource from 'ol/source/Vector'
 import XYZ from 'ol/source/XYZ'
 import { en, formatDate, formatHa, map as copy } from '../../copy/en'
 import type { FieldId, Point, Polygon, Scenario } from '../../data/scenarios'
-import { bounds, centroid, pointInPolygon, topEdgeAt } from '../../logic/geometry'
+import { bounds, boxTouches, centroid, pointInPolygon, topEdgeAt } from '../../logic/geometry'
 import { fromMercator, toMercator } from '../../logic/geo'
 import { Style } from 'ol/style'
 import { hatch, mapStyle, type MapRole } from '../../ui/mapStyles'
@@ -111,8 +111,12 @@ export function inside(poly: Polygon): Point {
   return pointInPolygon(c, poly) ? c : { x, y }
 }
 
-/** Hides every label that touches a more important one, or the map's own buttons. */
-function arrangeLabels(viewport: HTMLElement) {
+/**
+ * Hides every label that touches a more important one, or the map's own buttons. `keepClear`: the land he is asked
+ * about, in the viewport's pixels, which no field's name may cover.
+ */
+function arrangeLabels(viewport: HTMLElement, keepClear: Polygon[]) {
+  const o = viewport.getBoundingClientRect()
   const box = (el: Element, pad: number) => {
     const r = el.getBoundingClientRect()
     return { l: r.left - pad, r: r.right + pad, t: r.top - pad, b: r.bottom + pad, w: r.width }
@@ -123,7 +127,8 @@ function arrangeLabels(viewport: HTMLElement) {
     .filter((x) => x.b.w > 4)
     .sort((x, y) => y.rank - x.rank)
   const clash = all.map((x) => {
-    const hit = taken.some((t) => x.b.l < t.r && x.b.r > t.l && x.b.t < t.b && x.b.b > t.t)
+    const own = { l: x.b.l - o.left, r: x.b.r - o.left, t: x.b.t - o.top, b: x.b.b - o.top }
+    const hit = taken.some((t) => x.b.l < t.r && x.b.r > t.l && x.b.t < t.b && x.b.b > t.t) || (x.rank === LABEL.name && keepClear.some((p) => boxTouches(own, p)))
     if (!hit) taken.push(x.b)
     return hit
   })
@@ -222,6 +227,7 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
 
   // What changed, in place: the satellite flag, the road strip.
   const signal = focused?.signal
+  const asked: Polygon[] = []
   let flagChip: Overlay | null = null
   if (signal?.kind === 'satellite_difference') {
     if (!opts.done) {
@@ -240,8 +246,10 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     // His own outline of the road, once he gave one; otherwise the land map's.
     const strip = opts.roadStrip ?? { polygon: signal.stripPolygon, ha: signal.stripHa }
     shape(strip.polygon, 'strip')
+    asked.push(strip.polygon)
     const b = bounds(strip.polygon)
-    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 16 }, copy.strip(formatHa(strip.ha), formatDate(signal.seen)), LABEL.asked)
+    // Its own label stands clear above it, so the strip itself is never covered.
+    chip({ x: (b.minX + b.maxX) / 2, y: b.minY - 3 }, copy.strip(formatHa(strip.ha), formatDate(signal.seen)), LABEL.asked, true)
   }
 
   const extentOf = (polys: Polygon[]) => boundingExtent(polys.flat().map(coord))
@@ -303,7 +311,10 @@ export function createFarmMap(target: HTMLElement, s: Scenario, opts: FarmMapOpt
     if (arranging) return
     arranging = requestAnimationFrame(() => {
       arranging = 0
-      arrangeLabels(map.getViewport())
+      arrangeLabels(
+        map.getViewport(),
+        asked.map((p) => p.map((q) => map.getPixelFromCoordinate(coord(q))).filter(Boolean).map(([x, y]) => ({ x, y }))),
+      )
     })
   })
   if (neighbourName && opts.interactive) {
