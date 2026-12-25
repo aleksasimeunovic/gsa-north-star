@@ -73,6 +73,7 @@ function Part({ step, onPick }: { step: Step; onPick: (id: TaskId) => void }) {
 /** Where the part stands, in the same words and marks as the stepper. */
 function PartState({ step }: { step: Step }) {
   const mark = stepMark(step)
-  return <StatusBadge mark={mark}>{steps.status(mark, step.left)}</StatusBadge>
+  // The same fix is a row under its own part, so here the part only points to it.
+  return <StatusBadge mark={mark}>{step.fixIn && step.left === 0 ? steps.fixIn(steps.name[step.fixIn]) : steps.status(mark, step.left, step.errors)}</StatusBadge>
 }
 

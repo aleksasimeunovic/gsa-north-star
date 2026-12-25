@@ -54,8 +54,10 @@ export interface Step {
   /** How many tasks in this part still need him (to do or to fix). */
   left: number
   waiting: number
-  /** Something in this part is wrong and must be fixed. */
+  /** Things in this part that are wrong and must be fixed, its own and any another part holds. */
   errors: number
+  /** A fix this part waits for that is listed in another part, such as the receipt an incentive needs. */
+  fixIn?: StepId
 }
 
 export interface ApplicationList {
@@ -142,14 +144,19 @@ export function applicationList(s: Scenario, a: Answers, items: Item[]): Applica
 
   const todo = sorted.filter((t) => t.status === 'action_required')
   const next = a.submittedAt ? null : (todo[0]?.id ?? 'submit')
+  // An incentive he applied for can't be paid on a receipt GSA can't read, so its part isn't done either. The
+  // receipt stays one task, in Documents, so nothing is counted twice.
+  const receiptToFix = items.some((i) => i.id === 'receipts' && i.problem) && needsReceipts(s, a)
   const steps: Step[] = STEPS.map((id) => {
     const tasks = sorted.filter((t) => t.step === id)
+    const borrowed = id === 'measures' && receiptToFix
     return {
       id,
       tasks,
       left: tasks.filter((t) => t.status === 'action_required').length,
       waiting: tasks.filter((t) => t.status === 'awaiting_verification').length,
-      errors: tasks.filter((t) => t.mark === 'error').length,
+      errors: tasks.filter((t) => t.mark === 'error').length + (borrowed ? 1 : 0),
+      ...(borrowed ? { fixIn: 'documents' as const } : {}),
     }
   }).filter((st) => st.tasks.length > 0 || st.id === 'submit')
   return {
@@ -160,6 +167,9 @@ export function applicationList(s: Scenario, a: Answers, items: Item[]): Applica
     steps,
   }
 }
+
+/** Whether an incentive he ticked is justified with his input receipts. */
+const needsReceipts = (s: Scenario, a: Answers) => s.measures.some((m) => a.measures.chosen.includes(m.id) && m.requirements.some((r) => r.id === 'receipts'))
 
 export const allTasks = (l: ApplicationList) => [...l.todo, ...l.waiting, ...l.done]
 

@@ -24,7 +24,7 @@ export function Stepper({ flow, onStep = flow.goStep }: { flow: Flow; onStep?: (
   const stateOf = (s: Step) => {
     if (s.id === 'submit') return { mark: ready ? ('done' as const) : null, text: ready ? copy.ready : copy.notReady }
     const mark = stepMark(s)
-    return { mark, text: copy.status(mark, s.left) }
+    return { mark, text: copy.status(mark, s.left, s.errors) }
   }
   return (
     <nav aria-label={copy.label} className="stepper">

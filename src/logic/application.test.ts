@@ -159,6 +159,22 @@ describe('parts and kinds of work', () => {
   })
 })
 
+describe('an incentive waiting for a clearer receipt', () => {
+  it('its part is not done, and the bar still counts the receipt once', () => {
+    const answered = ready.filter((x) => x.type !== 'attach_document' && x.type !== 'confirm')
+    const d = run('second_year', ...answered)
+    const part = d.list.steps.find((s) => s.id === 'measures')!
+    expect([part.left, part.errors, part.fixIn, stepMark(part)]).toEqual([0, 1, 'documents', 'error'])
+    expect(d.report.errors).toEqual(['receipts'])
+    const fixed = run('second_year', ...ready).list.steps.find((s) => s.id === 'measures')!
+    expect(stepMark(fixed)).toBe('done')
+  })
+  it('an incentive that needs no receipts is done', () => {
+    const d = run('second_year', { type: 'choose_measures', chosen: ['cows_raising_calves'] })
+    expect(stepMark(d.list.steps.find((s) => s.id === 'measures')!)).toBe('done')
+  })
+})
+
 describe('step marks', () => {
   const step = (id: Step['id'], left: number, o: { waiting?: number; errors?: number } = {}): Step => ({ id, tasks: [], left, waiting: o.waiting ?? 0, errors: o.errors ?? 0 })
   it('says where a part stands whether or not it is open: the worst thing in it', () => {

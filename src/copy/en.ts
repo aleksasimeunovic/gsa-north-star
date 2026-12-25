@@ -203,6 +203,7 @@ export const opening = {
     field_road: `The road strip on ${FIELD_NAMES.road}`,
     field_bought: 'The parcel you bought',
     field_upper: `Who owns ${FIELD_NAMES.upper}`,
+    measures: 'Your incentives',
     receipts: 'A clearer diesel receipt',
   } as Record<string, string>,
   questions: (n: number) => `${n} questions`,
@@ -210,8 +211,7 @@ export const opening = {
   and: 'and',
   fields: (n: number) => `${n} unchanged fields:`,
   details: 'Your name and address:',
-  incentives: (n: number) => `Last year's ${n} incentives:`,
-  incentivesReady: 'ready to apply for again',
+  incentives: (n: number) => `Last year's ${n} are ready to apply for again`,
   start: (what: string) => `Start: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   continue: (step: string) => `Continue: ${step}`,
 }
@@ -513,6 +513,7 @@ export const tasks = {
     chosen: (n: number, fit: number) => `${n} of ${fit} chosen`,
     plant: (ha: string, rate: string, total: string) => `${ha} × ${rate}, about ${total}`,
     cows: (n: number, rate: string, total: string) => `${n} cows that calved × ${rate}, about ${total}`,
+    appliedToFix: (applied: string, fix: string) => `${applied}, ${fix}`,
     appliedFor: (n: number) => (n === 1 ? 'Applied for 1 incentive' : `Applied for ${n} incentives`),
     aboutOpen: (name: string) => `All about ${name}`,
     showMap: 'Show on map',
@@ -788,7 +789,7 @@ export const finish = {
     goTo: (what: string) => `Go to: ${what}`,
     awaitingNote: 'You can still submit',
     checks: {
-      eligibility: 'That you and each incentive is eligible',
+      eligibility: 'That you and each incentive are eligible',
       records: 'Your answers against the registries',
       inspection: 'Some farms are inspected on the ground',
       payment: 'The final amount, which may differ from the estimate',
@@ -1206,7 +1207,9 @@ export const steps = {
   } satisfies Record<StepId, string>,
   of: (i: number, n: number) => `Step ${i} of ${n}`,
   /** Under each part's name in the stepper, the open one included. */
-  status: (mark: Mark, n: number) => (mark === 'todo' ? `${n} to answer` : en.mark[mark]),
+  status: (mark: Mark, left: number, errors: number) => (mark === 'todo' ? en.readiness.headline.todo(left) : mark === 'error' ? en.readiness.headline.fix(errors) : en.mark[mark]),
+  /** On the Summary, where the same fix is already listed under its own part. */
+  fixIn: (step: string) => `To fix in ${step}`,
   ready: 'Ready',
   notReady: 'Not ready',
   left: (id: StepId, n: number) => {

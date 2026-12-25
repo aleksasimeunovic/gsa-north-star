@@ -89,6 +89,9 @@ export function readinessReport(s: Scenario, a: Answers, tasks: Task[], items: I
  */
 export const outstanding = (r: Report) => ({ left: r.errors.length + r.todo.length, fix: r.errors.length })
 
+/** The order he deals with what stops him: what is wrong first, then what he hasn't answered. */
+export const stoppers = (r: Report): TaskId[] => [...r.errors, ...r.todo]
+
 const DAY_MS = 86_400_000
 
 /** Days from today to the closing day, the one count every screen shows: 0 on the last day, below 0 once it has closed. */

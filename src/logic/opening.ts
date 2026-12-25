@@ -44,17 +44,19 @@ export interface Ask {
 
 const RANK: Record<Mark, number> = { error: 0, todo: 1, waiting: 2, done: 3 }
 
+/** Every task he has to answer or fix this year: not a field he added himself, nor a record he asked to be checked. */
+const asksHim = (id: TaskId) => id !== 'calvings' && id !== 'details' && !id.startsWith('added_')
+
 /**
- * What GSA asks him about this year: only what a record or the photo says has changed, in the application's own
- * order. Cattle and pigs are one thing to him, his animals. Choosing incentives is his to decide, not a question
- * GSA has, so it isn't here.
+ * What this year asks of him, in the application's own order: every task the bar counts, so the headline and the
+ * bar never disagree. Cattle and pigs are one row to him, his animals, and the row says it holds two questions.
  */
 export function yearsAsks(s: Scenario, list: ApplicationList): Ask[] {
   const order = list.steps.flatMap((st) => st.tasks.map((t) => t.id))
   const all = allTasks(list)
   const groups: TaskId[][] = []
   for (const id of order) {
-    if (!evidenceFor(s, id) || id === 'calvings') continue
+    if (!asksHim(id)) continue
     const animals = groups.find((g) => g[0] === 'herd' || g[0] === 'pigs')
     if ((id === 'herd' || id === 'pigs') && animals) animals.push(id)
     else groups.push([id])
@@ -64,6 +66,12 @@ export function yearsAsks(s: Scenario, list: ApplicationList): Ask[] {
     const worst = [...tasks].sort((a, b) => RANK[a.mark] - RANK[b.mark])[0]
     return { id: ids[0], tasks: ids, open: tasks.find((t) => t.status === 'action_required')?.id ?? ids[0], mark: worst.mark, evidence: evidenceFor(s, ids[0]) }
   })
+}
+
+/** How many things that is, and how many he has dealt with: counted by question, the way the bar counts them. */
+export function askedOf(list: ApplicationList) {
+  const asked = allTasks(list).filter((t) => asksHim(t.id))
+  return { n: asked.length, answered: asked.filter((t) => t.status !== 'action_required').length }
 }
 
 /** What this year asks nothing about: his fields nothing changed on. */

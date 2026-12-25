@@ -4,7 +4,7 @@ import { useApp } from '../components/AppContext'
 import { taskIcon } from '../components/taskIcon'
 import { evidenceText } from '../components/Evidence'
 import { stepOf } from '../logic/application'
-import { unchangedFields, yearsAsks } from '../logic/opening'
+import { askedOf, unchangedFields, yearsAsks } from '../logic/opening'
 import { steps } from '../copy/en'
 import { EvidenceTag } from '../ui/EvidenceTag'
 import { Icon } from '../ui/Icon'
@@ -18,7 +18,7 @@ export function Opening() {
   const { derived, go } = useApp()
   const { scenario: s, list } = derived
   const asks = yearsAsks(s, list)
-  const answered = asks.filter((a) => a.mark === 'done' || a.mark === 'waiting').length
+  const { n, answered } = askedOf(list)
   const started = list.done.length + list.waiting.length > 0
   const blurry = derived.items.some((i) => i.detail === 'receipts_unreadable')
   const unchanged = unchangedFields(s)
@@ -29,8 +29,8 @@ export function Opening() {
   return (
     <div className="opening">
       <header className="opening-head">
-        <h1 tabIndex={-1}>{copy.title(s.generalData.holder.split(' ')[0], asks.length)}</h1>
-        {started && <p className="hint" role="status">{copy.progress(answered, asks.length)}</p>}
+        <h1 tabIndex={-1}>{copy.title(s.generalData.holder.split(' ')[0], n)}</h1>
+        {started && <p className="hint" role="status">{copy.progress(answered, n)}</p>}
       </header>
       <ol className="opening-list">
         {asks.map((a) => (
@@ -40,15 +40,18 @@ export function Opening() {
               <span className="opening-text">
                 <strong>{a.id === 'receipts' && !blurry ? tasks.title.receipts : copy.ask[a.id]}</strong>
                 {a.evidence && <EvidenceTag kind={a.evidence.kind}>{evidenceText(a.evidence)}</EvidenceTag>}
+                {a.id === 'measures' && a.mark === 'todo' && <span className="hint">{copy.incentives(last.length)}</span>}
               </span>
               <span className="opening-side">
+                {/* One row, two questions: said, so the rows add up to the number in the headline. */}
+                {a.tasks.length > 1 && a.mark !== 'done' && a.mark !== 'waiting' && <span className="hint">{copy.questions(a.tasks.length)}</span>}
                 {/* Before he starts, every row is a question; a mark says only what's different about a row. */}
-                {started || a.mark === 'error' ? (
+                {(started || a.mark === 'error') && (
                   <>
                     <span className="wide-only"><StatusBadge mark={a.mark} /></span>
                     <span className="phone-only"><StatusBadge mark={a.mark} iconOnly /></span>
                   </>
-                ) : a.tasks.length > 1 && <span className="hint">{copy.questions(a.tasks.length)}</span>}
+                )}
               </span>
               <Icon name="disclose" size="sm" />
             </button>
@@ -67,10 +70,6 @@ export function Opening() {
           <li>
             <Icon name="check" size="sm" />
             <span><strong>{copy.details}</strong> {s.generalData.holder}, {s.generalData.place}</span>
-          </li>
-          <li>
-            <Icon name="check" size="sm" />
-            <span><strong>{copy.incentives(last.length)}</strong> {copy.incentivesReady}</span>
           </li>
         </ul>
       </section>

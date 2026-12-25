@@ -128,14 +128,17 @@ export function AfterAnswerToast({ flow, onMap }: { flow: Flow; onMap?: boolean 
     count.current++
   }
   // Work his answer added comes first, so the finish line never moves silently; then a part he finished.
-  const finished = !a ? undefined : derived.list.steps.find((st) => st.id !== 'submit' && st.left === 0 && a.done.some((id) => stepOf(id) === st.id))
+  const finished = !a ? undefined : derived.list.steps.find((st) => st.id !== 'submit' && st.left === 0 && st.errors === 0 && a.done.some((id) => stepOf(id) === st.id))
+  const toFix = derived.list.steps.find((st) => st.fixIn)?.errors ?? 0
   const lines: { kind: ToastKind; title: string }[] = !a ? [] : [
     // On the map he is already inside the work his answer added (the steps say so), so it isn't said twice.
     ...(onMap ? [] : a.more.map(({ work }) => ({ kind: 'added' as const, title: copy.more(tasks.work[work.id]) }))),
     ...a.added.map((id) => ({ kind: 'added' as const, title: copy.more(flow.title(id)) })),
+    // An incentive that still needs something fixed is applied for, not done.
+    ...(toFix && a.done.includes('measures') ? [{ kind: 'added' as const, title: tasks.measures.appliedToFix(taskSummary('measures', derived, state), en.readiness.headline.fix(toFix)) }] : []),
     ...(finished ? [{ kind: 'done' as const, title: home.stepFinished(steps.name[finished.id]) }] : []),
     // A split names what it changed, so the one line he drew is seen carrying through.
-    ...a.done.map((id) => ({ kind: 'done' as const, title: id === 'field_river' && state.answers.river.split ? `${flow.title(id)}: ${taskSummary(id, derived, state)}` : copy.done(flow.title(id)) })),
+    ...a.done.map((id) => ({ kind: 'done' as const, title: (id === 'field_river' && state.answers.river.split) || id === 'measures' ? `${flow.title(id)}: ${taskSummary(id, derived, state)}` : copy.done(flow.title(id)) })),
     // Sent on to someone: said in who acts next, the words Jelena's desk uses too.
     ...a.waiting.map((id) => ({ kind: 'waiting' as const, title: id === 'field_upper' ? `${flow.title(id)}: ${taskSummary(id, derived, state)}` : copy.waiting(flow.title(id)) })),
     ...a.removed.map(({ work }) => ({ kind: 'removed' as const, title: copy.removed(tasks.work[work.id]) })),

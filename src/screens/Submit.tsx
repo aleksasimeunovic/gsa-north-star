@@ -4,10 +4,11 @@ import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
 import { EstimateBlock } from '../components/EstimateBlock'
 import { PartSummary } from '../components/PartSummary'
-import { readinessDetail, readinessTone } from '../components/ReadinessBar'
+import { nextActionLabel, readinessDetail, readinessTone } from '../components/ReadinessBar'
 import { UnchangedReview } from '../components/UnchangedReview'
 import { setFromSummary } from '../components/fromSummary'
 import type { Flow } from '../components/useApplicationFlow'
+import { stoppers } from '../logic/readiness'
 import { STATE_CHECKS, submitCheck } from '../logic/submit'
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
@@ -26,7 +27,8 @@ export function SubmitStep({ flow }: { flow: Flow }) {
   const { readiness } = derived
   const signed = state.answers.declarationsSigned
   const check = submitCheck(readiness, signed)
-  const left = derived.list.todo.map((t) => t.id)
+  // What is wrong comes before what he hasn't answered, so the button never walks past the blocker.
+  const left = stoppers(derived.report)
   const [unsigned, setUnsigned] = useState(false)
   /** A submitted application he opened again: he sends changes, not a new application. */
   const amending = !!state.sent
@@ -98,7 +100,7 @@ export function SubmitStep({ flow }: { flow: Flow }) {
         back={flow.back && { label: bar.back, onClick: flow.back }}
         forward={
           left.length > 0
-            ? { label: finish.submit.goTo(flow.title(left[0])), onClick: () => goTo(left[0]) }
+            ? { label: derived.report.errors.length ? nextActionLabel(left[0], derived.items) : finish.submit.goTo(flow.title(left[0])), onClick: () => goTo(left[0]) }
             : {
                 label: amending ? finish.amend.send : finish.submit.button,
                 // Never a grey button with no reason: unsigned, it takes him to the declaration and says why.

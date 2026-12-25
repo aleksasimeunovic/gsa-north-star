@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Action } from '../state/actions'
-import { daysLeft, outstanding } from './readiness'
+import { daysLeft, outstanding, stoppers } from './readiness'
 import { ready, run } from './testUtils'
 
 describe('application state', () => {
@@ -62,6 +62,10 @@ describe('readiness verdict', () => {
     expect(r.verdict).toBe('blocked')
     expect(r.todo).toHaveLength(8)
     expect(r.errors).toEqual(['receipts'])
+  })
+
+  it('what is wrong comes before what he has not answered', () => {
+    expect(stoppers(run('second_year').report).slice(0, 2)).toEqual(['receipts', 'bank'])
   })
 
   it('a ruled-out incentive is an error', () => {

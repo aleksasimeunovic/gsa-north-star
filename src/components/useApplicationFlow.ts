@@ -57,7 +57,7 @@ export function useApplicationFlow(target: string | null) {
   const current = list.steps[index]
   const inStep = (id: TaskId | null) => !!id && current.tasks.some((t) => t.id === id)
   const stepTodo = current.tasks.filter((t) => t.status === 'action_required')
-  const focus: Focus = submitted ? null : current.id === 'submit' ? 'submit' : inStep(held) ? held : inStep(open) ? open : (stepTodo[0]?.id ?? null)
+  const focus: Focus = submitted ? null : current.id === 'submit' ? 'submit' : inStep(held) ? held : inStep(open) ? open : (stepTodo[0]?.id ?? (current.fixIn ? 'measures' : null))
   const focusTask = all.find((t) => t.id === focus)
   const prevStep = index > 0 ? list.steps[index - 1] : undefined
   /** The next part that still needs him, coming back round to one he skipped, then check and submit. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { evidenceFor, unchangedFields, yearsAsks } from './opening'
+import { askedOf, evidenceFor, unchangedFields, yearsAsks } from './opening'
+import { outstanding } from './readiness'
 import { ready, run } from './testUtils'
 
 const asks = (...a: Parameters<typeof run>) => {
@@ -8,19 +9,27 @@ const asks = (...a: Parameters<typeof run>) => {
 }
 
 describe('what this year asks him about', () => {
-  it('seven things on arrival, his animals as one with two questions', () => {
+  it('eight rows on arrival, his animals as one with two questions', () => {
     const a = asks('second_year')
-    expect(a.map((x) => x.id)).toEqual(['bank', 'herd', 'field_river', 'field_road', 'field_bought', 'field_upper', 'receipts'])
+    expect(a.map((x) => x.id)).toEqual(['bank', 'herd', 'field_river', 'field_road', 'field_bought', 'field_upper', 'measures', 'receipts'])
     expect(a[1].tasks).toEqual(['herd', 'pigs'])
-    expect(a[6].mark).toBe('error')
+    expect(a[7].mark).toBe('error')
   })
   it('a row opens its first question still waiting for him', () => {
     const a = asks('second_year', { type: 'answer_herd', answer: 'yes' })
     expect(a[1]).toMatchObject({ open: 'pigs', mark: 'todo' })
   })
-  it('stays seven once everything is answered', () => {
+  it('the headline counts the same things as the bar, before and after he starts', () => {
+    const d = run('second_year')
+    expect(askedOf(d.list)).toEqual({ n: 9, answered: 0 })
+    expect(outstanding(d.report).left).toBe(9)
+    const later = run('second_year', { type: 'answer_herd', answer: 'yes' }, { type: 'answer_bank', answer: 'yes' })
+    expect(askedOf(later.list)).toEqual({ n: 9, answered: 2 })
+    expect(outstanding(later.report).left).toBe(7)
+  })
+  it('stays the same once everything is answered', () => {
     const a = asks('second_year', ...ready)
-    expect(a).toHaveLength(7)
+    expect(a).toHaveLength(8)
     expect(a.every((x) => x.mark === 'done')).toBe(true)
   })
   it('only the photo is a suspicion; everything else is a record with its date', () => {
