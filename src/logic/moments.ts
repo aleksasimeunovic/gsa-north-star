@@ -1,6 +1,7 @@
 import { SCENARIOS, type Point } from '../data/scenarios'
 import type { Action, AppState, Role } from '../state/actions'
 import { fresh, reducer } from '../state/store'
+import { drawnHa } from './drawing'
 import { gsaSplit } from './farm'
 
 /**
@@ -13,6 +14,8 @@ export type MomentId =
   | 'road_no'
   | 'incentives'
   | 'ready'
+  | 'ready_warnings'
+  | 'before_submit'
   | 'receipt'
   | 'amend'
   | 'review'
@@ -42,7 +45,7 @@ export const MOMENT_GROUPS = [
   { id: 'line', moments: ['review', 'precision', 'recovery', 'consequences'] },
   { id: 'draw', moments: ['add_field', 'take_farmland', 'draw_live', 'draw_outside', 'draw_finish', 'draw_lost', 'overlap_neighbour'] },
   { id: 'incentives', moments: ['incentives'] },
-  { id: 'submit', moments: ['ready', 'receipt', 'amend'] },
+  { id: 'submit', moments: ['ready', 'ready_warnings', 'before_submit', 'receipt', 'amend'] },
   { id: 'handoff', moments: ['service_milan', 'service_jelena', 'service_upload', 'service_refer', 'service_outcome'] },
 ] as const satisfies { id: string; moments: MomentId[] }[]
 export type MomentGroupId = (typeof MOMENT_GROUPS)[number]['id']
@@ -62,7 +65,11 @@ export interface FieldStart {
 /** Where the river field's review opens: GSA's line to confirm, the editor, or what the split changes. */
 export type SplitStart = 'edit' | 'effects'
 
+/** Where the Summary opens: at the last check, over the page. */
+export type SubmitStart = 'before'
+
 export interface Moment {
+  submit?: SubmitStart
   state: AppState
   /** The screen to open, as the hash route. */
   route: string
@@ -106,9 +113,18 @@ const allAnswered: Action[] = [
   { type: 'confirm', what: 'receipts' },
 ]
 
+/** Ready with two warnings: the road strip he disagrees with, and a field that overlaps his neighbour's. Dedovina is settled. */
+const withWarnings: Action[] = [
+  ...allAnswered,
+  { type: 'answer_road', answer: 'no' },
+  { type: 'save_field', field: { id: 'warned', landId: 'drawn', polygon: overNeighbour, areaHa: drawnHa(overNeighbour), name: 'Ledina', crop: 'wheat', neighbourHa: 0.06 } },
+  jelena('referred'),
+  { type: 'advisor_act', caseId: 'milan_dedovina', act: 'owner_decided', outcome: 'changed' },
+]
+
 const submitted: Action[] = [...allAnswered, { type: 'answer_road', answer: 'no' }, { type: 'sign_declarations', signed: true }, { type: 'submit' }]
 
-const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart; field?: FieldStart }> = {
+const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; split?: SplitStart; field?: FieldStart; submit?: SubmitStart }> = {
   // What this year asks him about, before the first question.
   opening: { actions: [], route: 'welcome' },
   // 38 in the registry, 41 on his farm: both kept, and who settles it.
@@ -118,6 +134,10 @@ const SPECS: Record<MomentId, { actions: Action[]; route: string; role?: Role; s
   // Land done: last year's incentives first, then the ones GSA recommends with why.
   incentives: { actions: [...landBefore, sentDedovina], route: 'apply/step-measures' },
   ready: { actions: allAnswered, route: 'apply/step-submit' },
+  // Nothing stops him, and two things take money off his payment while they are checked.
+  ready_warnings: { actions: withWarnings, route: 'apply/step-submit' },
+  // The same, signed, at the last check.
+  before_submit: { actions: [...withWarnings, { type: 'sign_declarations', signed: true }], route: 'apply/step-submit', submit: 'before' },
   // Sent with Dedovina and the road strip still waiting on others, then opened again to change something.
   receipt: { actions: submitted, route: 'receipt' },
   amend: { actions: [...submitted, { type: 'amend' }], route: 'apply/step-submit' },
@@ -168,5 +188,5 @@ export function moment(id: MomentId): Moment {
   for (const action of spec.actions) state = reducer(state, { action, at: AT })
   // Recording starts clean: no Undo from the answers that led here.
   state = { ...state, role: spec.role ?? 'farmer', past: [] }
-  return { state, route: spec.route, ...(spec.split ? { split: spec.split } : {}), ...(spec.field ? { field: spec.field } : {}) }
+  return { state, route: spec.route, ...(spec.split ? { split: spec.split } : {}), ...(spec.field ? { field: spec.field } : {}), ...(spec.submit ? { submit: spec.submit } : {}) }
 }

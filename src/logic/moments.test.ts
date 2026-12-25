@@ -53,6 +53,19 @@ describe('recording moments', () => {
   })
 })
 
+describe('submitting moments', () => {
+  it('ready with two warnings, then the last check over the same Summary', () => {
+    for (const id of ['ready_warnings', 'before_submit'] as const) {
+      const d = derive(moment(id).state)
+      expect(d.report.verdict).toBe('ready')
+      expect([...d.report.look].sort()).toEqual(['added_warned', 'field_road'])
+      expect(d.report.waiting).toEqual([])
+    }
+    expect(moment('before_submit').submit).toBe('before')
+    expect(moment('before_submit').state.answers.declarationsSigned).toBe(true)
+  })
+})
+
 describe('drawing moments', () => {
   const ctx = drawContext(SCENARIOS.second_year, [])
   const f = (id: Parameters<typeof moment>[0]) => moment(id).field!

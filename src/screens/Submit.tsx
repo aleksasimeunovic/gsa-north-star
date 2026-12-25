@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { bar, en, finish } from '../copy/en'
 import { ActionBar } from '../components/ActionBar'
 import { useApp } from '../components/AppContext'
@@ -9,13 +9,14 @@ import { UnchangedReview } from '../components/UnchangedReview'
 import { setFromSummary } from '../components/fromSummary'
 import type { Flow } from '../components/useApplicationFlow'
 import { stoppers } from '../logic/readiness'
+import { forgetSubmitStart, submitStart } from '../state/recording'
 import { STATE_CHECKS, submitCheck } from '../logic/submit'
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
 import { Checkbox } from '../ui/Checkbox'
 import { Button } from '../ui/Button'
 import { Drawer } from '../ui/Drawer'
-import { Inline, Stack, Text } from '../ui/Layout'
+import { Stack, Text } from '../ui/Layout'
 import { WaitingList } from '../components/Settled'
 
 /**
@@ -33,8 +34,13 @@ export function SubmitStep({ flow }: { flow: Flow }) {
   /** A submitted application he opened again: he sends changes, not a new application. */
   const amending = !!state.sent
   // Things that wait or that he may look at: shown once before he submits, never as a block.
-  const open = [...derived.report.look, ...derived.report.waiting].flatMap((id) => derived.items.filter((i) => i.id === id))
-  const [asking, setAsking] = useState(false)
+  const itemsOf = (ids: string[]) => ids.flatMap((id) => derived.items.filter((i) => i.id === id))
+  const warnings = itemsOf(derived.report.look)
+  const waiting = itemsOf(derived.report.waiting)
+  const open = [...warnings, ...waiting]
+  // A recording can start at the last check.
+  const [asking, setAsking] = useState(() => left.length === 0 && open.length > 0 && submitStart() === 'before')
+  useEffect(() => forgetSubmitStart(), [])
   const button = useRef<HTMLElement | null>(null)
   const send = () => {
     dispatch({ type: 'submit' })
@@ -121,20 +127,34 @@ export function SubmitStep({ flow }: { flow: Flow }) {
         forwardIsPrimary
         onPick={goTo}
       />
-      <Drawer open={asking} title={finish.submit.before.title} onClose={() => setAsking(false)} returnFocusTo={button}>
-        <Text>{finish.submit.before.lead}</Text>
-        <WaitingList items={open} />
-        <Inline>
-          <Button variant="primary" onClick={send}>{amending ? finish.amend.send : finish.submit.button}</Button>
-          <Button
-            onClick={() => {
-              setAsking(false)
-              goTo(open[0].id as (typeof left)[number])
-            }}
-          >
-            {finish.submit.before.review}
-          </Button>
-        </Inline>
+      {/* What takes money off his payment is a warning, said first and by name; what only waits comes after. */}
+      <Drawer
+        open={asking}
+        title={warnings.length ? finish.submit.before.warnTitle : finish.submit.before.title}
+        onClose={() => setAsking(false)}
+        returnFocusTo={button}
+        actions={
+          <>
+            <Button variant="primary" onClick={send}>{amending ? finish.amend.send : finish.submit.button}</Button>
+            <Button
+              onClick={() => {
+                setAsking(false)
+                goTo(open[0].id as (typeof left)[number])
+              }}
+            >
+              {finish.submit.before.review}
+            </Button>
+          </>
+        }
+      >
+        <Text>{warnings.length ? finish.submit.before.warnLead : finish.submit.before.lead}</Text>
+        {warnings.length > 0 && <WaitingList items={warnings} warn />}
+        {waiting.length > 0 && (
+          <section className="drawer-group" aria-label={en.readiness.group.waiting}>
+            {warnings.length > 0 && <h3 className="group-title">{en.readiness.group.waiting}</h3>}
+            <WaitingList items={waiting} />
+          </section>
+        )}
       </Drawer>
     </Stack>
   )

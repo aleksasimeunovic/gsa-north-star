@@ -46,8 +46,9 @@ export function readiness(s: Scenario, a: Answers, items: Item[]): Readiness {
  * How sure he can be about submitting, said as one verdict, from the same marks every screen shows:
  * - error: something wrong he must fix. Stops him submitting.
  * - todo: a question he hasn't answered. Stops him submitting, but is not an error.
- * - look: he can submit, but this is his to change, like an overlap he kept.
- * - waiting: with someone else. Nothing for him to do, and it never stops him.
+ * - look: he can submit, but it takes something off his payment while it is checked, or it is his to change: an overlap
+ *   he kept, a strip of road he disagrees with. A warning, never a block.
+ * - waiting: with someone else, and his payment stays as it is. Nothing for him to do, and it never stops him.
  * So four things waiting on others still mean "ready to submit", and a single one to answer means he can't.
  */
 export type Severity = 'error' | 'todo' | 'look' | 'waiting'
@@ -68,7 +69,7 @@ export function readinessReport(s: Scenario, a: Answers, tasks: Task[], items: I
   const errors = tasks.filter((t) => t.mark === 'error').map((t) => t.id)
   const todo = tasks.filter((t) => t.mark === 'todo').map((t) => t.id)
   const pending = tasks.filter((t) => t.mark === 'waiting').map((t) => t.id)
-  const look = pending.filter((id) => items.some((i) => i.id === id && canActOn(i)))
+  const look = pending.filter((id) => items.some((i) => i.id === id && (canActOn(i) || !!i.paymentImpact)))
   const waiting = pending.filter((id) => !look.includes(id))
   const unpriced = s.measures.some((m) => m.fits && !m.rateDinars && a.measures.chosen.includes(m.id))
   const info: Info[] = ['state_checks', ...(unpriced ? (['unpriced'] as const) : [])]

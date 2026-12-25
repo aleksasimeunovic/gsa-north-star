@@ -943,6 +943,8 @@ h2:has(> .draw-area) { display: flex; align-items: baseline; justify-content: sp
 .waiting-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .waiting-list li { display: flex; flex-direction: column; gap: var(--gap-heading); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
 .waiting-list li:first-child { border-top: 0; padding-top: 0; }
+.warn-name { display: inline-flex; align-items: center; gap: var(--gap-inline); }
+.warn-name svg { color: var(--warning); }
 .receipt-saved { display: flex; justify-content: flex-end; min-height: 1.5rem; }
 .receipt-print { padding-top: var(--space-2); }
 .recap { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-list); }

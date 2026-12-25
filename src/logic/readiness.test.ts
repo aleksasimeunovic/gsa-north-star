@@ -93,6 +93,13 @@ describe('readiness verdict', () => {
     expect(r.waiting).toEqual(['herd'])
   })
 
+  it('a check that takes something off his payment is a warning: he looks at it once, then can submit', () => {
+    const r = run('second_year', ...ready, { type: 'answer_road', answer: 'no' }).report
+    expect(r.verdict).toBe('ready')
+    expect(r.look).toEqual(['field_road'])
+    expect(r.waiting).toEqual([])
+  })
+
   it('an incentive without a rate is good to know, not a warning', () => {
     const r = run('second_year', ...ready, { type: 'choose_measures', chosen: ['plant_production', 'fertiliser'] }).report
     expect(r.info).toContain('unpriced')

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { moment, type FieldStart, type MomentId, type SplitStart } from '../logic/moments'
+import { moment, type FieldStart, type MomentId, type SplitStart, type SubmitStart } from '../logic/moments'
 import { saveSavedAt, saveState } from './persist'
 
 // Recording mode: prototype controls only, never product UI. Kept apart from his answers.
 const PREFS = 'gsa-north-star/recording'
 const SPLIT = 'gsa-north-star/jump-split'
 const FIELD = 'gsa-north-star/jump-field'
+const SUBMIT = 'gsa-north-star/jump-submit'
 
 /** Window: the app fills the browser. Phone and Desk: the app in a frame of exactly that size, for recording. */
 export type RecordingSize = 'window' | 'phone' | 'desk'
@@ -101,39 +102,42 @@ export function jumpTo(id: MomentId) {
     else window.sessionStorage.removeItem(SPLIT)
     if (m.field) window.sessionStorage.setItem(FIELD, JSON.stringify(m.field))
     else window.sessionStorage.removeItem(FIELD)
+    if (m.submit) window.sessionStorage.setItem(SUBMIT, m.submit)
+    else window.sessionStorage.removeItem(SUBMIT)
   } catch {
     // Without it the river field opens on GSA's line, one tap from the editor.
   }
+  window.scrollTo(0, 0)
   window.location.hash = `#/${m.route}`
   window.location.reload()
 }
 
 /**
- * Where the river field's review should open after a jump: read once when the page loads, and kept until he
- * moves on from that step, so a remount while the page settles still opens the same place.
+ * Where a screen should open after a jump, read once when the page loads and kept until he moves on from it, so a
+ * remount while the page settles still opens the same place. The recording page passes it on to the app in its frame.
  */
-let jumped: SplitStart | null = (() => {
+const jumped = (key: string): string | null => {
   try {
-    const v = window.sessionStorage.getItem(SPLIT) as SplitStart | null
-    // The recording page passes it on to the app in its frame, which reads it.
     if (!framed && loadPrefs().size !== 'window') return null
-    window.sessionStorage.removeItem(SPLIT)
+    const v = window.sessionStorage.getItem(key)
+    window.sessionStorage.removeItem(key)
     return v
   } catch {
     return null
   }
-})()
-export const splitStart = () => jumped
-export const forgetSplitStart = () => {
-  jumped = null
 }
 
-/** Where adding a field opens after a jump: its step, and a drawing under way. Read once, by the app itself. */
+/** The river field's review: the editor, or what the split changes. */
+let split = jumped(SPLIT) as SplitStart | null
+export const splitStart = () => split
+export const forgetSplitStart = () => {
+  split = null
+}
+
+/** Adding a field: its step, and a drawing under way. */
 let field: FieldStart | null = (() => {
+  const v = jumped(FIELD)
   try {
-    if (!framed && loadPrefs().size !== 'window') return null
-    const v = window.sessionStorage.getItem(FIELD)
-    window.sessionStorage.removeItem(FIELD)
     return v ? (JSON.parse(v) as FieldStart) : null
   } catch {
     return null
@@ -142,4 +146,11 @@ let field: FieldStart | null = (() => {
 export const fieldStart = () => field
 export const forgetFieldStart = () => {
   field = null
+}
+
+/** The Summary: the last check before he submits. */
+let submit = jumped(SUBMIT) as SubmitStart | null
+export const submitStart = () => submit
+export const forgetSubmitStart = () => {
+  submit = null
 }

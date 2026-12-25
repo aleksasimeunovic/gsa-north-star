@@ -4,6 +4,7 @@ import { correctionOf, UNCHANGED, type Item, type ItemId } from '../logic/status
 import { caseTrack, holderOf, meanwhile, meanwhileAdded, trackOf, type Holder, type Meanwhile, type Track as TrackData } from '../logic/waiting'
 import { Banner } from '../ui/Banner'
 import { Answers } from '../ui/Fact'
+import { Icon } from '../ui/Icon'
 import { Track } from '../ui/Track'
 import { useApp, type AppCtx } from './AppContext'
 import { taskTitle } from './useApplicationFlow'
@@ -113,13 +114,17 @@ export function Settled({ id, counts }: { id: ItemId; counts?: string }) {
   )
 }
 
-/** Everything that waits, one by one, for the sheet before he submits and the receipt. */
-export function WaitingList({ items }: { items: Item[] }) {
+/** Everything that waits, one by one, for the sheet before he submits and the receipt. `warn`: it lowers his payment meanwhile. */
+export function WaitingList({ items, warn }: { items: Item[]; warn?: boolean }) {
+  const { state } = useApp()
+  const names = Object.fromEntries(state.answers.newFields.map((f) => [`added_${f.id}`, f.name]))
   return (
     <ul className="waiting-list">
       {items.map((i) => (
         <li key={i.id}>
-          <strong>{taskTitle(i.id)}</strong>
+          <strong className={warn ? 'warn-name' : undefined}>
+            {warn && <Icon name="warning" size="sm" />} {taskTitle(i.id, false, names)}
+          </strong>
           <WaitingLines item={i} />
         </li>
       ))}

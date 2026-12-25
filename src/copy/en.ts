@@ -810,7 +810,14 @@ export const finish = {
     button: 'Submit',
     signFirst: 'Tick the declaration to submit',
     /** The sheet before he submits with something still waiting. */
-    before: { title: 'Before you submit', lead: 'You can submit now. Nothing here blocks you', review: 'Review' },
+    before: {
+      title: 'Before you submit',
+      lead: 'You can submit now. Nothing here blocks you',
+      /** Something takes money off his payment while it is checked. */
+      warnTitle: 'Warnings can affect your payment',
+      warnLead: 'You can still submit. Look at these once more first',
+      review: 'Review',
+    },
   },
   /** A submitted application he opened again. */
   amend: {
@@ -1041,6 +1048,8 @@ export const proto = {
     overlap_neighbour: "An overlap with a neighbour's field",
     incentives: "Last year's first, then the recommended",
     ready: 'Ready to submit, one thing waiting on others',
+    ready_warnings: 'Ready to submit, 2 to look at',
+    before_submit: 'The last check before submitting',
     receipt: 'The receipt',
     amend: 'Changing a submitted application',
     service_milan: `Milan: ${FIELD_NAMES.upper} is in his late father's name`,
